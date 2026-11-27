@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "scheme": "mimbar",
+    "userInterfaceStyle": "automatic",
+    "orientation": "default",
+    "web": {
+      "output": "static"
+    },
+    "name": "mimbar",
+    "slug": "mimbar",
+    "android": {
+      "package": "com.anonymous.mimbar"
+    },
+    "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "showMenuAtLaunch": false,
+          "skipOnboarding": true
+        }
+      ],
+      "expo-router"
+    ]
+  }
+}
