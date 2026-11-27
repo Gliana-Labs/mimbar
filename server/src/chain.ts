@@ -37,7 +37,7 @@ export const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5D
 export const ATA_PROGRAM = address('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
 export const SYSTEM_PROGRAM = address('11111111111111111111111111111111');
 
-export const rpcFor = (env: Env) => createSolanaRpc(env.RPC_URL);
+export const rpcFor = (env: Env) => createSolanaRpc(env.SOLANA_RPC || env.RPC_URL);
 
 export async function sha256(data: string | Uint8Array): Promise<Uint8Array> {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;

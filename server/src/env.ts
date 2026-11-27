@@ -5,8 +5,11 @@
 export interface Env {
   /** 'devnet' during the hackathon. */
   CLUSTER: string;
-  /** Solana JSON-RPC for reads and for the host's own transactions. */
+  /** Public Solana JSON-RPC, told to the app (phones can use the public devnet RPC). */
   RPC_URL: string;
+  /** SECRET: the server's own RPC (a provider URL with its API key, e.g. Helius devnet). The public devnet RPC
+   * answers 403 to Cloudflare Workers (seen 2026-11-28), so reads and the host's transactions go here. */
+  SOLANA_RPC?: string;
   /** The Mimbar program (program/mimbar). */
   PROGRAM_ID: string;
   /** The token rooms use: tSKR on devnet (classic SPL, 6 decimals, the host is its mint authority). */
