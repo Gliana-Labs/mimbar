@@ -1,3 +1,8 @@
+# The app (root) and the show server (server/, deployed by Workers Builds with root directory /server).
+packages:
+  - .
+  - server
+
 # pnpm 10 and later no longer read the `pnpm` field from package.json, so the
 # overrides that npm, bun, and yarn take from `overrides`/`resolutions` there
 # have to be repeated here. Keep the three lists in step.
