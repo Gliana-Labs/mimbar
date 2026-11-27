@@ -10,6 +10,8 @@ export interface Debater {
   /** True when the reason failed the content check: the agent then argues the side without it. */
   reasonHidden?: boolean;
   voiceKind: 'clone' | 'designed' | 'house';
+  /** The player's character (colour, hat, house voice) when they made one; the stage draws it. */
+  look?: { color: string; hat: string; voice: string };
 }
 
 export interface Speech {

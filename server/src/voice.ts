@@ -31,7 +31,8 @@ export interface VoicePreview {
 
 export interface Voices {
   readonly direct: boolean;
-  speak(text: string, voiceId: string | null, side: Side): Promise<SpokenAudio>;
+  /** voiceId: the player's own (paid) ElevenLabs voice. houseVoice: a premade id from look.ts for everyone else. */
+  speak(text: string, voiceId: string | null, side: Side, houseVoice?: string): Promise<SpokenAudio>;
   design(description: string, sampleText: string): Promise<VoicePreview[]>;
   saveDesigned(generatedVoiceId: string, name: string, description: string): Promise<string>;
   clone(name: string, audio: Blob, filename: string): Promise<string>;
@@ -54,7 +55,8 @@ export function voicesFor(env: Env): Voices {
   return {
     direct: Boolean(key),
 
-    async speak(text, voiceId, side) {
+    async speak(text, voiceId, side, houseVoice) {
+      const premade = houseVoice ?? HOUSE_VOICE[side];
       // ElevenLabs directly only for a player's own voice (designed or cloned): its credits are the scarce ones.
       // House debaters speak through the gateway's ElevenLabs model, paid by GLIANA_KEY (2026-11-28).
       if (key && voiceId) {
@@ -69,7 +71,7 @@ export function voicesFor(env: Env): Voices {
       // House voices, or no ElevenLabs key: the gateway's ElevenLabs model with a premade voice.
       if (!env.GLIANA_KEY) {
         if (!key) throw new Error('no voice provider: set ELEVENLABS_API_KEY or GLIANA_KEY');
-        const res = await el(`/v1/text-to-speech/${HOUSE_VOICE[side]}?output_format=${FORMAT}`, {
+        const res = await el(`/v1/text-to-speech/${premade}?output_format=${FORMAT}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'audio/mpeg' },
           body: JSON.stringify({ text, model_id: TTS_MODEL }),
@@ -80,7 +82,7 @@ export function voicesFor(env: Env): Voices {
       const res = await fetch(`${env.GATEWAY_URL}/v1/infer`, {
         method: 'POST',
         headers: { authorization: `Bearer ${env.GLIANA_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ model: 'eleven-flash-v2-5', text, voice_id: HOUSE_VOICE[side], output_format: 'mp3_44100_64' }),
+        body: JSON.stringify({ model: 'eleven-flash-v2-5', text, voice_id: premade, output_format: 'mp3_44100_64' }),
       });
       const body = (await res.json().catch(() => ({}))) as { output?: unknown; error?: unknown };
       if (!res.ok) throw new Error(`gateway tts ${res.status}: ${JSON.stringify(body.error ?? body).slice(0, 200)}`);

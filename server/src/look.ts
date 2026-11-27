@@ -1,0 +1,67 @@
+import type { Store } from './store';
+
+/**
+ * A player's character: blob colour, hat, stage name and a free house voice. Stored per wallet (Supabase kv), read
+ * by the engine when a debater takes a seat, drawn by the app and the 3D stage. The lists here are the single source:
+ * the app fetches them from GET /api/look, so a new hat or voice only needs adding here (and drawing in both
+ * renderers).
+ */
+export const COLORS = ['#FF5C8A', '#38BDF8', '#8B5CF6', '#34D399', '#FFC93C', '#FB923C', '#F472B6', '#2DD4BF'] as const;
+/** The crown is not here: it is the winner's, drawn by the stage on whoever won. */
+export const HATS = ['none', 'party', 'beret', 'headphones', 'bow', 'shades', 'chef', 'cap'] as const;
+export type Hat = (typeof HATS)[number];
+
+/**
+ * Free house voices: ElevenLabs premade voices, spoken through the GlianaAI gateway (no ElevenLabs credits). Each id
+ * was checked through the gateway on 2026-11-28 (an unknown id fails there rather than falling back).
+ */
+export const HOUSE_VOICES = [
+  { id: 'professor', name: 'The Professor', vibe: 'Warm British, measured', voiceId: 'JBFqnCBsd6RMkjVDRZzb' },
+  { id: 'anchor', name: 'News Anchor', vibe: 'Calm, clear, trustworthy', voiceId: '21m00Tcm4TlvDq8ikWAM' },
+  { id: 'narrator', name: 'Deep Narrator', vibe: 'Big, slow, dramatic', voiceId: 'pNInz6obpgDQGcFmaJgB' },
+  { id: 'sweet', name: 'Sweet Storyteller', vibe: 'Soft, friendly, bright', voiceId: 'EXAVITQu4vr4xnSDxMaL' },
+  { id: 'firebrand', name: 'Young Firebrand', vibe: 'Punchy, energetic', voiceId: 'TxGEqnHWrfWFTfGW9XjX' },
+  { id: 'captain', name: 'Bold Captain', vibe: 'Strong, confident', voiceId: 'AZnzlk1XvdvUeBnXmlld' },
+  { id: 'aussie', name: 'Chill Aussie', vibe: 'Laid-back, casual', voiceId: 'IKne3meq5aSn9XLyUdCD' },
+  { id: 'uncle', name: 'Grumpy Uncle', vibe: 'Raspy, seen it all', voiceId: 't0jbNlBVZ17f02VDIeMI' },
+] as const;
+export type HouseVoiceId = (typeof HOUSE_VOICES)[number]['id'];
+export const PREVIEW_LINE = 'Ladies and gentlemen, my opponent means well, but tonight the facts are on my side.';
+
+export interface Look {
+  name: string;
+  color: string;
+  hat: Hat;
+  voice: HouseVoiceId;
+}
+
+const KEY = (wallet: string) => `profile:${wallet}`;
+const TEN_YEARS = 10 * 365 * 24 * 3600;
+
+/** Clean, validated: unknown values fall back to the defaults instead of failing a save. */
+export function cleanLook(input: Partial<Record<keyof Look, unknown>>, fallback?: Look): Look {
+  const name = String(input.name ?? fallback?.name ?? '')
+    .replace(/[^\p{L}\p{N} ._-]/gu, '')
+    .trim()
+    .slice(0, 20);
+  const color = COLORS.includes(input.color as (typeof COLORS)[number]) ? (input.color as string) : (fallback?.color ?? COLORS[0]);
+  const hat = HATS.includes(input.hat as Hat) ? (input.hat as Hat) : (fallback?.hat ?? 'none');
+  const voice = HOUSE_VOICES.some((v) => v.id === input.voice) ? (input.voice as HouseVoiceId) : (fallback?.voice ?? 'professor');
+  return { name, color, hat, voice };
+}
+
+export async function getLook(store: Store, wallet: string): Promise<Look | null> {
+  const raw = await store.getKey(KEY(wallet)).catch(() => null);
+  if (!raw) return null;
+  try {
+    return cleanLook(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export async function putLook(store: Store, wallet: string, look: Look): Promise<void> {
+  await store.putKey(KEY(wallet), JSON.stringify(look), TEN_YEARS);
+}
+
+export const houseVoiceId = (id: string | undefined) => HOUSE_VOICES.find((v) => v.id === id)?.voiceId;

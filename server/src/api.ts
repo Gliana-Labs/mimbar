@@ -6,6 +6,7 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, sha256 } from './chain';
 import { MemoryStore } from './store';
+import { cleanLook, COLORS, getLook, HATS, HOUSE_VOICES, PREVIEW_LINE, putLook } from './look';
 
 /** The app's API. Money is never moved here: rooms, bets and votes are wallet transactions the app sends itself. */
 export const api = new Hono<App>();
@@ -125,6 +126,53 @@ api.post('/api/auth/verify', async (c) => {
   const { wallet, signature } = (await c.req.json<{ wallet?: string; signature?: string }>().catch(() => ({}))) as { wallet?: string; signature?: string };
   const token = await verify(c.env, depsOf(c).store, String(wallet), String(signature ?? '')).catch(() => null);
   return token ? c.json({ token }) : c.json({ error: 'bad_signature', detail: 'Sign the latest challenge with this wallet.' }, 401);
+});
+
+// ── characters (look.ts): colour, hat, stage name, free house voice ──
+
+/** The choices, with a short spoken preview of each house voice (made once through the gateway, then cached). */
+api.get('/api/look', async (c) => {
+  const deps = depsOf(c);
+  const voices = await Promise.all(
+    HOUSE_VOICES.map(async (v) => {
+      const key = `voice-preview:${v.id}`;
+      let url = await deps.store.getKey(key).catch(() => null);
+      if (!url) {
+        try {
+          const a = await deps.voices.speak(PREVIEW_LINE, null, 'pro', v.voiceId);
+          url = a.url ?? (a.bytes ? await deps.store.putAudio(`previews/${v.id}.mp3`, a.bytes, a.contentType) : null);
+          if (url) await deps.store.putKey(key, url, 30 * 24 * 3600);
+        } catch {
+          url = null;
+        }
+      }
+      return { id: v.id, name: v.name, vibe: v.vibe, preview: url };
+    }),
+  );
+  return c.json({ colors: COLORS, hats: HATS, voices });
+});
+
+/** Public: the stage and other players see your character. */
+api.get('/api/profile/:wallet', async (c) => {
+  const wallet = c.req.param('wallet');
+  try {
+    address(wallet);
+  } catch {
+    return c.json({ error: 'bad_wallet' }, 400);
+  }
+  return c.json(await getLook(depsOf(c).store, wallet));
+});
+
+/** Save your character: needs the wallet sign-in (one signed message, no fee). */
+api.post('/api/profile', async (c) => {
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in', detail: 'Sign in with your wallet first.' }, 401);
+  const deps = depsOf(c);
+  if (!(await allow(deps.store, `profile:${wallet}`, 50))) return c.json({ error: 'limit', detail: 'Too many saves today.' }, 429);
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const look = cleanLook(body, (await getLook(deps.store, wallet)) ?? undefined);
+  await putLook(deps.store, wallet, look);
+  return c.json(look);
 });
 
 // ── voices (ElevenLabs Create Voices) ──

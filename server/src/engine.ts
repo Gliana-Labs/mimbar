@@ -4,6 +4,7 @@ import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, houseReas
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
 import type { Voices } from './voice';
+import { getLook, houseVoiceId, type Look } from './look';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -181,10 +182,12 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
   // A reason the content check rejects stays on-chain (its hash is there), but the agent argues without it.
   let reasonOk = true;
   let voiceKind: Debater['voiceKind'] = 'house';
+  let look: Look | null = null;
   if (input.side && input.reason) {
     // The voice label comes from OUR voice records for that wallet, not from the request.
     const w = input.side === 'pro' ? room.pro : room.contra;
     voiceKind = (await paidVoice(deps, w))?.kind ?? 'house';
+    look = await getLook(deps.store, w);
     const want = input.side === 'pro' ? room.proReason : room.contraReason;
     const wallet = input.side === 'pro' ? room.pro : room.contra;
     if (!sameBytes(await sha256(input.reason), want)) throw new EngineError('reason_mismatch', 'The reason does not match the one on-chain for that side.', 400);
@@ -198,10 +201,11 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
       const wallet = input.side === 'pro' ? room.pro : room.contra;
       const d: Debater = {
         wallet,
-        name: cleanName(input.name) || short(wallet),
+        name: cleanName(input.name) || look?.name || short(wallet),
         reason: input.reason,
         reasonHidden: !reasonOk || undefined,
         voiceKind,
+        look: look ? { color: look.color, hat: look.hat, voice: look.voice } : undefined,
       };
       s[input.side] = d;
     }
@@ -383,7 +387,7 @@ export async function generate(deps: Deps, room: string, what: 'opening' | 'answ
     const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet ? await paidVoice(deps, s[side]!.wallet) : null)));
     const speeches: Speech[] = await Promise.all(
       sides.map(async (side, i) => {
-        const audio = await deps.voices.speak(texts[i], voices[i]?.voiceId ?? null, side).catch(() => null);
+        const audio = await deps.voices.speak(texts[i], voices[i]?.voiceId ?? null, side, houseVoiceId(s[side]?.look?.voice)).catch(() => null);
         let audioUrl: string | null = audio?.url ?? null;
         if (audio?.bytes) audioUrl = await deps.store.putAudio(`${room}/${round}-${side}-${randomId()}.mp3`, audio.bytes, audio.contentType).catch(() => null);
         const durationMs = audio?.durationMs ?? Math.round((texts[i].split(/\s+/).length / 2.6) * 1000);

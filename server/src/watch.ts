@@ -209,8 +209,46 @@ function makeBlob(color, scale = 1) {
   for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 8), toon(GOLD)); const a = (k / 5) * Math.PI * 2; sp.position.set(Math.cos(a) * 0.42, 0.28, Math.sin(a) * 0.42); crownG.add(sp); const gem = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toon([PRO, CONTRA, HOST][k % 3])); gem.position.set(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46); crownG.add(gem); }
   g.add(crownG);
   g.scale.setScalar(scale);
-  return { g, body, bodyMat, eyes, mouth, arms, feet, crownG, talking: 0, jump: 0, sad: 0, setColor(c) { bodyMat.color.setHex(c); feet.forEach((f) => f.material.color.setHex(c)); arms.forEach((a) => a.material.color.setHex(c)); } };
+  const self = { g, body, bodyMat, eyes, mouth, arms, feet, crownG, hat: null, hatKind: 'none', talking: 0, jump: 0, sad: 0,
+    setColor(c) { bodyMat.color.setHex(c); feet.forEach((f) => f.material.color.setHex(c)); arms.forEach((a) => a.material.color.setHex(c)); },
+    setHat(kind) { if (kind === self.hatKind) return; if (self.hat) g.remove(self.hat); self.hatKind = kind || 'none'; self.hat = self.hatKind === 'none' ? null : makeHat(self.hatKind); if (self.hat) g.add(self.hat); } };
+  return self;
 }
+// Hats a player picks on their character page (server/src/look.ts HATS). The crown is not one: it is the winner's.
+function makeHat(kind) {
+  const h = new THREE.Group();
+  if (kind === 'party') {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 24), toon(0xFF5C8A)); cone.position.y = 0.42; h.add(cone);
+    for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.27 - k * 0.08, 0.035, 6, 24), toon(GOLD)); st.rotation.x = Math.PI / 2; st.position.y = 0.15 + k * 0.22; h.add(st); }
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), toon(0xFFFFFF)); pom.position.y = 0.88; h.add(pom);
+    h.position.set(0.12, 1.9, 0); h.rotation.z = -0.18;
+  } else if (kind === 'beret') {
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 12), toon(0xE11D48)); top.scale.set(1, 0.28, 1); h.add(top);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 6), toon(0xE11D48)); stem.position.y = 0.2; h.add(stem);
+    h.position.set(-0.12, 1.92, 0); h.rotation.z = 0.22;
+  } else if (kind === 'headphones') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.07, 8, 32, Math.PI), toon(INK)); band.position.y = 1.05; h.add(band);
+    for (const x of [-1, 1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.2, 20), toon(0xFF5C8A)); cup.rotation.z = Math.PI / 2; cup.position.set(x * 0.98, 1.05, 0); h.add(cup); }
+  } else if (kind === 'bow') {
+    for (const x of [-1, 1]) { const w = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 16), toon(0xF472B6)); w.rotation.z = x * Math.PI / 2; w.position.set(x * 0.22, 0, 0); h.add(w); }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), toon(0xDB2777)); h.add(knot);
+    h.position.set(0.45, 1.85, 0.25); h.rotation.z = -0.3;
+  } else if (kind === 'shades') {
+    for (const x of [-0.34, 0.34]) { const lens = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.06), toon(INK)); lens.position.set(x, 1.14, 0.93); h.add(lens); }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), toon(INK)); bridge.position.set(0, 1.18, 0.95); h.add(bridge);
+  } else if (kind === 'chef') {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 24), toon(0xFFFFFF)); band.position.y = 0.15; h.add(band);
+    for (let k = 0; k < 5; k++) { const puff = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), toon(0xFFFFFF)); const a = (k / 5) * Math.PI * 2; puff.position.set(Math.cos(a) * 0.22, 0.45, Math.sin(a) * 0.22); h.add(puff); }
+    const mid = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), toon(0xFFFFFF)); mid.position.y = 0.55; h.add(mid);
+    h.position.y = 1.85;
+  } else if (kind === 'cap') {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x38BDF8)); h.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 24, 1, false, -Math.PI / 2, Math.PI), toon(0x0EA5E9)); brim.position.set(0, 0.02, 0.4); brim.scale.set(1, 1, 1.1); h.add(brim);
+    h.position.y = 1.72;
+  }
+  return h;
+}
+const hexOf = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? parseInt(c.slice(1), 16) : null);
 function podium(x, color) {
   const g = new THREE.Group(); g.position.set(x, STAGE_Y, 0.6);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 1.2, 32), toon(0xFFFFFF)); base.position.y = 0.6; base.castShadow = true; base.receiveShadow = true; g.add(base);
@@ -338,8 +376,9 @@ function render(raw) {
     $('w' + side).textContent = d ? (d.reasonHidden ? '' : '“' + d.reason + '”') : '';
     $('t' + side).textContent = d ? (d.voiceKind === 'clone' ? '🎙 own voice' : d.voiceKind === 'designed' ? '🎨 designed voice' : '🔈 house voice') : 'voice';
   }
-  if (s.pro) { pro.setColor(colorFor(s.pro.wallet)); podPro.setName(s.pro.name, '#38BDF8'); }
-  if (s.contra) { con.setColor(colorFor(s.contra.wallet)); podCon.setName(s.contra.name, '#FF5C8A'); }
+  // A player's character (colour, hat) when they made one; otherwise the colour hashed from the wallet, like the app.
+  if (s.pro) { pro.setColor(hexOf(s.pro.look && s.pro.look.color) ?? colorFor(s.pro.wallet)); pro.setHat(s.pro.look && s.pro.look.hat); podPro.setName(s.pro.name, '#38BDF8'); }
+  if (s.contra) { con.setColor(hexOf(s.contra.look && s.contra.look.color) ?? colorFor(s.contra.wallet)); con.setHat(s.contra.look && s.contra.look.hat); podCon.setName(s.contra.name, '#FF5C8A'); }
   const pp = Number(s.pools.pro), pc = Number(s.pools.contra), tot = pp + pc;
   $('bp').style.width = (tot ? (pp / tot) * 100 : 50) + '%'; $('bc').style.width = (tot ? (pc / tot) * 100 : 50) + '%';
   $('betPro').textContent = 'PRO 🪙' + tok(pp); $('betContra').textContent = '🪙' + tok(pc) + ' CONTRA';
@@ -356,7 +395,7 @@ function render(raw) {
   if (s.phase === 'over') {
     const w = s.winner === 1 ? 'PRO wins! 🏆' : s.winner === 2 ? 'CONTRA wins! 🏆' : "It's a draw 🤝";
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
-    pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
+    pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || pro.hatKind === 'shades' || pro.hatKind === 'headphones'; if (con.hat) con.hat.visible = !con.crownG.visible || con.hatKind === 'shades' || con.hatKind === 'headphones'; if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
     if (!current && !queue.length) { $('who').innerHTML = '<span>VERDICT</span>'; $('line').innerHTML = '<span class="on winner">' + w + '</span>' + link; }
   } else if (!current && !queue.length) {
