@@ -109,6 +109,9 @@ export class MemoryStore implements Store {
 // ── supabase ─────────────────────────────────────────────────────────────────
 
 /**
+ * Auth: the `apikey` header only. Supabase's new secret keys (sb_secret_…) are not JWTs and are refused as a Bearer
+ * token; the gateway turns an apikey into the right role itself, and legacy service_role keys work the same way.
+ *
  * Supabase through its REST API, not supabase-js: the Worker needs six queries, and the client library is most of a
  * megabyte of bundle for them. Shows are one row each with the whole show as JSON plus the columns we filter on.
  */
@@ -121,7 +124,6 @@ export class SupabaseStore implements Store {
   private async rest(path: string, init: RequestInit & { prefer?: string } = {}) {
     const headers: Record<string, string> = {
       apikey: this.key,
-      authorization: `Bearer ${this.key}`,
       'content-type': 'application/json',
     };
     if (init.prefer) headers.prefer = init.prefer;
@@ -141,7 +143,7 @@ export class SupabaseStore implements Store {
       // A new row: insert, and lose (false) if another writer created it first.
       const res = await fetch(`${this.url}/rest/v1/shows`, {
         method: 'POST',
-        headers: { apikey: this.key, authorization: `Bearer ${this.key}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+        headers: { apikey: this.key, 'content-type': 'application/json', prefer: 'return=minimal' },
         body: JSON.stringify(row),
       });
       if (res.status === 409) return false;
@@ -203,7 +205,7 @@ export class SupabaseStore implements Store {
     await this.rest(`kv?key=eq.${encodeURIComponent(key)}&expires_at=lte.${new Date().toISOString()}`, { method: 'DELETE' });
     const res = await fetch(`${this.url}/rest/v1/kv`, {
       method: 'POST',
-      headers: { apikey: this.key, authorization: `Bearer ${this.key}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+      headers: { apikey: this.key, 'content-type': 'application/json', prefer: 'return=minimal' },
       body: JSON.stringify({ key, value, expires_at: new Date(Date.now() + ttlSeconds * 1000).toISOString() }),
     });
     if (res.status === 409) return false;
@@ -221,7 +223,7 @@ export class SupabaseStore implements Store {
   async putAudio(path: string, bytes: Uint8Array, contentType: string) {
     const res = await fetch(`${this.url}/storage/v1/object/speeches/${path}`, {
       method: 'POST',
-      headers: { apikey: this.key, authorization: `Bearer ${this.key}`, 'content-type': contentType, 'x-upsert': 'true' },
+      headers: { apikey: this.key, 'content-type': contentType, 'x-upsert': 'true' },
       body: bytes,
     });
     if (!res.ok) throw new Error(`supabase storage: ${res.status} ${(await res.text()).slice(0, 200)}`);
