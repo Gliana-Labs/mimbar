@@ -43,6 +43,13 @@ export default function RoomScreen() {
   const me = account?.address
   const mySide: Side | null = show && me ? (show.pro?.wallet === me ? 'pro' : show.contra?.wallet === me ? 'contra' : null) : null
   const freeSide: Side | null = show ? (!show.pro ? 'pro' : !show.contra ? 'contra' : null) : null
+  // Claims: the chain's flags, so the button turns into a tick once the claim lands (the show does not carry them).
+  const chainRoom = mine.data?.room ?? null
+  const myBet = mine.data?.bet ?? null
+  const refundAll = show?.phase === 'cancelled' || show?.winner === 3
+  const stakeClaimed = !!chainRoom && (mySide === 'pro' ? chainRoom.proClaimed : mySide === 'contra' ? chainRoom.contraClaimed : false)
+  const stakeWon = refundAll || (mySide === 'pro' && show?.winner === 1) || (mySide === 'contra' && show?.winner === 2)
+  const betWon = refundAll || (!!myBet && myBet.side === show?.winner)
   const speeches = useMemo(() => (show?.speeches ?? []).slice().sort((a, b) => a.round - b.round || (a.side === 'pro' ? -1 : 1)), [show])
 
   const act = async (label: string, fn: () => Promise<unknown>, done: string, celebrate = false) => {
@@ -76,7 +83,6 @@ export default function RoomScreen() {
   const pc = fromBase(show.pools.contra)
   const proRounds = show.scores.filter((x) => x === 1).length
   const conRounds = show.scores.filter((x) => x === 2).length
-  const myBet = mine.data?.bet
   const winSide: Side | null = show.winner === 1 ? 'pro' : show.winner === 2 ? 'contra' : null
 
   return (
@@ -237,8 +243,11 @@ export default function RoomScreen() {
                 <Text style={{ fontFamily: f.bold, color: c.hostDeep, textDecorationLine: 'underline' }}>Settled on Solana ↗</Text>
               </Pressable>
             ) : null}
-            {mySide ? <GameButton label="Claim my stake" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'stake'} onPress={() => act('stake', () => program.claimStake.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
-            {myBet && !myBet.claimed ? <GameButton label="Claim my bet" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'betc'} onPress={() => act('betc', () => program.claimBet.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
+            {mySide && stakeClaimed ? <Chip label="✓ Stake claimed" color={c.mintDeep} /> : null}
+            {mySide && !stakeClaimed && stakeWon ? <GameButton label="Claim my stake" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'stake'} onPress={() => act('stake', () => program.claimStake.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
+            {mySide && !stakeClaimed && !stakeWon ? <Body style={{ textAlign: 'center' }}>Your opponent takes the stake this time. Rematch?</Body> : null}
+            {myBet?.claimed ? <Chip label="✓ Bet claimed" color={c.mintDeep} /> : null}
+            {myBet && !myBet.claimed && betWon ? <GameButton label="Claim my bet" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'betc'} onPress={() => act('betc', () => program.claimBet.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
           </Card>
         ) : null}
 

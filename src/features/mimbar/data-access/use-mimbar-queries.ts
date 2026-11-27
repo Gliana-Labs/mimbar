@@ -3,7 +3,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useState } from 'react'
 import * as api from './mimbar-api'
-import { hasVoted, readMyBet, readStats, readVoice, tokenBalance } from './mimbar-chain'
+import { hasVoted, readMyBet, readRoom, readStats, readVoice, tokenBalance } from './mimbar-chain'
 
 /** Server config (mint, betting window, whether voices are on). Cached for the session. */
 export function useMimbarConfig() {
@@ -32,6 +32,8 @@ export function useMyRoomState(room: string) {
     queryFn: async () => ({
       bet: await readMyBet(client.rpc, room, account!.address),
       voted: await hasVoted(client.rpc, room, account!.address),
+      // The claim flags live on the room account; the server's show does not carry them.
+      room: await readRoom(client.rpc, room),
     }),
     refetchInterval: 5000,
   })
