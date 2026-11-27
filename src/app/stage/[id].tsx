@@ -13,13 +13,13 @@ import { c, f } from '../../features/mimbar/ui/theme'
  * is allowed to autoplay.
  */
 export default function Stage() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, replay } = useLocalSearchParams<{ id: string; replay?: string }>()
   const insets = useSafeAreaInsets()
   const [loading, setLoading] = useState(true)
   return (
     <View style={{ flex: 1, backgroundColor: '#1B1240' }}>
       <WebView
-        source={{ uri: `${MIMBAR_URL}/watch/${id}?app=1` }}
+        source={{ uri: `${MIMBAR_URL}/watch/${id}?app=1${replay ? '&replay=1' : ''}` }}
         style={{ flex: 1, backgroundColor: '#1B1240' }}
         mediaPlaybackRequiresUserAction={false}
         allowsInlineMediaPlayback

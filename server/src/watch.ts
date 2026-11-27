@@ -109,7 +109,11 @@ const PAGE = /* html */ `<!doctype html>
 import * as THREE from 'three';
 const CFG = __CONFIG__;
 const $ = (id) => document.getElementById(id);
-if (new URLSearchParams(location.search).get('app')) document.body.classList.add('app');
+const QS = new URLSearchParams(location.search);
+if (QS.get('app')) document.body.classList.add('app');
+// Replay: a finished show played from the start, with each round's score revealed only after its speeches.
+const REPLAY = QS.get('replay') === '1';
+let revealed = 0; // rounds whose speeches have finished playing (replay only)
 const PRO = 0x38BDF8, CONTRA = 0xFF5C8A, HOST = 0x8B5CF6, GOLD = 0xFFC93C, INK = 0x2D2150;
 // Same palette and hash as the app (src/features/mimbar/ui/theme.ts colorFor), so a player's blob matches.
 const AVATAR = [0x38BDF8, 0xFF5C8A, 0x8B5CF6, 0x34D399, 0xFFC93C, 0xFB923C, 0x22D3EE, 0xF472B6];
@@ -275,7 +279,7 @@ if (document.body.classList.contains('app')) { soundOn = true; $('sound').classL
 function enqueue(s) {
   for (const x of (s.speeches || []).filter((x) => !played.has(x.id))) {
     played.add(x.id);
-    if (firstLoad && s.now - x.at > x.durationMs + 8000) continue; // history, not a replay
+    if (!REPLAY && firstLoad && s.now - x.at > x.durationMs + 8000) continue; // history, not a replay
     queue.push(x);
   }
   queue.sort((a, b) => a.round - b.round || (a.side === 'pro' ? -1 : 1));
@@ -307,7 +311,19 @@ const tok = (b) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFraction
 const PH = { waiting: 'Waiting for an opponent', betting: 'Bets are open', opening: 'Round 1 · Openings', question: 'Round 2 · The judge picks a question', answers: 'Round 2 · Answers', closing: 'Round 3 · Closings', verdict: 'The verdict', over: 'Final result', cancelled: 'Cancelled — refunds open' };
 function clock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 
-function render(s) {
+/** In replay, hide what has not "happened" yet: later scores, the question, the verdict. */
+function viewOf(raw) {
+  if (!REPLAY) return raw;
+  const s = { ...raw, scores: raw.scores.map((w, i) => (i < revealed ? w : 0)) };
+  const done = revealed >= 3 && !current && !queue.length;
+  if (!done) { s.winner = 0; s.phase = revealed >= 2 ? 'closing' : revealed >= 1 ? 'answers' : 'opening'; s.txs = {}; }
+  if (revealed < 1) s.question = null;
+  return s;
+}
+let rawShow = null;
+function render(raw) {
+  rawShow = raw;
+  const s = viewOf(raw);
   const prevPhase = show && show.phase; show = s;
   $('motion').textContent = s.topic;
   const live = ['opening', 'question', 'answers', 'closing', 'verdict'].includes(s.phase);
@@ -389,7 +405,11 @@ function frameLoop() {
   if (current) {
     const words = $('line').querySelectorAll('span'); const n = Math.ceil(p * words.length);
     words.forEach((w, i) => w.classList.toggle('on', i < n));
-    if (p >= 1) { current = null; $('cardPro').classList.remove('speaking'); $('cardContra').classList.remove('speaking'); shot = 'wide'; setTimeout(startNext, 900); }
+    if (p >= 1) {
+      const fin = current.x; current = null; $('cardPro').classList.remove('speaking'); $('cardContra').classList.remove('speaking'); shot = 'wide';
+      if (REPLAY && fin.side === 'contra') { revealed = Math.max(revealed, fin.round); firstLoad = false; if (rawShow) render(rawShow); }
+      setTimeout(startNext, REPLAY ? 1800 : 900);
+    }
   }
   animateBlob(pro, t, current && current.x.side === 'pro', 0);
   animateBlob(con, t, current && current.x.side === 'contra', 2);

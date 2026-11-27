@@ -124,7 +124,13 @@ export default function RoomScreen() {
         </Card>
 
         {show.phase !== 'waiting' && show.phase !== 'cancelled' ? (
-          <GameButton label={live ? '📺  Watch live in 3D' : '📺  Open the 3D stage'} onPress={() => router.push(`/stage/${id}`)} color={c.host} deep={c.hostDeep} />
+          show.phase === 'over' ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <GameButton label="▶  Replay the show" onPress={() => router.push(`/stage/${id}?replay=1`)} color={c.host} deep={c.hostDeep} style={{ flex: 1 }} />
+            </View>
+          ) : (
+            <GameButton label={live ? '📺  Watch live in 3D' : '📺  Open the 3D stage'} onPress={() => router.push(`/stage/${id}`)} color={c.host} deep={c.hostDeep} />
+          )
         ) : null}
 
         {/* Join */}
