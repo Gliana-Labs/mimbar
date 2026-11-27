@@ -257,8 +257,7 @@ function podium(x, color) {
   const plateC = document.createElement('canvas'); plateC.width = 512; plateC.height = 140;
   const plateT = new THREE.CanvasTexture(plateC); plateT.colorSpace = THREE.SRGBColorSpace;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: plateT, transparent: true })); plate.position.set(0, 0.72, 1.33); g.add(plate);
-  // The mic stands in FRONT of the debater (it used to stand inside the body, so only a stick showed under the chin).
-  const mic = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8), toon(0x5B4F7E)); pole.position.y = 1.72; mic.add(pole); const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), toon(INK)); head.scale.set(1, 1.25, 1); head.position.y = 2.18; mic.add(head); const grill = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 16), toon(0x9CA3AF)); grill.rotation.x = Math.PI / 2; grill.position.y = 2.12; mic.add(grill); mic.position.set(x < 0 ? 0.3 : -0.3, 0, 1.3); mic.rotation.x = -0.28; g.add(mic);
+  // No podium mic: the operator preferred the clean look (2026-11-28).
   scene.add(g);
   return { g, setName(name, hex) { const c2 = plateC.getContext('2d'); c2.clearRect(0, 0, 512, 140); c2.fillStyle = hex; roundRect(c2, 6, 6, 500, 128, 60); c2.fill(); c2.fillStyle = '#fff'; c2.font = '700 64px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText(String(name).slice(0, 14), 256, 92); plateT.needsUpdate = true; } };
 }
