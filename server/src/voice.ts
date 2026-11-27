@@ -55,7 +55,9 @@ export function voicesFor(env: Env): Voices {
     direct: Boolean(key),
 
     async speak(text, voiceId, side) {
-      if (key) {
+      // ElevenLabs directly only for a player's own voice (designed or cloned): its credits are the scarce ones.
+      // House debaters speak through the gateway's ElevenLabs model, paid by GLIANA_KEY (2026-11-28).
+      if (key && voiceId) {
         const res = await el(`/v1/text-to-speech/${voiceId ?? HOUSE_VOICE[side]}?output_format=${FORMAT}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'audio/mpeg' },
@@ -64,8 +66,17 @@ export function voicesFor(env: Env): Voices {
         const bytes = new Uint8Array(await res.arrayBuffer());
         return { bytes, contentType: 'audio/mpeg', durationMs: Math.round((bytes.length / BYTES_PER_SECOND) * 1000) };
       }
-      // Fallback: the gateway's ElevenLabs model with a premade voice. A player's own voice id cannot be used here.
-      if (!env.GLIANA_KEY) throw new Error('no voice provider: set ELEVENLABS_API_KEY or GLIANA_KEY');
+      // House voices, or no ElevenLabs key: the gateway's ElevenLabs model with a premade voice.
+      if (!env.GLIANA_KEY) {
+        if (!key) throw new Error('no voice provider: set ELEVENLABS_API_KEY or GLIANA_KEY');
+        const res = await el(`/v1/text-to-speech/${HOUSE_VOICE[side]}?output_format=${FORMAT}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'audio/mpeg' },
+          body: JSON.stringify({ text, model_id: TTS_MODEL }),
+        });
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        return { bytes, contentType: 'audio/mpeg', durationMs: Math.round((bytes.length / BYTES_PER_SECOND) * 1000) };
+      }
       const res = await fetch(`${env.GATEWAY_URL}/v1/infer`, {
         method: 'POST',
         headers: { authorization: `Bearer ${env.GLIANA_KEY}`, 'content-type': 'application/json' },
