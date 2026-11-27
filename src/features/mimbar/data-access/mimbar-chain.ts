@@ -68,7 +68,12 @@ export async function readVoice(rpc: R, owner: Address) {
   if (!a.exists) return null
   const bytes = Uint8Array.from(a.data.callsign)
   const end = bytes.indexOf(0)
-  return { kind: a.data.kind === 1 ? ('clone' as const) : ('designed' as const), name: new TextDecoder().decode(end >= 0 ? bytes.slice(0, end) : bytes) }
+  return {
+    kind: a.data.kind === 1 ? ('clone' as const) : ('designed' as const),
+    name: new TextDecoder().decode(end >= 0 ? bytes.slice(0, end) : bytes),
+    /** Hex sha256 of the voice id that was paid for; compare with the server's to know the voice is active. */
+    voiceHash: [...a.data.voiceHash].map((x) => x.toString(16).padStart(2, '0')).join(''),
+  }
 }
 
 export async function tokenBalance(rpc: R, owner: Address, mint: string): Promise<number> {

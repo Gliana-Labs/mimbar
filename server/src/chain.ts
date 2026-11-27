@@ -22,6 +22,8 @@ import type { Env } from './env';
 import {
   findRoomPda,
   findVaultPda,
+  findVoicePda,
+  getVoiceDecoder,
   getCreateRoomInstructionAsync,
   getJoinRoomInstructionAsync,
   getRoomDecoder,
@@ -51,6 +53,18 @@ export async function readRoom(env: Env, room: string): Promise<Room | null> {
   if (!value) return null;
   try {
     return getRoomDecoder().decode(base64Bytes(value.data[0]));
+  } catch {
+    return null;
+  }
+}
+
+/** The voice hash a wallet paid to register on-chain (register_voice takes the fee), or null when it never did. */
+export async function readVoiceHash(env: Env, wallet: string): Promise<Uint8Array | null> {
+  const [pda] = await findVoicePda({ owner: address(wallet) });
+  const { value } = await rpcFor(env).getAccountInfo(pda, { encoding: 'base64' }).send();
+  if (!value) return null;
+  try {
+    return Uint8Array.from(getVoiceDecoder().decode(base64Bytes(value.data[0])).voiceHash);
   } catch {
     return null;
   }

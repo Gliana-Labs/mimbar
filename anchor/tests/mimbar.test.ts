@@ -398,17 +398,29 @@ describe('payouts', () => {
 })
 
 describe('voices', () => {
-  it('one voice per wallet, replaceable and closable', async () => {
+  it('one voice per wallet, paid (10 designed / 25 cloned to the admin), replaceable and closable', async () => {
     const p = await player()
     const callsign = new Uint8Array(32)
     callsign.set(new TextEncoder().encode('cocoanut'))
     const [voice] = await findVoicePda({ owner: p.kp.address })
-    const reg = async (kind: number, id: string) => send(p.kp, [await getRegisterVoiceInstructionAsync({ owner: p.kp, voice, kind, callsign, voiceHash: await sha(id) })])
+    const treasury = await putTokenAccount(admin.address, 0n)
+    const reg = async (kind: number, id: string, to = treasury, from = p.ata) =>
+      send(p.kp, [await getRegisterVoiceInstructionAsync({ owner: p.kp, voice, mint, ownerToken: from, treasury: to, kind, callsign, voiceHash: await sha(id) })])
     await reg(1, 'voice-a')
+    expect(balance(treasury)).toBe(SKR(25))
     await reg(0, 'voice-b')
+    expect(balance(treasury)).toBe(SKR(35))
+    expect(balance(p.ata)).toBe(SKR(1000) - SKR(35))
     const v = svm.getAccount(voice)
     expect(v.exists && getVoiceDecoder().decode(v.data).kind).toBe(0)
     await expect(reg(2, 'x')).rejects.toThrow(/BadKind/)
+    // The fee cannot be sent to the player's own account (or anyone's but the admin's).
+    await expect(reg(0, 'y', await putTokenAccount(p.kp.address, 0n))).rejects.toThrow(/NotTreasury/)
+    // Too poor to pay: no voice change.
+    const poor = await player(SKR(5))
+    const [pv] = await findVoicePda({ owner: poor.kp.address })
+    await expect(send(poor.kp, [await getRegisterVoiceInstructionAsync({ owner: poor.kp, voice: pv, mint, ownerToken: poor.ata, treasury, kind: 0, callsign, voiceHash: await sha('z') })])).rejects.toThrow(/insufficient funds/)
+    expect(svm.getAccount(pv).exists).toBe(false)
     await send(p.kp, [await getCloseVoiceInstructionAsync({ owner: p.kp, voice })])
     expect(svm.getAccount(voice).exists).toBe(false)
   })

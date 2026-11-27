@@ -6,7 +6,9 @@
  *            recording is sent once and never stored. Only your own agent ever speaks with it.
  *   Desain   describe a voice; ElevenLabs designs three; you pick one.
  *
- * Either way the wallet registers the voice on-chain (a hash of its id, never the id) and can delete it any time.
+ * Either way the wallet registers the voice on-chain (a hash of its id, never the id) and pays the fee there: 10 tSKR
+ * for a designed voice, 25 for a clone (it costs us ElevenLabs credits). Unpaid voices are not used in shows. House
+ * voices on the character screen are free. The wallet can delete its voice any time.
  */
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -26,11 +28,14 @@ import {
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useMyProfile, useSession, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, Chip, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
 import { c, colorFor, f } from '../features/mimbar/ui/theme'
+
+/** The program's fees (constants VOICE_FEE_DESIGNED / VOICE_FEE_CLONE), in whole tSKR. */
+export const VOICE_FEE = { design: 10, clone: 25 } as const
 
 const EXAMPLES = ['A calm British professor, warm, a little sarcastic', 'An excited sports commentator, fast and loud', 'A wise old Javanese storyteller, deep and slow', 'A confident young founder, crisp and upbeat']
 
@@ -45,13 +50,26 @@ export default function VoiceStudio() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const voice = useQuery({ enabled: !!token, queryKey: ['mimbar', 'myvoice', token], queryFn: () => api.myVoice(token!) })
 
+  const profile = useMyProfile()
+  const tskr = useTskr()
+  const [paying, setPaying] = useState(false)
+  // Active = the voice the server holds is the one paid for on-chain.
+  const active = !!voice.data && profile.data?.voice?.voiceHash === voice.data.voiceHash
+  const feeOf = (kind: 'clone' | 'designed') => (kind === 'clone' ? VOICE_FEE.clone : VOICE_FEE.design)
+  const canAfford = (kind: 'clone' | 'designed') => (tskr.data ?? 0) >= feeOf(kind)
+
   const registered = async (v: api.MyVoice) => {
     await qc.invalidateQueries({ queryKey: ['mimbar'] })
+    if (!config.data) return
+    setPaying(true)
     try {
-      await program.registerVoice.mutateAsync({ kind: v.kind, name: v.name, voiceHash: v.voiceHash })
-      setMsg({ ok: true, text: 'Your voice is ready and registered on Solana 🎉 Your agent speaks with it in your next debate.' })
+      await program.registerVoice.mutateAsync({ kind: v.kind, name: v.name, voiceHash: v.voiceHash, mint: config.data.mint })
+      setMsg({ ok: true, text: `Paid ${feeOf(v.kind)} tSKR and registered on Solana 🎉 Your agent speaks with it in your next debate.` })
     } catch (e) {
-      setMsg({ ok: false, text: `Voice made, but the on-chain registration failed: ${friendlyError(e)}. Your agent still uses it.` })
+      setMsg({ ok: false, text: `Voice made, but not paid yet: ${friendlyError(e)}. Tap “Activate” to try again; until then your agent uses its house voice.` })
+    } finally {
+      setPaying(false)
+      void profile.refetch()
     }
   }
   const remove = async () => {
@@ -99,6 +117,20 @@ export default function VoiceStudio() {
                 <Text style={{ fontFamily: f.bold, fontSize: 20, color: c.ink, flex: 1 }}>{voice.data.name}</Text>
                 <Chip label={voice.data.kind === 'clone' ? '🎙 YOUR VOICE' : '🎨 DESIGNED'} color="#fff" bg={c.mintDeep} />
               </View>
+              {active ? (
+                <Small>✓ Paid and active on Solana.</Small>
+              ) : (
+                <GameButton
+                  label={`Activate · ${feeOf(voice.data.kind)} tSKR`}
+                  color={c.gold}
+                  deep={c.goldDeep}
+                  textColor={c.ink}
+                  busy={paying}
+                  disabled={!canAfford(voice.data.kind)}
+                  onPress={() => void registered(voice.data!)}
+                />
+              )}
+              {!active && !canAfford(voice.data.kind) ? <Small>Not enough tSKR: tap the coin at the top for more.</Small> : null}
               <GameButton small label="Delete this voice" color="#fff" deep={c.line} textColor={c.red} onPress={remove} />
               <Small>Making a new one replaces it.</Small>
             </Card>
@@ -117,10 +149,18 @@ export default function VoiceStudio() {
                   <Text style={{ fontSize: 24 }}>{icon}</Text>
                   <Text style={{ fontFamily: f.black, fontSize: 18, color: on ? c.hostDeep : c.ink2 }}>{title}</Text>
                   <Small>{sub}</Small>
+                  <Chip label={`🪙 ${VOICE_FEE[k]} tSKR`} color={c.ink} bg={c.goldSoft} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
                 </Pressable>
               )
             })}
           </View>
+          {!canAfford(mode === 'clone' ? 'clone' : 'designed') ? (
+            <Card style={{ backgroundColor: c.goldSoft, borderColor: c.gold }}>
+              <Body>
+                {mode === 'clone' ? 'Cloning' : 'Designing'} a voice costs {VOICE_FEE[mode]} tSKR, paid on Solana when you save it. You have {tskr.data ?? 0}. Tap the coin at the top for free test tokens, or pick a free house voice on your character page.
+              </Body>
+            </Card>
+          ) : null}
           {mode === 'clone' ? <ClonePanel token={token} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} /> : <DesignPanel token={token} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} />}
         </>
       )}

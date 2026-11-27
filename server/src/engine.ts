@@ -19,6 +19,8 @@ export interface ChainOps {
   startShow(room: string): Promise<string>;
   settle(room: string, pro: Address, contra: Address, rounds: number[], recordHash: Uint8Array): Promise<string>;
   createHouseRoom(topic: string, proReason: string, contraReason: string): Promise<{ room: string; roomId: bigint }>;
+  /** sha256 of the voice id the wallet registered (and paid for) on-chain, or null. */
+  voiceHash(wallet: string): Promise<Uint8Array | null>;
 }
 
 export interface Deps {
@@ -58,6 +60,17 @@ const randomId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
  * Load, change, compare-and-set; on a lost race, re-read and run `fn` again against the fresh show. `fn` returns
  * null when there is nothing to do (the step was already taken by someone else).
  */
+/**
+ * A player's own voice, only when its registration (and fee) is on-chain for that exact voice id. A voice made at
+ * ElevenLabs but never paid for is not used: the debater speaks with a house voice instead.
+ */
+async function paidVoice(deps: Deps, wallet: string) {
+  const v = await deps.store.getVoice(wallet).catch(() => null);
+  if (!v) return null;
+  const onChain = await deps.chain.voiceHash(wallet).catch(() => null);
+  return onChain && sameBytes(onChain, await sha256(v.voiceId)) ? v : null;
+}
+
 export async function mutate(deps: Deps, room: string, fn: (s: Show) => Show | null | Promise<Show | null>): Promise<Show | null> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const cur = await deps.store.getShow(room);
@@ -171,7 +184,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
   if (input.side && input.reason) {
     // The voice label comes from OUR voice records for that wallet, not from the request.
     const w = input.side === 'pro' ? room.pro : room.contra;
-    voiceKind = (await deps.store.getVoice(w).catch(() => null))?.kind ?? 'house';
+    voiceKind = (await paidVoice(deps, w))?.kind ?? 'house';
     const want = input.side === 'pro' ? room.proReason : room.contraReason;
     const wallet = input.side === 'pro' ? room.pro : room.contra;
     if (!sameBytes(await sha256(input.reason), want)) throw new EngineError('reason_mismatch', 'The reason does not match the one on-chain for that side.', 400);
@@ -367,7 +380,7 @@ export async function generate(deps: Deps, room: string, what: 'opening' | 'answ
         return cleanSpeech(await deps.llm.chat(p.system, p.user, { maxTokens: 450 }));
       }),
     );
-    const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet ? await deps.store.getVoice(s[side]!.wallet) : null)));
+    const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet ? await paidVoice(deps, s[side]!.wallet) : null)));
     const speeches: Speech[] = await Promise.all(
       sides.map(async (side, i) => {
         const audio = await deps.voices.speak(texts[i], voices[i]?.voiceId ?? null, side).catch(() => null);

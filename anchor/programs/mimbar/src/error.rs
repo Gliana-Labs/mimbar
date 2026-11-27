@@ -50,4 +50,6 @@ pub enum MimbarError {
     NotHost,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("The fee must go to the admin's token account")]
+    NotTreasury,
 }

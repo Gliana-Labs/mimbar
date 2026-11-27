@@ -34,3 +34,9 @@ pub const CANCELLED: u8 = 4;
 pub const PRO: u8 = 1;
 pub const CONTRA: u8 = 2;
 pub const DRAW: u8 = 3;
+
+/// Fees for a voice of your own, in whole tokens (scaled by the mint's decimals). House voices are free.
+#[constant]
+pub const VOICE_FEE_DESIGNED: u64 = 10;
+#[constant]
+pub const VOICE_FEE_CLONE: u64 = 25;

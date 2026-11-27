@@ -76,6 +76,7 @@ const chain: ChainOps = {
     return 'settleSig';
   },
   createHouseRoom: async () => ({ room: ROOM, roomId: 1n }),
+      voiceHash: async () => null,
 };
 
 /** Scripted model: the judge always picks PRO, questions are numbered, speeches echo the side and round. */

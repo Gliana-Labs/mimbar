@@ -18,6 +18,10 @@ export const STATS_SEED: ReadonlyUint8Array = new Uint8Array([115, 116, 97, 116,
 
 export const VAULT_SEED: ReadonlyUint8Array = new Uint8Array([118, 97, 117, 108, 116])
 
+export const VOICE_FEE_CLONE: bigint = 25n
+
+export const VOICE_FEE_DESIGNED: bigint = 10n
+
 export const VOICE_SEED: ReadonlyUint8Array = new Uint8Array([118, 111, 105, 99, 101])
 
 export const VOTE_SEED: ReadonlyUint8Array = new Uint8Array([118, 111, 116, 101])

@@ -42,7 +42,8 @@ pub mod mimbar {
         instructions::config::handle_set_config(ctx, host, mints, min_bet_window)
     }
 
-    /// Records that this wallet owns a voice. The voice lives at ElevenLabs; only a hash of its id is public.
+    /// Records that this wallet owns a voice and takes its fee (designed 10, cloned 25 tokens, to the admin). The voice
+    /// lives at ElevenLabs; only a hash of its id is public.
     pub fn register_voice(ctx: Context<RegisterVoice>, kind: u8, callsign: [u8; 32], voice_hash: [u8; 32]) -> Result<()> {
         instructions::voice::handle_register_voice(ctx, kind, callsign, voice_hash)
     }
