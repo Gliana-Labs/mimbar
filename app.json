@@ -1,15 +1,19 @@
 {
   "expo": {
     "scheme": "mimbar",
-    "userInterfaceStyle": "automatic",
-    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "orientation": "portrait",
     "web": {
       "output": "static"
     },
-    "name": "mimbar",
+    "name": "Mimbar",
     "slug": "mimbar",
     "android": {
-      "package": "com.anonymous.mimbar"
+      "package": "com.glianalabs.mimbar",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       [
@@ -19,7 +23,19 @@
           "skipOnboarding": true
         }
       ],
-      "expo-router"
-    ]
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Mimbar records your voice only when you choose to clone it for your debate agent."
+        }
+      ]
+    ],
+    "version": "1.0.0",
+    "extra": {
+      "mimbarUrl": "https://mimbar.glianalabs.com"
+    }
   }
 }

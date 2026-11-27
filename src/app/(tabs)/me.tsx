@@ -1,0 +1,77 @@
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useMyProfile, useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { short } from '../../features/mimbar/data-access/mimbar-chain'
+import { AppHeader } from '../../features/mimbar/ui/header'
+import { Blob } from '../../features/mimbar/ui/blob'
+import { Body, Card, GameButton, Label, Small } from '../../features/mimbar/ui/kit'
+import { RoomCard } from '../../features/mimbar/ui/room-card'
+import { c, colorFor, f } from '../../features/mimbar/ui/theme'
+
+/** Your on-chain record (wins, losses, rating), your debate voice, and your rooms. */
+export default function Me() {
+  const { account, connect, disconnect } = useMobileWallet()
+  const profile = useMyProfile()
+  const rooms = useRooms('all', account?.address)
+  if (!account) {
+    return (
+      <View style={{ flex: 1 }}>
+        <AppHeader />
+        <View style={{ padding: 16 }}>
+          <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 28 }}>
+            <Blob color={c.host} size={96} mood="wow" />
+            <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>Who's debating?</Text>
+            <Body style={{ textAlign: 'center', color: c.ink2 }}>Your record, your voice and your rooms live on Solana under your wallet.</Body>
+            <GameButton label="Connect wallet" onPress={() => void connect().catch(() => undefined)} style={{ alignSelf: 'stretch' }} />
+          </Card>
+        </View>
+      </View>
+    )
+  }
+  const st = profile.data?.stats
+  const rating = st?.rating ?? 1000
+  const tier = rating >= 1100 ? '🏆 Legend' : rating >= 1040 ? '🥇 Orator' : rating >= 1000 ? '🎙 Speaker' : '🐣 Rookie'
+  return (
+    <View style={{ flex: 1 }}>
+      <AppHeader />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
+        <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20, backgroundColor: c.hostSoft, borderColor: c.host }}>
+          <Blob color={colorFor(account.address)} size={96} mood="happy" crown={(st?.wins ?? 0) > 0} />
+          <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{short(account.address)}</Text>
+          <Text style={{ fontFamily: f.bold, fontSize: 15, color: c.hostDeep }}>{tier} · rating {rating}</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+            {(
+              [
+                ['Wins', st?.wins ?? 0, c.mint],
+                ['Losses', st?.losses ?? 0, c.contra],
+                ['Draws', st?.draws ?? 0, c.gold],
+              ] as const
+            ).map(([k, v, col]) => (
+              <View key={k} style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 3, borderColor: col, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center' }}>
+                <Text style={{ fontFamily: f.black, fontSize: 24, color: c.ink }}>{v}</Text>
+                <Text style={{ fontFamily: f.bold, fontSize: 12, color: c.muted }}>{k}</Text>
+              </View>
+            ))}
+          </View>
+          <Small style={{ marginTop: 6 }}>Recorded on Solana devnet by the Mimbar program.</Small>
+        </Card>
+
+        <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontSize: 34 }}>🎙</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{profile.data?.voice ? profile.data.voice.name : 'Give your agent a voice'}</Text>
+              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Clone your own, or design one from a description'}</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
+
+        <Label>Your rooms</Label>
+        {rooms.data?.length ? rooms.data.map((r) => <RoomCard key={r.room} show={r} />) : <Body style={{ color: c.muted }}>None yet. Pick a motion on Today.</Body>}
+        <GameButton small label="Disconnect" color="#fff" deep={c.line} textColor={c.ink2} onPress={() => void disconnect()} />
+      </ScrollView>
+    </View>
+  )
+}

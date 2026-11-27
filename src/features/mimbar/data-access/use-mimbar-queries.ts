@@ -1,0 +1,99 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useCallback, useEffect, useState } from 'react'
+import * as api from './mimbar-api'
+import { hasVoted, readMyBet, readStats, readVoice, tokenBalance } from './mimbar-chain'
+
+/** Server config (mint, betting window, whether voices are on). Cached for the session. */
+export function useMimbarConfig() {
+  return useQuery({ queryKey: ['mimbar', 'config'], queryFn: api.getConfig, staleTime: 10 * 60_000 })
+}
+
+export function useTopics() {
+  return useQuery({ queryKey: ['mimbar', 'topics'], queryFn: api.getTopics, staleTime: 60_000 })
+}
+
+export function useRooms(phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) {
+  return useQuery({ queryKey: ['mimbar', 'rooms', phase, wallet], queryFn: () => api.listRooms(phase, wallet), refetchInterval: 8000 })
+}
+
+/** One show, polled every 2.5 s while the screen is open: speeches, scores and pools move live. */
+export function useShow(room: string) {
+  return useQuery({ queryKey: ['mimbar', 'show', room], queryFn: () => api.getShow(room), refetchInterval: 2500 })
+}
+
+/** The connected wallet's own state in one room: its bet and whether it voted. */
+export function useMyRoomState(room: string) {
+  const { account, client } = useMobileWallet()
+  return useQuery({
+    enabled: !!account,
+    queryKey: ['mimbar', 'mine', room, account?.address],
+    queryFn: async () => ({
+      bet: await readMyBet(client.rpc, room, account!.address),
+      voted: await hasVoted(client.rpc, room, account!.address),
+    }),
+    refetchInterval: 5000,
+  })
+}
+
+export function useTskr() {
+  const { account, client } = useMobileWallet()
+  const config = useMimbarConfig()
+  return useQuery({
+    enabled: !!account && !!config.data,
+    queryKey: ['mimbar', 'tskr', account?.address],
+    queryFn: () => tokenBalance(client.rpc, account!.address, config.data!.mint),
+    refetchInterval: 15000,
+  })
+}
+
+export function useFaucet() {
+  const { account } = useMobileWallet()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.useFaucet(account!.address),
+    onSuccess: () => setTimeout(() => void qc.invalidateQueries({ queryKey: ['mimbar', 'tskr'] }), 2500),
+  })
+}
+
+export function useMyProfile() {
+  const { account, client } = useMobileWallet()
+  return useQuery({
+    enabled: !!account,
+    queryKey: ['mimbar', 'profile', account?.address],
+    queryFn: async () => ({ stats: await readStats(client.rpc, account!.address), voice: await readVoice(client.rpc, account!.address) }),
+  })
+}
+
+/**
+ * Wallet sign-in for the voice studio: one signed message (no transaction, no fee) for a day-long session, kept per
+ * wallet on the device.
+ */
+export function useSession() {
+  const { account, signMessage } = useMobileWallet()
+  const key = account ? `mimbar:session:${account.address}` : null
+  const [token, setToken] = useState<string | null>(null)
+  useEffect(() => {
+    setToken(null)
+    if (key) void AsyncStorage.getItem(key).then(setToken)
+  }, [key])
+  const signIn = useMutation({
+    mutationFn: async () => {
+      if (!account || !key) throw new Error('Connect your wallet first')
+      const { message } = await api.authChallenge(account.address)
+      const signed = await signMessage(new TextEncoder().encode(message))
+      // MWA returns the message with the signature appended; the server takes the last 64 bytes.
+      const b64 = btoa(String.fromCharCode(...signed))
+      const { token: t } = await api.authVerify(account.address, b64)
+      await AsyncStorage.setItem(key, t)
+      setToken(t)
+      return t
+    },
+  })
+  const signOut = useCallback(async () => {
+    if (key) await AsyncStorage.removeItem(key)
+    setToken(null)
+  }, [key])
+  return { token, signIn, signOut }
+}

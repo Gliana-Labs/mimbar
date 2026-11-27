@@ -1,28 +1,37 @@
 import '../global.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Slot } from 'expo-router'
-import {
-  AppIdentity,
-  createSolanaDevnet,
-  createSolanaLocalnet,
-  MobileWalletProvider,
-} from '@wallet-ui/react-native-kit'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useFonts, Fredoka_400Regular, Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
+import { AppIdentity, createSolanaDevnet, MobileWalletProvider } from '@wallet-ui/react-native-kit'
+import { View } from 'react-native'
 import { NetworkProvider } from '../features/network/network-provider'
+import { Blob } from '../features/mimbar/ui/blob'
+import { c } from '../features/mimbar/ui/theme'
 
-// Localnet: run `npx solana-mobile@latest localnet` to start it and forward it to the device.
-const networks = [createSolanaDevnet(), createSolanaLocalnet({ url: 'http://localhost:8899' })]
-export const identity: AppIdentity = { name: 'Mimbar' }
-const queryClient = new QueryClient()
+// Mimbar runs on devnet (test SKR). Localnet stays available for development via `npx solana-mobile localnet`.
+const networks = [createSolanaDevnet()]
+export const identity: AppIdentity = { name: 'Mimbar', uri: 'https://mimbar.glianalabs.com', icon: 'favicon.png' }
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 
 export default function Layout() {
+  const [fontsReady] = useFonts({ Fredoka_400Regular, Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold })
+  if (!fontsReady) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Blob color={c.host} size={96} mood="happy" />
+      </View>
+    )
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <NetworkProvider
         networks={networks}
         render={({ selectedNetwork }) => (
           <MobileWalletProvider cluster={selectedNetwork} identity={identity}>
-            <Slot />
+            <StatusBar style="dark" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }} />
           </MobileWalletProvider>
         )}
       />

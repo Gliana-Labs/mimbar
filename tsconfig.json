@@ -3,8 +3,14 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@project/anchor": ["./anchor/src"]
+      "@project/anchor": [
+        "./anchor/src"
+      ]
     }
   },
-  "exclude": ["anchor", "node_modules"]
+  "exclude": [
+    "anchor",
+    "server",
+    "node_modules"
+  ]
 }

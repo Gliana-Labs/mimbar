@@ -1,0 +1,130 @@
+/**
+ * Mimbar server calls (server/, a Cloudflare Worker). The server holds show content (speeches, questions, the host's
+ * reasons), topics and voices; it never moves money. Rooms, bets, votes and claims are wallet transactions
+ * (mimbar/chain.ts) and the server only reads them back from the chain.
+ */
+import Constants from 'expo-constants'
+
+export const MIMBAR_URL = String(process.env.EXPO_PUBLIC_MIMBAR_URL ?? Constants.expoConfig?.extra?.mimbarUrl ?? 'https://mimbar.glianalabs.com').replace(/\/$/, '')
+
+export type Side = 'pro' | 'contra';
+export type Phase = 'waiting' | 'betting' | 'opening' | 'question' | 'answers' | 'closing' | 'verdict' | 'over' | 'cancelled';
+
+export interface Debater {
+  wallet: string;
+  name: string;
+  reason: string;
+  reasonHidden?: boolean;
+  voiceKind: 'clone' | 'designed' | 'house';
+}
+export interface Speech {
+  id: string;
+  round: 1 | 2 | 3;
+  side: Side;
+  text: string;
+  audioUrl: string | null;
+  durationMs: number;
+  at: number;
+}
+export interface Show {
+  room: string;
+  roomId: string;
+  creator: string;
+  topic: string;
+  topicId: string | null;
+  pro: Debater | null;
+  contra: Debater | null;
+  stake: string;
+  mint: string;
+  phase: Phase;
+  speeches?: Speech[];
+  speechCount?: number;
+  question: string | null;
+  scores: number[];
+  reasons: string[];
+  host: { kind: 'ai' | 'byte'; name: string } | null;
+  pools: { pro: string; contra: string; bettors: number };
+  crowd: { pro: number; contra: number };
+  winner: 0 | 1 | 2 | 3;
+  txs: { start?: string; settle?: string };
+  house: boolean;
+  error: string | null;
+  readyAt: number | null;
+  startsAt: number | null;
+  now: number;
+}
+export interface Topic {
+  id: string;
+  text: string;
+  official: boolean;
+  day: string;
+  hash: string;
+}
+export interface Config {
+  cluster: string;
+  rpc: string;
+  programId: string;
+  mint: string;
+  betWindowSeconds: number;
+  voices: boolean;
+}
+export interface VoicePreview {
+  generatedVoiceId: string;
+  audioBase64: string;
+  mediaType: string;
+}
+export interface MyVoice {
+  kind: 'clone' | 'designed';
+  name: string;
+  description?: string;
+  voiceHash: string;
+}
+
+export class MimbarError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, init: RequestInit & { token?: string | null } = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (init.body && !(init.body instanceof FormData)) headers['content-type'] = 'application/json';
+  if (init.token) headers.authorization = `Bearer ${init.token}`;
+  const res = await fetch(`${MIMBAR_URL}${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
+  const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
+  if (!res.ok) throw new MimbarError(body.error ?? `http_${res.status}`, body.detail ?? body.error ?? `HTTP ${res.status}`, res.status);
+  return body as T;
+}
+
+export const getConfig = () => call<Config>('/api/config');
+export const getTopics = () => call<{ today: Topic[]; community: Topic[] }>('/api/topics');
+export const addTopic = (text: string) => call<Topic>('/api/topics', { method: 'POST', body: JSON.stringify({ text }) });
+export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) =>
+  call<{ rooms: Show[] }>(`/api/rooms?phase=${phase}${wallet ? `&wallet=${wallet}` : ''}`).then((r) => r.rooms);
+export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
+export const syncRoom = (input: { room: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
+  call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
+export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
+export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
+
+// ── sign-in and voices ──
+export const authChallenge = (wallet: string) => call<{ nonce: string; message: string }>('/api/auth/challenge', { method: 'POST', body: JSON.stringify({ wallet }) });
+export const authVerify = (wallet: string, signature: string) => call<{ token: string }>('/api/auth/verify', { method: 'POST', body: JSON.stringify({ wallet, signature }) });
+export const myVoice = (token: string) => call<MyVoice | null>('/api/voices/me', { token });
+export const designVoice = (token: string, description: string) =>
+  call<{ previews: VoicePreview[]; sample: string }>('/api/voices/design', { method: 'POST', token, body: JSON.stringify({ description }) });
+export const saveVoice = (token: string, generatedVoiceId: string, name: string, description: string) =>
+  call<MyVoice>('/api/voices/save', { method: 'POST', token, body: JSON.stringify({ generatedVoiceId, name, description }) });
+export const consentCode = (token: string) => call<{ code: string; sentence: string; after: string }>('/api/voices/consent', { method: 'POST', token });
+export function cloneVoice(token: string, uri: string, name: string) {
+  const form = new FormData();
+  // React Native's FormData takes a file as { uri, name, type }.
+  form.append('audio', { uri, name: 'voice.m4a', type: 'audio/mp4' } as unknown as Blob);
+  form.append('name', name);
+  return call<MyVoice>('/api/voices/clone', { method: 'POST', token, body: form });
+}
+export const deleteVoice = (token: string) => call<{ deleted: boolean }>('/api/voices', { method: 'DELETE', token });

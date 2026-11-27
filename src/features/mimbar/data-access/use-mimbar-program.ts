@@ -1,0 +1,173 @@
+import {
+  appendTransactionMessageInstructions,
+  assertIsTransactionMessageWithSingleSendingSigner,
+  createTransactionMessage,
+  getBase58Decoder,
+  pipe,
+  setTransactionMessageFeePayerSigner,
+  setTransactionMessageLifetimeUsingBlockhash,
+  signAndSendTransactionMessageWithSigners,
+  signature,
+  address,
+  type Instruction,
+  type TransactionSigner,
+} from '@solana/kit'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { AppState } from 'react-native'
+import { createRecentSignatureConfirmationPromiseFactory, getTimeoutPromise, waitForRecentTransactionConfirmationUntilTimeout } from '@solana/transaction-confirmation'
+import {
+  findRoomPda,
+  findVaultPda,
+  findVoicePda,
+  getCancelRoomInstruction,
+  getCastVoteInstructionAsync,
+  getClaimBetInstructionAsync,
+  getClaimStakeInstructionAsync,
+  getCloseVoiceInstructionAsync,
+  getCreateRoomInstructionAsync,
+  getJoinRoomInstructionAsync,
+  getPlaceBetInstructionAsync,
+  getRegisterVoiceInstructionAsync,
+} from '@project/anchor'
+import { ataOf, hexToBytes, sha256, toBase } from './mimbar-chain'
+import type { Side } from './mimbar-api'
+
+const side = (s: Side) => (s === 'pro' ? 1 : 2)
+
+/**
+ * Every Mimbar transaction a player signs, sent through the wallet with Mobile Wallet Adapter (the template's
+ * pattern: the wallet's sending signer is the only signer and the fee payer; wait for the app to be in front again,
+ * then for the cluster to confirm). Each mutation refreshes the Mimbar queries when it settles, success or not: the
+ * wallet may have submitted after the app stopped waiting.
+ */
+export function useMimbarProgram() {
+  const { account, chain, client, getTransactionSigner } = useMobileWallet()
+  const queryClient = useQueryClient()
+
+  async function send(build: (signer: TransactionSigner) => Promise<Instruction[]>) {
+    if (!account) throw new Error('Connect your wallet first')
+    const {
+      context: { slot: minContextSlot },
+      value: latestBlockhash,
+    } = await client.rpc.getLatestBlockhash().send()
+    const signer = getTransactionSigner(account.address, minContextSlot)
+    const instructions = await build(signer)
+    const message = pipe(
+      createTransactionMessage({ version: 0 }),
+      (m) => setTransactionMessageFeePayerSigner(signer, m),
+      (m) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, m),
+      (m) => appendTransactionMessageInstructions(instructions, m),
+    )
+    assertIsTransactionMessageWithSingleSendingSigner(message)
+    const bytes = await signAndSendTransactionMessageWithSigners(message)
+    const sig = signature(getBase58Decoder().decode(bytes))
+    // Android blocks network access while the wallet is in front, so wait until this app is back.
+    if (AppState.currentState !== 'active') {
+      await new Promise<void>((resolve) => {
+        const sub = AppState.addEventListener('change', (state) => {
+          if (state === 'active') {
+            sub.remove()
+            resolve()
+          }
+        })
+      })
+    }
+    await waitForRecentTransactionConfirmationUntilTimeout({
+      commitment: 'confirmed',
+      getRecentSignatureConfirmationPromise: createRecentSignatureConfirmationPromiseFactory(client),
+      getTimeoutPromise,
+      signature: sig,
+    })
+    return sig
+  }
+
+  const onSettled = () => queryClient.invalidateQueries({ queryKey: ['mimbar'] })
+  const m = <A,>(fn: (a: A) => Promise<unknown>) => useMutation({ mutationFn: fn, onSettled })
+
+  return {
+    chain,
+    createRoom: m(async (a: { mint: string; topic: string; side: Side; reason: string; stakeTokens: number }) => {
+      let room = ''
+      await send(async (signer) => {
+        const mint = address(a.mint)
+        const roomId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000))
+        const [r] = await findRoomPda({ creator: signer.address, roomId })
+        const [vault] = await findVaultPda({ room: r })
+        room = r
+        return [
+          await getCreateRoomInstructionAsync({
+            creator: signer,
+            mint,
+            room: r,
+            vault,
+            creatorToken: await ataOf(signer.address, mint),
+            roomId,
+            topicHash: sha256(a.topic),
+            side: side(a.side),
+            reasonHash: sha256(a.reason),
+            stake: toBase(a.stakeTokens),
+          }),
+        ]
+      })
+      return room
+    }),
+    joinRoom: m((a: { room: string; mint: string; reason: string }) =>
+      send(async (signer) => {
+        const room = address(a.room)
+        return [
+          await getJoinRoomInstructionAsync({
+            joiner: signer,
+            room,
+            vault: (await findVaultPda({ room }))[0],
+            joinerToken: await ataOf(signer.address, address(a.mint)),
+            reasonHash: sha256(a.reason),
+          }),
+        ]
+      }),
+    ),
+    placeBet: m((a: { room: string; mint: string; side: Side; tokens: number }) =>
+      send(async (signer) => {
+        const room = address(a.room)
+        return [
+          await getPlaceBetInstructionAsync({
+            bettor: signer,
+            room,
+            vault: (await findVaultPda({ room }))[0],
+            bettorToken: await ataOf(signer.address, address(a.mint)),
+            side: side(a.side),
+            amount: toBase(a.tokens),
+          }),
+        ]
+      }),
+    ),
+    castVote: m((a: { room: string; side: Side }) => send(async (signer) => [await getCastVoteInstructionAsync({ voter: signer, room: address(a.room), side: side(a.side) })])),
+    claimStake: m((a: { room: string; mint: string }) =>
+      send(async (signer) => {
+        const room = address(a.room)
+        return [await getClaimStakeInstructionAsync({ owner: signer, room, vault: (await findVaultPda({ room }))[0], ownerToken: await ataOf(signer.address, address(a.mint)) })]
+      }),
+    ),
+    claimBet: m((a: { room: string; mint: string }) =>
+      send(async (signer) => {
+        const room = address(a.room)
+        return [await getClaimBetInstructionAsync({ owner: signer, room, vault: (await findVaultPda({ room }))[0], ownerToken: await ataOf(signer.address, address(a.mint)) })]
+      }),
+    ),
+    cancelRoom: m((room: string) => send(async (signer) => [getCancelRoomInstruction({ caller: signer, room: address(room) })])),
+    registerVoice: m((a: { kind: 'clone' | 'designed'; name: string; voiceHash: string }) =>
+      send(async (signer) => {
+        const callsign = new Uint8Array(32)
+        callsign.set(new TextEncoder().encode(a.name).slice(0, 32))
+        const [voice] = await findVoicePda({ owner: signer.address })
+        return [await getRegisterVoiceInstructionAsync({ owner: signer, voice, kind: a.kind === 'clone' ? 1 : 0, callsign, voiceHash: hexToBytes(a.voiceHash) })]
+      }),
+    ),
+    closeVoice: m(() =>
+      send(async (signer) => {
+        const [voice] = await findVoicePda({ owner: signer.address })
+        return [await getCloseVoiceInstructionAsync({ owner: signer, voice })]
+      }),
+    ),
+  }
+}
