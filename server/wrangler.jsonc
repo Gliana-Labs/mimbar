@@ -17,6 +17,7 @@
     "GATEWAY_URL": "https://api.glianalabs.com",
     "LLM_MODEL": "gemini-3.5-flash-lite",
     "BET_WINDOW_SECONDS": "60",
-    "SUPABASE_URL": "https://gwwctprtjwfzfwgpbrgg.supabase.co"
+    "SUPABASE_URL": "https://gwwctprtjwfzfwgpbrgg.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_AUsQZFkQRuviWwC5KCU_FA_tzXy6pXf"
   }
 }
