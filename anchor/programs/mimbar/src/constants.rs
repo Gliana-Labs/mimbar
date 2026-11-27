@@ -1,0 +1,36 @@
+use anchor_lang::prelude::*;
+
+#[constant]
+pub const CONFIG_SEED: &[u8] = b"config";
+#[constant]
+pub const ROOM_SEED: &[u8] = b"room";
+#[constant]
+pub const VAULT_SEED: &[u8] = b"vault";
+#[constant]
+pub const BET_SEED: &[u8] = b"bet";
+#[constant]
+pub const VOTE_SEED: &[u8] = b"vote";
+#[constant]
+pub const STATS_SEED: &[u8] = b"stats";
+#[constant]
+pub const VOICE_SEED: &[u8] = b"voice";
+
+/// A room nobody joins for this long can be cancelled by anyone.
+pub const JOIN_WINDOW: i64 = 24 * 3600;
+/// A filled room the host has not settled this long after it filled can be cancelled by anyone.
+pub const SETTLE_TIMEOUT: i64 = 48 * 3600;
+/// Opening, the host's question, closing.
+pub const ROUNDS: usize = 3;
+/// Tokens a room may use (SKR, USDC, their devnet stand-ins).
+pub const MAX_MINTS: usize = 4;
+pub const START_RATING: i32 = 1000;
+
+pub const OPEN: u8 = 0;
+pub const READY: u8 = 1;
+pub const LIVE: u8 = 2;
+pub const SETTLED: u8 = 3;
+pub const CANCELLED: u8 = 4;
+
+pub const PRO: u8 = 1;
+pub const CONTRA: u8 = 2;
+pub const DRAW: u8 = 3;

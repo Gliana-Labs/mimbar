@@ -6,4 +6,9 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export * from './counter'
+export * from './bet'
+export * from './config'
+export * from './room'
+export * from './stats'
+export * from './voice'
+export * from './vote'

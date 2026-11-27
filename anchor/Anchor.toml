@@ -7,7 +7,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-hello_world = "BneHHhN7nSXgjZytQWLsi1TRY7xMz83FxpkKgoCb1n2d"
+mimbar = "EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo"
 
 [provider]
 cluster = "localnet"
@@ -19,3 +19,6 @@ wallet = "~/.config/solana/id.json"
 test = "npx vitest run --testTimeout=60000"
 
 [hooks]
+
+[programs.devnet]
+mimbar = "EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo"

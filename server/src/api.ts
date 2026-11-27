@@ -1,0 +1,247 @@
+import { Hono } from 'hono';
+import { address } from '@solana/kit';
+import { betWindowMs } from './env';
+import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, publicShow, syncRoom, type SyncInput } from './engine';
+import { challenge, digitsOf, verify, walletOf } from './auth';
+import { depsOf, type App } from './deps';
+import { faucet, hex, sha256 } from './chain';
+import { MemoryStore } from './store';
+
+/** The app's API. Money is never moved here: rooms, bets and votes are wallet transactions the app sends itself. */
+export const api = new Hono<App>();
+
+const clientIp = (h: (n: string) => string | undefined) => h('cf-connecting-ip') ?? 'local';
+const today = () => new Date().toISOString().slice(0, 10);
+const fail = (err: unknown) => {
+  if (err instanceof EngineError) return { status: err.status, body: { error: err.code, detail: err.message } };
+  console.error(err);
+  return { status: 500, body: { error: 'server_error', detail: 'Something went wrong on our side.' } };
+};
+
+/** A per-key daily allowance, atomic: the nth use claims slot n. */
+async function allow(store: ReturnType<typeof depsOf>['store'], key: string, max: number) {
+  for (let n = 1; n <= max; n++) if (await store.claimKey(`${key}:${today()}:${n}`, '1', 86_400)) return true;
+  return false;
+}
+
+api.get('/api/config', (c) =>
+  c.json({ cluster: c.env.CLUSTER, rpc: c.env.RPC_URL, programId: c.env.PROGRAM_ID, mint: c.env.MINT, betWindowSeconds: betWindowMs(c.env) / 1000, voices: Boolean(c.env.ELEVENLABS_API_KEY) }),
+);
+
+// ── topics ──
+api.get('/api/topics', async (c) => {
+  const deps = depsOf(c);
+  const official = await ensureDailyTopics(deps).catch(() => []);
+  const community = await deps.store.listTopics({ official: false, limit: 20 });
+  return c.json({ today: official, community });
+});
+
+api.post('/api/topics', async (c) => {
+  const deps = depsOf(c);
+  if (!(await allow(deps.store, `topic:${clientIp((n) => c.req.header(n))}`, 20))) return c.json({ error: 'limit', detail: '20 topics a day per connection.' }, 429);
+  const { text } = (await c.req.json<{ text?: string }>().catch(() => ({}))) as { text?: string };
+  const out = await addCommunityTopic(deps, String(text ?? '')).catch(() => ({ ok: false as const, reason: 'The checker is unavailable. Try again.' }));
+  return out.ok ? c.json(out.topic, 201) : c.json({ error: 'rejected', detail: out.reason }, 422);
+});
+
+// ── rooms ──
+api.get('/api/rooms', async (c) => {
+  const deps = depsOf(c);
+  const which = c.req.query('phase') ?? 'all';
+  const phases =
+    which === 'open' ? ['waiting'] : which === 'betting' ? ['betting'] : which === 'live' ? ['opening', 'question', 'answers', 'closing', 'verdict'] : which === 'done' ? ['over', 'cancelled'] : [...ACTIVE_PHASES, 'over'];
+  const shows = await deps.store.listShows(phases, 50);
+  const wallet = c.req.query('wallet');
+  const now = Date.now();
+  return c.json({
+    rooms: shows
+      .filter((s) => !wallet || s.creator === wallet || s.pro?.wallet === wallet || s.contra?.wallet === wallet)
+      .map((s) => {
+        const p = publicShow(s, c.env, now);
+        return { ...p, speeches: undefined, speechCount: s.speeches.length };
+      }),
+  });
+});
+
+api.get('/api/shows/:room', async (c) => {
+  const s = await depsOf(c).store.getShow(c.req.param('room'));
+  if (!s) return c.json({ error: 'not_found' }, 404);
+  return c.json(publicShow(s, c.env, Date.now()));
+});
+
+/** Byte runs have a public id for the watch page; this resolves it to the room being hosted. */
+api.get('/api/runs/:runId', async (c) => {
+  const room = await depsOf(c).store.getKey(`runid:${c.req.param('runId')}`);
+  return room ? c.json({ room }) : c.json({ room: null, preparing: true });
+});
+
+api.post('/api/rooms/sync', async (c) => {
+  const body = (await c.req.json<SyncInput>().catch(() => null)) as SyncInput | null;
+  if (!body?.room) return c.json({ error: 'bad_input', detail: 'room is required' }, 400);
+  try {
+    address(body.room);
+    if (body.reason && body.reason.length > 280) return c.json({ error: 'bad_input', detail: 'A reason is at most 280 characters.' }, 400);
+    const s = await syncRoom(depsOf(c), body);
+    return c.json(publicShow(s, c.env, Date.now()));
+  } catch (err) {
+    const f = fail(err);
+    return c.json(f.body, f.status as 400);
+  }
+});
+
+// ── faucet ──
+api.post('/api/faucet', async (c) => {
+  const deps = depsOf(c);
+  const { wallet } = (await c.req.json<{ wallet?: string }>().catch(() => ({}))) as { wallet?: string };
+  try {
+    address(String(wallet));
+  } catch {
+    return c.json({ error: 'bad_input', detail: 'wallet must be a Solana address' }, 400);
+  }
+  if (c.env.CLUSTER !== 'devnet') return c.json({ error: 'devnet_only' }, 403);
+  if (!(await allow(deps.store, `faucetip:${clientIp((n) => c.req.header(n))}`, 5))) return c.json({ error: 'limit', detail: 'Five faucet uses a day per connection.' }, 429);
+  if (!(await deps.store.claimKey(`faucet:${wallet}:${today()}`, '1', 86_400))) return c.json({ error: 'limit', detail: 'Once a day per wallet. Come back tomorrow.' }, 429);
+  try {
+    const signature = await faucet(c.env, String(wallet));
+    return c.json({ signature, tokens: 100, sol: 0.02 });
+  } catch (err) {
+    console.error('faucet', err);
+    await deps.store.putKey(`faucet:${wallet}:${today()}`, '', 1);
+    return c.json({ error: 'faucet_failed', detail: 'The faucet could not send. Try again in a minute.' }, 502);
+  }
+});
+
+// ── sign-in ──
+api.post('/api/auth/challenge', async (c) => {
+  const { wallet } = (await c.req.json<{ wallet?: string }>().catch(() => ({}))) as { wallet?: string };
+  try {
+    return c.json(await challenge(depsOf(c).store, String(wallet)));
+  } catch {
+    return c.json({ error: 'bad_input', detail: 'wallet must be a Solana address' }, 400);
+  }
+});
+
+api.post('/api/auth/verify', async (c) => {
+  const { wallet, signature } = (await c.req.json<{ wallet?: string; signature?: string }>().catch(() => ({}))) as { wallet?: string; signature?: string };
+  const token = await verify(c.env, depsOf(c).store, String(wallet), String(signature ?? '')).catch(() => null);
+  return token ? c.json({ token }) : c.json({ error: 'bad_signature', detail: 'Sign the latest challenge with this wallet.' }, 401);
+});
+
+// ── voices (ElevenLabs Create Voices) ──
+const SAMPLE =
+  "Good evening and welcome to Mimbar. Tonight I will make my case, answer every question, and leave the final word to you, the audience.";
+
+api.get('/api/voices/me', async (c) => {
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const v = await depsOf(c).store.getVoice(wallet);
+  return c.json(v ? { kind: v.kind, name: v.name, description: v.description, voiceHash: hex(await sha256(v.voiceId)) } : null);
+});
+
+api.post('/api/voices/design', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  if (!deps.voices.direct) return c.json({ error: 'voices_off', detail: 'Voice design is not switched on yet.' }, 503);
+  const { description } = (await c.req.json<{ description?: string }>().catch(() => ({}))) as { description?: string };
+  const d = String(description ?? '').trim();
+  if (d.length < 12 || d.length > 400) return c.json({ error: 'bad_input', detail: 'Describe the voice in 12 to 400 characters.' }, 400);
+  if (!(await allow(deps.store, `design:${wallet}`, 10))) return c.json({ error: 'limit', detail: 'Ten voice designs a day.' }, 429);
+  try {
+    return c.json({ previews: await deps.voices.design(d, SAMPLE), sample: SAMPLE });
+  } catch (err) {
+    console.error('design', err);
+    return c.json({ error: 'design_failed', detail: 'ElevenLabs could not design that voice. Try another description.' }, 502);
+  }
+});
+
+api.post('/api/voices/save', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const b = (await c.req.json<{ generatedVoiceId?: string; name?: string; description?: string }>().catch(() => ({}))) as {
+    generatedVoiceId?: string;
+    name?: string;
+    description?: string;
+  };
+  if (!b.generatedVoiceId) return c.json({ error: 'bad_input', detail: 'generatedVoiceId is required' }, 400);
+  const name = String(b.name ?? 'Mimbar voice').slice(0, 40);
+  try {
+    const voiceId = await deps.voices.saveDesigned(b.generatedVoiceId, `mimbar-${wallet.slice(0, 6)}-${name}`, String(b.description ?? '').slice(0, 400));
+    await replaceVoice(deps, wallet, { voiceId, kind: 'designed', name, description: String(b.description ?? '').slice(0, 400) });
+    return c.json({ kind: 'designed', name, voiceHash: hex(await sha256(voiceId)) }, 201);
+  } catch (err) {
+    console.error('save', err);
+    return c.json({ error: 'save_failed', detail: 'Could not save the voice. Try again.' }, 502);
+  }
+});
+
+/** Step 1 of a clone: a sentence with a fresh code the player must read aloud. */
+api.post('/api/voices/consent', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+  await deps.store.putKey(`consent:${wallet}`, code, 900);
+  return c.json({
+    code,
+    sentence: `I am recording my own voice and I agree that Mimbar may clone it for my debate agent. My code is ${code.split('').join(' ')}.`,
+    after: 'Then keep talking about anything for at least 30 seconds, in your normal voice.',
+  });
+});
+
+/**
+ * Step 2: the recording. It must contain the code (checked by ElevenLabs speech-to-text) before anything is cloned.
+ * The recording itself is never stored: it goes to ElevenLabs once and is dropped with the request.
+ */
+api.post('/api/voices/clone', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  if (!deps.voices.direct) return c.json({ error: 'voices_off', detail: 'Voice cloning is not switched on yet.' }, 503);
+  const code = await deps.store.getKey(`consent:${wallet}`);
+  if (!code) return c.json({ error: 'no_consent', detail: 'Ask for a consent code first; it is valid for 15 minutes.' }, 400);
+  if (!(await allow(deps.store, `clone:${wallet}`, 3))) return c.json({ error: 'limit', detail: 'Three clone attempts a day.' }, 429);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('audio');
+  if (!(file instanceof File) || file.size < 20_000 || file.size > 12_000_000) return c.json({ error: 'bad_audio', detail: 'Send 30 to 120 seconds of audio.' }, 400);
+  const name = String(form?.get('name') ?? 'My voice').slice(0, 40);
+  try {
+    const heard = await deps.voices.transcribe(file, file.name || 'consent.m4a');
+    if (!digitsOf(heard).includes(code)) {
+      return c.json({ error: 'consent_not_heard', detail: `We did not hear your code ${code} in the recording. Read the sentence again, clearly.` }, 422);
+    }
+    const voiceId = await deps.voices.clone(`mimbar-${wallet.slice(0, 6)}-${name}`, file, file.name || 'voice.m4a');
+    await deps.store.putKey(`consent:${wallet}`, '', 1);
+    await replaceVoice(deps, wallet, { voiceId, kind: 'clone', name, description: 'Cloned from the owner\'s own recording, with spoken consent' });
+    return c.json({ kind: 'clone', name, voiceHash: hex(await sha256(voiceId)) }, 201);
+  } catch (err) {
+    console.error('clone', err);
+    return c.json({ error: 'clone_failed', detail: 'ElevenLabs could not clone this recording. Try a quieter room.' }, 502);
+  }
+});
+
+/** Deletes the voice at ElevenLabs and here. The on-chain record is closed by the app (close_voice). */
+api.delete('/api/voices', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const v = await deps.store.getVoice(wallet);
+  if (v) {
+    await deps.voices.remove(v.voiceId).catch((err) => console.error('voice delete', err));
+    await deps.store.deleteVoice(wallet);
+  }
+  return c.json({ deleted: Boolean(v) });
+});
+
+async function replaceVoice(deps: ReturnType<typeof depsOf>, wallet: string, v: { voiceId: string; kind: 'clone' | 'designed'; name: string; description: string }) {
+  const old = await deps.store.getVoice(wallet);
+  await deps.store.putVoice({ wallet, ...v, createdAt: Date.now() });
+  if (old && old.voiceId !== v.voiceId) await deps.voices.remove(old.voiceId).catch(() => undefined);
+}
+
+// Speech audio kept in memory (local development without Supabase).
+api.get('/media/*', (c) => {
+  const a = MemoryStore.audio(c.req.path.slice('/media/'.length));
+  return a ? new Response(a.bytes, { headers: { 'content-type': a.type, 'cache-control': 'public, max-age=3600' } }) : c.notFound();
+});

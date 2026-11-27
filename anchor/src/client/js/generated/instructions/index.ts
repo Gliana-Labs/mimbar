@@ -6,5 +6,16 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export * from './increment'
-export * from './initialize'
+export * from './cancelRoom'
+export * from './castVote'
+export * from './claimBet'
+export * from './claimStake'
+export * from './closeVoice'
+export * from './createRoom'
+export * from './initConfig'
+export * from './joinRoom'
+export * from './placeBet'
+export * from './registerVoice'
+export * from './setConfig'
+export * from './settle'
+export * from './startShow'

@@ -1,0 +1,21 @@
+{
+  "name": "gliana-mimbar-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8790",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "codegen": "cd .. && npm run codama:js && rm -rf server/src/generated && cp -r anchor/src/client/js/generated server/src/generated"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.168.0"
+  }
+}

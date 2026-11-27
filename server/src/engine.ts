@@ -1,0 +1,549 @@
+import type { Address } from '@solana/kit';
+import { betWindowMs, type Env } from './env';
+import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
+import type { Store } from './store';
+import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
+import type { Voices } from './voice';
+import type { Room } from './generated';
+import { hex, sameBytes, sha256, STATUS } from './chain';
+
+/**
+ * The show engine: one state machine per room, driven by three things that all call the same functions —
+ * the app (sync after a transaction), the host (Byte over HTTP, or our AI host on the cron tick), and the tick.
+ *
+ * Every write is compare-and-set on the show's version (`mutate`), so Byte's action and a cron tick landing at the
+ * same moment cannot both apply: one wins, the other re-reads and finds the step already taken.
+ */
+export interface ChainOps {
+  readRoom(room: string): Promise<Room | null>;
+  startShow(room: string): Promise<string>;
+  settle(room: string, pro: Address, contra: Address, rounds: number[], recordHash: Uint8Array): Promise<string>;
+  createHouseRoom(topic: string, proReason: string, contraReason: string): Promise<{ room: string; roomId: bigint }>;
+}
+
+export interface Deps {
+  env: Env;
+  store: Store;
+  llm: Llm;
+  voices: Voices;
+  chain: ChainOps;
+  now: () => number;
+  /** Work that may outlive the response (ctx.waitUntil in the Worker). */
+  defer: (p: Promise<unknown>) => void;
+}
+
+/** A Byte run that has not called us for this long is gone: the AI host takes over so the show never stalls. */
+export const BYTE_IDLE_MS = 120_000;
+/** Speech generation that has not finished in this long is retried. */
+const PENDING_STALE_MS = 90_000;
+const GAP_MS = 2500;
+export const ACTIVE_PHASES: Phase[] = ['waiting', 'betting', 'opening', 'question', 'answers', 'closing', 'verdict'];
+
+export class EngineError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status = 409,
+  ) {
+    super(message);
+  }
+}
+
+const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const randomId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+
+// ── persistence ──────────────────────────────────────────────────────────────
+
+/**
+ * Load, change, compare-and-set; on a lost race, re-read and run `fn` again against the fresh show. `fn` returns
+ * null when there is nothing to do (the step was already taken by someone else).
+ */
+export async function mutate(deps: Deps, room: string, fn: (s: Show) => Show | null | Promise<Show | null>): Promise<Show | null> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await deps.store.getShow(room);
+    if (!cur) return null;
+    const next = await fn(structuredClone(cur));
+    if (!next) return cur;
+    next.version = cur.version + 1;
+    next.updatedAt = deps.now();
+    if (await deps.store.putShow(next)) return next;
+  }
+  throw new EngineError('busy', 'The show changed under us four times in a row. Try again.', 503);
+}
+
+// ── chain → show ─────────────────────────────────────────────────────────────
+
+function phaseFromChain(show: Show, room: Room): Phase {
+  switch (room.status) {
+    case STATUS.OPEN:
+      return 'waiting';
+    case STATUS.READY:
+      return 'betting';
+    case STATUS.LIVE:
+      return ['waiting', 'betting'].includes(show.phase) ? 'opening' : show.phase;
+    case STATUS.SETTLED:
+      return 'over';
+    case STATUS.CANCELLED:
+      return 'cancelled';
+    default:
+      return show.phase;
+  }
+}
+
+function applyChain(show: Show, room: Room): Show {
+  show.chainStatus = room.status;
+  show.readyAt = room.readyAt > 0n ? Number(room.readyAt) * 1000 : null;
+  show.pools = { pro: room.poolPro.toString(), contra: room.poolContra.toString(), bettors: room.bettors };
+  show.crowd = { pro: room.votesPro, contra: room.votesContra };
+  show.stake = room.stake.toString();
+  show.mint = room.mint;
+  if (room.status === STATUS.SETTLED) show.winner = room.winner as Show['winner'];
+  // The chain moves the show forward (filled, cancelled, settled) but never back: a LIVE room keeps our phase.
+  const next = phaseFromChain(show, room);
+  if (room.status !== STATUS.LIVE || ['waiting', 'betting'].includes(show.phase)) show.phase = next;
+  return show;
+}
+
+export interface SyncInput {
+  room: string;
+  topic?: string;
+  topicId?: string;
+  side?: Side;
+  reason?: string;
+  name?: string;
+  voiceKind?: Debater['voiceKind'];
+}
+
+/**
+ * Called by the app after create/join/bet/vote. Reads the room from the chain and accepts the topic and reason
+ * texts only if their sha256 matches what the chain holds, so the texts need no sign-in: whoever knows the exact
+ * words that are on-chain may publish them.
+ */
+export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
+  const room = await deps.chain.readRoom(input.room);
+  if (!room) throw new EngineError('no_room', 'No Mimbar room at that address (yet). Wait for the transaction to confirm.', 404);
+  let show = await deps.store.getShow(input.room);
+
+  if (!show) {
+    if (!input.topic) throw new EngineError('topic_required', 'The first sync of a room must include its topic text.', 400);
+    if (!sameBytes(await sha256(input.topic), room.topicHash)) throw new EngineError('topic_mismatch', 'The topic text does not match the room on-chain.', 400);
+    const now = deps.now();
+    show = {
+      room: input.room,
+      roomId: room.roomId.toString(),
+      creator: room.creator,
+      topicId: input.topicId ?? null,
+      topic: input.topic,
+      pro: null,
+      contra: null,
+      stake: room.stake.toString(),
+      mint: room.mint,
+      chainStatus: room.status,
+      readyAt: null,
+      phase: 'waiting',
+      speeches: [],
+      pending: null,
+      listenUntil: 0,
+      questions: [],
+      question: null,
+      scores: [0, 0, 0],
+      reasons: ['', '', ''],
+      host: null,
+      moves: 0,
+      pools: { pro: '0', contra: '0', bettors: 0 },
+      crowd: { pro: 0, contra: 0 },
+      winner: 0,
+      txs: {},
+      house: false,
+      error: null,
+      createdAt: now,
+      updatedAt: now,
+      version: 0,
+    };
+    applyChain(show, room);
+    show.version = 1;
+    if (!(await deps.store.putShow(show))) show = (await deps.store.getShow(input.room))!;
+  }
+
+  // A reason the content check rejects stays on-chain (its hash is there), but the agent argues without it.
+  let reasonOk = true;
+  let voiceKind: Debater['voiceKind'] = 'house';
+  if (input.side && input.reason) {
+    // The voice label comes from OUR voice records for that wallet, not from the request.
+    const w = input.side === 'pro' ? room.pro : room.contra;
+    voiceKind = (await deps.store.getVoice(w).catch(() => null))?.kind ?? 'house';
+    const want = input.side === 'pro' ? room.proReason : room.contraReason;
+    const wallet = input.side === 'pro' ? room.pro : room.contra;
+    if (!sameBytes(await sha256(input.reason), want)) throw new EngineError('reason_mismatch', 'The reason does not match the one on-chain for that side.', 400);
+    reasonOk = await checkText(deps, 'reason', input.reason).then((r) => r.ok).catch(() => true);
+    void wallet;
+  }
+
+  const updated = await mutate(deps, input.room, (s) => {
+    applyChain(s, room);
+    if (input.side && input.reason) {
+      const wallet = input.side === 'pro' ? room.pro : room.contra;
+      const d: Debater = {
+        wallet,
+        name: cleanName(input.name) || short(wallet),
+        reason: input.reason,
+        reasonHidden: !reasonOk || undefined,
+        voiceKind,
+      };
+      s[input.side] = d;
+    }
+    return s;
+  });
+  return updated ?? show;
+}
+
+const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
+const cleanName = (n?: string) => (n ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 24);
+
+/** Re-read the chain for an active show (pools, votes, filled, cancelled). */
+export async function refreshFromChain(deps: Deps, roomAddr: string): Promise<Show | null> {
+  const room = await deps.chain.readRoom(roomAddr);
+  if (!room) return null;
+  return mutate(deps, roomAddr, (s) => {
+    const before = JSON.stringify([s.phase, s.pools, s.crowd, s.chainStatus, s.readyAt, s.winner]);
+    applyChain(s, room);
+    return JSON.stringify([s.phase, s.pools, s.crowd, s.chainStatus, s.readyAt, s.winner]) === before ? null : s;
+  });
+}
+
+// ── content checks ───────────────────────────────────────────────────────────
+
+export async function checkText(deps: Deps, kind: 'topic' | 'reason', text: string): Promise<{ ok: boolean; reason: string; cleaned: string }> {
+  const p = checkPrompt(kind, text.slice(0, 400));
+  const out = parseJson<{ ok?: boolean; reason?: string; cleaned?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 150, temperature: 0 }));
+  return { ok: out.ok === true, reason: String(out.reason ?? ''), cleaned: String(out.cleaned ?? text).slice(0, 160) };
+}
+
+// ── topics ───────────────────────────────────────────────────────────────────
+
+/** Today's three official topics, picked once per UTC day (the fallback list if the model fails). */
+export async function ensureDailyTopics(deps: Deps): Promise<Topic[]> {
+  const today = day(deps.now());
+  const have = await deps.store.listTopics({ day: today, official: true });
+  if (have.length >= 3) return have;
+  if (!(await deps.store.claimKey(`topics:${today}`, '1', 600))) return have;
+  const recent = (await deps.store.listTopics({ official: true, limit: 12 })).map((t) => t.text);
+  let picks: string[] = [];
+  try {
+    const p = dailyTopicsPrompt(today, recent);
+    picks = parseJson<string[]>(await deps.llm.chat(p.system, p.user, { maxTokens: 200 })).filter((t) => typeof t === 'string').slice(0, 3);
+    // The picks go through the same check as anyone's topic.
+    const checked = await Promise.all(picks.map((t) => checkText(deps, 'topic', t).catch(() => ({ ok: false, cleaned: t, reason: '' }))));
+    picks = checked.filter((c) => c.ok).map((c) => c.cleaned);
+  } catch {
+    picks = [];
+  }
+  const dayNo = Math.floor(deps.now() / 86_400_000);
+  for (let i = 0; picks.length < 3; i++) picks.push(FALLBACK_TOPICS[(dayNo * 3 + i) % FALLBACK_TOPICS.length]);
+  const out: Topic[] = [];
+  for (const [i, text] of picks.entries()) {
+    const t: Topic = { id: `t_${today}_${i}`, text, official: true, day: today, hash: hex(await sha256(text)), createdAt: deps.now() + i };
+    await deps.store.putTopic(t);
+    out.push(t);
+  }
+  return out;
+}
+
+export async function addCommunityTopic(deps: Deps, text: string): Promise<{ ok: true; topic: Topic } | { ok: false; reason: string }> {
+  const raw = text.trim().replace(/\s+/g, ' ');
+  if (raw.length < 8 || raw.length > 140) return { ok: false, reason: 'A topic is 8 to 140 characters.' };
+  const check = await checkText(deps, 'topic', raw);
+  if (!check.ok) return { ok: false, reason: check.reason || 'Not allowed on the show.' };
+  const cleaned = check.cleaned || raw;
+  const hash = hex(await sha256(cleaned));
+  const topic: Topic = { id: `c_${hash.slice(0, 16)}`, text: cleaned, official: false, day: day(deps.now()), hash, createdAt: deps.now() };
+  await deps.store.putTopic(topic);
+  return { ok: true, topic };
+}
+
+// ── the show ─────────────────────────────────────────────────────────────────
+
+const hostActive = (s: Show, now: number) => s.host?.kind === 'byte' && now - (s.host.lastSeen ?? 0) < BYTE_IDLE_MS;
+
+/** What the host may do right now, and why not when it may not. */
+export function hostOptions(s: Show, now: number): { can: ('ask_question' | 'score_round' | 'wait')[]; waitingFor: string | null } {
+  if (s.phase === 'question' && s.questions.length === 4 && !s.question) return { can: ['ask_question', 'wait'], waitingFor: null };
+  if (['opening', 'answers', 'closing'].includes(s.phase)) {
+    const r = ROUND_OF[s.phase as 'opening'];
+    if (s.pending) return { can: ['wait'], waitingFor: 'the debaters are writing and recording their speeches' };
+    if (s.speeches.filter((x) => x.round === r).length < 2) return { can: ['wait'], waitingFor: 'the speeches' };
+    if (now < s.listenUntil) return { can: ['wait'], waitingFor: `the speeches to finish playing (${Math.ceil((s.listenUntil - now) / 1000)} s)` };
+    if (s.scores[r - 1] === 0) return { can: ['score_round', 'wait'], waitingFor: null };
+  }
+  if (s.phase === 'betting') {
+    const left = s.readyAt ? s.readyAt + 0 : 0;
+    return { can: ['wait'], waitingFor: left ? 'bets to close and the show to start' : 'the room to fill' };
+  }
+  if (s.phase === 'question') return { can: ['wait'], waitingFor: 'the host questions' };
+  if (s.phase === 'verdict') return { can: ['wait'], waitingFor: 'the result to settle on Solana' };
+  return { can: ['wait'], waitingFor: s.phase === 'waiting' ? 'an opponent to join' : null };
+}
+
+/** The host gives a round to a side. Valid only when that round's speeches have played. */
+export async function scoreRound(deps: Deps, room: string, side: Side, because: string, by: HostInfo): Promise<Show> {
+  let next: Phase | null = null;
+  const s1 = await mutate(deps, room, (s) => {
+    if (!hostOptions(s, deps.now()).can.includes('score_round')) throw new EngineError('not_now', `Cannot score now: ${hostOptions(s, deps.now()).waitingFor ?? s.phase}.`);
+    const r = ROUND_OF[s.phase as 'opening'];
+    s.scores[r - 1] = side === 'pro' ? 1 : 2;
+    s.reasons[r - 1] = because.length > 180 ? `${because.slice(0, 180).replace(/\s+\S*$/, '')}…` : because;
+    s.moves++;
+    touchHost(s, by, deps.now());
+    if (r === 1) s.phase = 'question';
+    else if (r === 2) {
+      s.phase = 'closing';
+      s.pending = { since: deps.now(), what: 'closing' };
+    } else s.phase = 'verdict';
+    next = s.phase;
+    return s;
+  });
+  if (next === 'question') deps.defer(makeQuestions(deps, room));
+  if (next === 'closing') deps.defer(generate(deps, room, 'closing'));
+  if (next === 'verdict') deps.defer(finish(deps, room));
+  return s1!;
+}
+
+/** The host picks one of the four questions for round 2. */
+export async function askQuestion(deps: Deps, room: string, choice: number, by: HostInfo): Promise<Show> {
+  const s1 = await mutate(deps, room, (s) => {
+    if (!hostOptions(s, deps.now()).can.includes('ask_question')) throw new EngineError('not_now', `Cannot ask now: ${hostOptions(s, deps.now()).waitingFor ?? s.phase}.`);
+    if (!(choice >= 0 && choice < s.questions.length)) throw new EngineError('bad_choice', 'Choice is A, B, C or D.', 400);
+    s.question = s.questions[choice];
+    s.phase = 'answers';
+    s.pending = { since: deps.now(), what: 'answers' };
+    s.moves++;
+    touchHost(s, by, deps.now());
+    return s;
+  });
+  deps.defer(generate(deps, room, 'answers'));
+  return s1!;
+}
+
+function touchHost(s: Show, by: HostInfo, now: number) {
+  if (by.kind === 'byte') s.host = { ...by, lastSeen: now };
+  else if (!hostActive(s, now)) s.host = by;
+}
+
+async function makeQuestions(deps: Deps, room: string) {
+  const s = await deps.store.getShow(room);
+  if (!s || s.phase !== 'question' || s.questions.length) return;
+  const pro = s.speeches.find((x) => x.round === 1 && x.side === 'pro')?.text ?? '';
+  const contra = s.speeches.find((x) => x.round === 1 && x.side === 'contra')?.text ?? '';
+  let qs: string[] = [];
+  try {
+    const p = questionsPrompt({ topic: s.topic, pro, contra });
+    qs = parseJson<string[]>(await deps.llm.chat(p.system, p.user, { maxTokens: 250 })).filter((q) => typeof q === 'string').map((q) => q.slice(0, 160));
+  } catch {
+    qs = [];
+  }
+  while (qs.length < 4)
+    qs.push(
+      ['What is the strongest evidence for your side?', 'What would change your mind?', 'Who loses most if you are wrong?', 'What is the best point your opponent made, and why is it still wrong?'][qs.length],
+    );
+  await mutate(deps, room, (x) => (x.phase === 'question' && !x.questions.length ? ((x.questions = qs.slice(0, 4)), x) : null));
+}
+
+/**
+ * Writes and records both speeches for a round, then publishes them together. Each side rebuts the other's previous
+ * speech. Runs deferred; if it dies, the tick sees a stale `pending` and runs it again.
+ */
+export async function generate(deps: Deps, room: string, what: 'opening' | 'answers' | 'closing'): Promise<void> {
+  const s = await deps.store.getShow(room);
+  if (!s || s.phase !== what) return;
+  const round = ROUND_OF[what];
+  if (s.speeches.filter((x) => x.round === round).length >= 2) return;
+  const prev = (side: Side) => [...s.speeches].reverse().find((x) => x.side !== side && x.round === round - 1)?.text ?? null;
+  try {
+    const sides: Side[] = ['pro', 'contra'];
+    const texts = await Promise.all(
+      sides.map(async (side) => {
+        const d = s[side];
+        const p = speechPrompt({ topic: s.topic, side, reason: d && !d.reasonHidden ? d.reason : null, round, opponentLast: prev(side), question: s.question });
+        return cleanSpeech(await deps.llm.chat(p.system, p.user, { maxTokens: 450 }));
+      }),
+    );
+    const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet ? await deps.store.getVoice(s[side]!.wallet) : null)));
+    const speeches: Speech[] = await Promise.all(
+      sides.map(async (side, i) => {
+        const audio = await deps.voices.speak(texts[i], voices[i]?.voiceId ?? null, side).catch(() => null);
+        let audioUrl: string | null = audio?.url ?? null;
+        if (audio?.bytes) audioUrl = await deps.store.putAudio(`${room}/${round}-${side}-${randomId()}.mp3`, audio.bytes, audio.contentType).catch(() => null);
+        const durationMs = audio?.durationMs ?? Math.round((texts[i].split(/\s+/).length / 2.6) * 1000);
+        return { id: randomId(), round, side, text: texts[i], audioUrl, durationMs, at: deps.now() };
+      }),
+    );
+    await mutate(deps, room, (x) => {
+      if (x.phase !== what || x.speeches.some((sp) => sp.round === round)) return null;
+      x.speeches.push(...speeches);
+      x.pending = null;
+      x.error = null;
+      x.listenUntil = deps.now() + speeches.reduce((a, sp) => a + sp.durationMs + GAP_MS, 0);
+      return x;
+    });
+  } catch (err) {
+    await mutate(deps, room, (x) => ((x.error = `speech generation failed: ${String(err).slice(0, 160)}`), x));
+  }
+}
+
+/** Builds the record whose hash goes on-chain with the result. */
+export function showRecord(s: Show) {
+  return JSON.stringify({
+    room: s.room,
+    topic: s.topic,
+    pro: s.pro && { wallet: s.pro.wallet, reason: s.pro.reason },
+    contra: s.contra && { wallet: s.contra.wallet, reason: s.contra.reason },
+    speeches: s.speeches.map((x) => ({ round: x.round, side: x.side, text: x.text })),
+    question: s.question,
+    scores: s.scores,
+    reasons: s.reasons,
+    host: s.host && { kind: s.host.kind, name: s.host.name },
+  });
+}
+
+async function finish(deps: Deps, room: string) {
+  const s = await deps.store.getShow(room);
+  if (!s || s.phase !== 'verdict' || s.txs.settle) return;
+  const chainRoom = await deps.chain.readRoom(room);
+  if (!chainRoom) return;
+  if (chainRoom.status === STATUS.SETTLED) {
+    await mutate(deps, room, (x) => ((x.phase = 'over'), (x.winner = chainRoom.winner as Show['winner']), x));
+    return;
+  }
+  const record = showRecord(s);
+  const hash = await sha256(record);
+  try {
+    const sig = await deps.chain.settle(room, chainRoom.pro, chainRoom.contra, s.scores, hash);
+    const p = s.scores.filter((x) => x === 1).length;
+    const c = s.scores.filter((x) => x === 2).length;
+    await mutate(deps, room, (x) => {
+      x.txs.settle = sig;
+      x.recordHash = hex(hash);
+      x.winner = p > c ? 1 : c > p ? 2 : 3;
+      x.phase = 'over';
+      x.error = null;
+      return x;
+    });
+  } catch (err) {
+    await mutate(deps, room, (x) => ((x.error = `settle failed, retrying: ${String(err).slice(0, 160)}`), x));
+  }
+}
+
+/** Starts the show on-chain (bets close) and begins round 1. */
+async function start(deps: Deps, room: string, host: HostInfo) {
+  const chainRoom = await deps.chain.readRoom(room);
+  let sig: string | undefined;
+  if (chainRoom?.status === STATUS.READY) {
+    try {
+      sig = await deps.chain.startShow(room);
+    } catch (err) {
+      await mutate(deps, room, (x) => ((x.error = `start failed, retrying: ${String(err).slice(0, 160)}`), x));
+      return;
+    }
+  } else if (chainRoom?.status !== STATUS.LIVE) return;
+  const started = await mutate(deps, room, (x) => {
+    if (x.phase !== 'betting') return null;
+    x.phase = 'opening';
+    x.chainStatus = STATUS.LIVE;
+    x.txs.start = sig ?? x.txs.start;
+    x.pending = { since: deps.now(), what: 'opening' };
+    if (!hostActive(x, deps.now())) x.host = host;
+    x.error = null;
+    return x;
+  });
+  if (started?.phase === 'opening') await generate(deps, room, 'opening');
+}
+
+/**
+ * One tick for one show: start it when bets have closed, retry stuck generation, and make the AI host's decisions
+ * when no Byte is actively hosting. Returns what it did, for logs.
+ */
+export async function tick(deps: Deps, room: string): Promise<string> {
+  let s = await deps.store.getShow(room);
+  if (!s) return 'missing';
+  const now = deps.now();
+  if (['waiting', 'betting'].includes(s.phase)) s = (await refreshFromChain(deps, room)) ?? s;
+  const ai: HostInfo = { kind: 'ai', name: 'Mimbar AI host' };
+
+  if (s.phase === 'betting' && s.readyAt && now >= s.readyAt + betWindowMs(deps.env) && s.pro && s.contra) {
+    await start(deps, room, s.host ?? ai);
+    return 'started';
+  }
+  if (s.pending && now - s.pending.since > PENDING_STALE_MS) {
+    const what = s.pending.what;
+    await mutate(deps, room, (x) => (x.pending ? ((x.pending = { since: now, what }), x) : null));
+    await generate(deps, room, what);
+    return 'regenerated';
+  }
+  if (['opening', 'answers', 'closing'].includes(s.phase) && !s.pending && s.speeches.filter((x) => x.round === ROUND_OF[s!.phase as 'opening']).length < 2) {
+    // Speeches missing with nothing pending: a failed generation. Try again.
+    const what = s.phase as 'opening';
+    await mutate(deps, room, (x) => (x.phase === what && !x.pending ? ((x.pending = { since: now, what }), x) : null));
+    await generate(deps, room, what);
+    return 'generated';
+  }
+  if (s.phase === 'verdict') {
+    await finish(deps, room);
+    return 'settling';
+  }
+  if (hostActive(s, now)) return 'byte hosting';
+
+  const can = hostOptions(s, now).can;
+  if (can.includes('score_round')) {
+    const r = ROUND_OF[s.phase as 'opening'];
+    const pro = s.speeches.find((x) => x.round === r && x.side === 'pro')?.text ?? '';
+    const contra = s.speeches.find((x) => x.round === r && x.side === 'contra')?.text ?? '';
+    let winner: Side = Math.random() < 0.5 ? 'pro' : 'contra';
+    let reason = 'A close round.';
+    try {
+      const p = judgePrompt({ topic: s.topic, round: r, question: s.question, pro, contra });
+      const out = parseJson<{ winner?: string; reason?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 120, temperature: 0.2 }));
+      if (out.winner === 'pro' || out.winner === 'contra') winner = out.winner;
+      if (out.reason) reason = String(out.reason);
+    } catch {
+      /* a coin flip, said as a close round, rather than a stalled show */
+    }
+    await scoreRound(deps, room, winner, reason, ai);
+    return `scored round ${r}`;
+  }
+  if (can.includes('ask_question')) {
+    await askQuestion(deps, room, Math.floor(Math.random() * 4), ai);
+    return 'asked';
+  }
+  if (s.phase === 'question' && !s.questions.length) {
+    await makeQuestions(deps, room);
+    return 'questions';
+  }
+  return 'idle';
+}
+
+// ── house rooms (so Byte always has a show) ──────────────────────────────────
+
+export async function openHouseRoom(deps: Deps): Promise<string> {
+  const topics = await ensureDailyTopics(deps);
+  const topic = topics[Math.floor(Math.random() * topics.length)];
+  let reasons = { pro: 'The benefits clearly outweigh the costs.', contra: 'The risks are bigger than people admit.' };
+  try {
+    const p = houseReasonsPrompt(topic.text);
+    const out = parseJson<{ pro?: string; contra?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 150 }));
+    if (out.pro && out.contra) reasons = { pro: out.pro.slice(0, 280), contra: out.contra.slice(0, 280) };
+  } catch {
+    /* keep the defaults */
+  }
+  const { room } = await deps.chain.createHouseRoom(topic.text, reasons.pro, reasons.contra);
+  await syncRoom(deps, { room, topic: topic.text, topicId: topic.id });
+  await syncRoom(deps, { room, side: 'pro', reason: reasons.pro, name: 'House Pro', voiceKind: 'house' });
+  const s = await syncRoom(deps, { room, side: 'contra', reason: reasons.contra, name: 'House Contra', voiceKind: 'house' });
+  await mutate(deps, room, (x) => ((x.house = true), x));
+  return s.room;
+}
+
+/** What the browser and the app may see: everything in a show is public, but the clock helps the stage. */
+export function publicShow(s: Show, env: Env, now: number) {
+  const startsAt = s.readyAt ? s.readyAt + betWindowMs(env) : null;
+  return { ...s, now, startsAt, host: s.host && { kind: s.host.kind, name: s.host.name } };
+}

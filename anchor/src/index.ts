@@ -1,7 +1,7 @@
 // Here we export some useful types and functions for interacting with the Anchor program.
-import HelloWorldIDL from '../target/idl/hello_world.json'
+import MimbarIDL from '../target/idl/mimbar.json'
 
 // Re-export the generated IDL and type
-export { HelloWorldIDL }
+export { MimbarIDL }
 
 export * from './client/js'

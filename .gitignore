@@ -58,3 +58,9 @@ app-example
 /anchor/target/tmp
 **/*.rs.bk
 test-ledger
+server/node_modules
+server/.wrangler
+server/.dev.vars*
+anchor/target
+anchor/.anchor
+android/

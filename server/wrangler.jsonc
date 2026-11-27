@@ -1,0 +1,20 @@
+{
+  // Mimbar server. Deployed by Workers Builds from this folder (root directory: server), never by hand.
+  // Secrets (wrangler secret put): HOST_KEY, GLIANA_KEY, ELEVENLABS_API_KEY, SUPABASE_SERVICE_KEY, SESSION_SECRET.
+  "name": "gliana-mimbar",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "CLUSTER": "devnet",
+    "RPC_URL": "https://api.devnet.solana.com",
+    "PROGRAM_ID": "EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo",
+    "MINT": "5ZujjPy69nmKpC9PwEDYT8PPyNHQbGQ8SGfSZ5EuhFdc",
+    "PUBLIC_URL": "https://mimbar.glianalabs.com",
+    "GATEWAY_URL": "https://api.glianalabs.com",
+    "LLM_MODEL": "gemini-3.5-flash-lite",
+    "BET_WINDOW_SECONDS": "60"
+  }
+}
