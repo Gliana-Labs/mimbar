@@ -52,8 +52,10 @@ h1 { font-size:clamp(28px,5vw,40px); margin:20px 0 6px; } h2 { margin:8px 0; } h
 .room { display:flex; align-items:center; gap:10px; margin-bottom:8px; } .room .t { flex:1; font-weight:600; }
 .pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--line); color:var(--ink2); white-space:nowrap; } .pill.live { background:#F43F5E; color:#fff; }
 .muted { color:var(--muted); } .ok { color:#0FA874; font-weight:700; margin-top:8px; }
-#roomView { display:none; } .roomgrid { display:grid; grid-template-columns:minmax(300px,420px) 1fr; gap:18px; margin-top:14px; align-items:start; }
-#stage { width:100%; aspect-ratio:16/10; max-height:calc(100vh - 120px); border:0; border-radius:22px; background:#FDE7F0; }
+#roomView { display:none; } .roomgrid { display:grid; grid-template-columns:minmax(280px,380px) 1fr; gap:18px; margin-top:14px; align-items:start; }
+#stage { width:100%; height:calc(100vh - 140px); min-height:420px; border:0; border-radius:22px; background:#FDE7F0; }
+a.btn { text-decoration:none; }
+@media (max-width:760px) { #stage { height:auto; aspect-ratio:3/4; min-height:0; } }
 .vs .side { flex:1; border-radius:18px; padding:10px 12px; } .vs .pro { background:#E0F4FF; } .vs .con { background:#FFE4EC; } .vs small { color:var(--ink2); }
 label { display:block; font-weight:600; margin:12px 0 6px; color:var(--ink2); }
 textarea { width:100%; border:3px solid var(--line); border-radius:16px; padding:10px 12px; font:inherit; font-size:16px; resize:vertical; }
