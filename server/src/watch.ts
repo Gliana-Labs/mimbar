@@ -189,7 +189,7 @@ const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBa
 // audience. It shows one sponsor at a time and changes with the corner pill (no sliding text); hidden with no ads.
 const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1600; boardCanvas.height = 640;
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
-const billboard = new THREE.Group(); billboard.position.set(17, 6.2, -25); billboard.lookAt(0, 4, 14); billboard.visible = false; scene.add(billboard);
+const billboard = new THREE.Group(); billboard.position.set(10.6, 6.9, -11.5); billboard.scale.setScalar(0.62); billboard.lookAt(0, 4, 14); billboard.visible = false; scene.add(billboard);
 {
   const bframe = new THREE.Mesh(new THREE.BoxGeometry(10.8, 4.6, 0.4), toon(0xFFFFFF)); billboard.add(bframe);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.21; billboard.add(face);
