@@ -185,7 +185,7 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
-// Sponsor banners (promos.ts): two still boards on poles far behind the stage, one each side of the screen (a strip on
+// Sponsor banners (promos.ts): two hanging boards behind the podiums, one each side (a strip on
 // the big screen sat behind the host's cloud and sliding text was annoying; both tried 2026-11-28). One sponsor at a time, changed
 // with the corner pill; hidden when there is no sponsor.
 const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1500; boardCanvas.height = 600;
@@ -197,7 +197,9 @@ for (const side of [-1, 1]) {
   const bb = new THREE.Group(); bb.position.set(side * 7.0, 5.7, -3.0); bb.scale.setScalar(0.72); bb.lookAt(side * 1.4, 4.9, 12.5); billboard.add(bb);
   const bframe = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.1, 0.18), toon(0xFFFFFF)); bb.add(bframe);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.84), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.1; bb.add(face);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 8, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -3.6, -0.05); bb.add(pole);
+  // Hung like a cloth banner: two thin ropes from the top corners up out of the frame (a pole looked clumsy).
+  for (const x of [-2.1, 2.1]) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 9, 6), toon(0xEDE4FF)); rope.position.set(x, 1.05 + 4.5, -0.02); bb.add(rope); }
+  bb.userData.sway = side; bb.userData.z0 = bb.rotation.z;
 }
 function drawBillboard(a) {
   billboard.visible = !!a; if (!a) return;
@@ -1001,6 +1003,7 @@ function animateBlob(b, t, speaking, phase) {
 }
 function frameLoop() {
   const t = clk.getElapsedTime(), now = performance.now();
+  if (billboard.visible) billboard.children.forEach((bb) => { bb.rotation.z = bb.userData.z0 + Math.sin(t * 0.8 + bb.userData.sway) * 0.025; });
   const p = progress();
   if (current) {
     const words = $('line').querySelectorAll('span'); const n = Math.ceil(p * words.length);
