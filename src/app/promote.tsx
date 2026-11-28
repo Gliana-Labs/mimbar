@@ -40,6 +40,7 @@ export default function PromoteScreen() {
   const [room, setRoom] = useState<string | null>(params.room ?? null)
   const [text, setText] = useState('')
   const [link, setLink] = useState('')
+  const [about, setAbout] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   // A payment the server has not applied yet: retried with "Send again", never paid twice.
@@ -74,10 +75,11 @@ export default function PromoteScreen() {
         await api.applyPromo(t, { kind, promoId: id, ad })
         setMsg({ ok: true, text: 'Topped up: 10 more shows with your banner 📣' })
       } else {
-        await api.applyPromo(t, { kind, promoId: id, text: text.trim(), link: link.trim() || undefined, name: look.data?.name })
+        await api.applyPromo(t, { kind, promoId: id, text: text.trim(), link: link.trim() || undefined, about: about.trim() || undefined, name: look.data?.name })
         setMsg({ ok: true, text: "You're a sponsor! Listed forever, and your banner is on the next 10 shows 📣" })
         setText('')
         setLink('')
+        setAbout('')
       }
       setPending(null)
       setAdTarget(null)
@@ -128,6 +130,7 @@ export default function PromoteScreen() {
           <Body>Listed forever on the Sponsors page, and your banner on the stage of the next 10 shows. Top up anytime for 10 more. Promote your project, product or channel.</Body>
           <TextInput value={text} onChangeText={setText} maxLength={80} placeholder="Your message (up to 80 characters)" placeholderTextColor={c.muted} style={s.input} />
           <TextInput value={link} onChangeText={setLink} maxLength={200} autoCapitalize="none" keyboardType="url" placeholder="https://your-link (optional)" placeholderTextColor={c.muted} style={s.input} />
+          <TextInput value={about} onChangeText={setAbout} maxLength={400} multiline placeholder="About your project, for your sponsor page (optional)" placeholderTextColor={c.muted} style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} />
           {text.trim() ? (
             <View style={{ padding: 10, borderRadius: 14, borderWidth: 3, borderColor: c.gold, backgroundColor: '#fff' }}>
               <Text style={{ fontFamily: f.bold, fontSize: 10, color: c.muted, letterSpacing: 1 }}>{`📣 SPONSORED · ${look.data?.name ?? 'you'}`}</Text>

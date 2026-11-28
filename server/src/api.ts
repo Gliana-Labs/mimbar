@@ -268,7 +268,7 @@ api.post('/api/promos', async (c) => {
   const deps = depsOf(c);
   const wallet = await walletOf(c.env, c.req.header('authorization'));
   if (!wallet) return c.json({ error: 'sign_in' }, 401);
-  const b = (await c.req.json().catch(() => ({}))) as { kind?: string; promoId?: string; room?: string; ad?: string; text?: string; name?: string; link?: string };
+  const b = (await c.req.json().catch(() => ({}))) as { kind?: string; promoId?: string; room?: string; ad?: string; text?: string; name?: string; link?: string; about?: string };
   if (!/^[0-9a-f]{32}$/.test(b.promoId ?? '')) return c.json({ error: 'bad_input', detail: 'promoId is 16 bytes in hex' }, 400);
   try {
     if (b.kind === 'boost' && b.ad) return c.json({ ad: b.ad, featuredUntil: await applyAdBoost(deps, wallet, b.promoId!, String(b.ad)) }, 201);
@@ -283,10 +283,11 @@ api.post('/api/promos', async (c) => {
       if (text.length < 4) return c.json({ error: 'bad_input', detail: 'Write the ad (4 to 80 characters).' }, 400);
       const link = cleanLink(b.link);
       if (b.link && !link) return c.json({ error: 'bad_input', detail: 'The link must be a plain https:// address.' }, 400);
-      const ok = await checkText(deps, 'reason', link ? `${text} (${new URL(link).hostname})` : text).then((r) => r.ok).catch(() => false);
+      const about = String(b.about ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      const ok = await checkText(deps, 'reason', `${text}${link ? ` (${new URL(link).hostname})` : ''}${about ? ` ${about}` : ''}`).then((r) => r.ok).catch(() => false);
       if (!ok) return c.json({ error: 'not_allowed', detail: 'That ad did not pass the content check. Your payment is kept: edit the text and send it again.' }, 422);
       const by = String(b.name ?? '').replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 24) || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
-      return c.json(await applyAd(deps, wallet, b.promoId!, text, by, link), 201);
+      return c.json(await applyAd(deps, wallet, b.promoId!, text, by, link, about || undefined), 201);
     }
     return c.json({ error: 'bad_input', detail: 'kind is boost or ad' }, 400);
   } catch (err) {

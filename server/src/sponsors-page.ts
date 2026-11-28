@@ -70,7 +70,7 @@ export function sponsorDetailPage(d: Ad & { rank: number; sponsors: number; room
 main { max-width:880px; margin:0 auto; padding:24px 16px 64px; }
 ${NAV_CSS}
 .rank { display:inline-block; background:var(--gold); border-radius:999px; padding:8px 18px; font-weight:700; font-size:20px; }
-h1 { font-size:clamp(32px,6vw,52px); line-height:1.05; margin:16px 0 8px; } .msg { font-size:clamp(20px,2.4vw,26px); font-weight:600; margin:0 0 18px; }
+h1 { font-size:clamp(32px,6vw,52px); line-height:1.05; margin:16px 0 8px; } .msg { font-size:clamp(20px,2.4vw,26px); font-weight:600; margin:0 0 12px; } .about { color:var(--ink2); line-height:1.55; margin:0 0 20px; max-width:38em; }
 .btn { display:inline-block; background:var(--host); color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:13px 22px; box-shadow:0 5px 0 var(--hostD); }
 .facts { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0; } .facts span { background:#fff; border:3px solid var(--line); border-radius:16px; padding:8px 14px; font-weight:600; }
 h2 { font-size:28px; margin:36px 0 12px; }
@@ -81,6 +81,7 @@ h2 { font-size:28px; margin:36px 0 12px; }
 <span class="rank">${badge}${d.rank ? ` of ${d.sponsors}` : ''}</span>
 <h1>${esc(d.by)}</h1>
 <p class="msg">${esc(d.text)}</p>
+${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
 ${d.link ? `<a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener nofollow sponsored">Visit ${esc(host)} ↗</a>` : ''}
 <div class="facts">${d.paid ? `<span>💰 ${(d.paid / 1e6).toFixed(2)} USDC paid</span>` : ''}${d.owner !== undefined || d.quota !== undefined ? `<span>📺 ${d.quota ?? 0} shows left</span><span>🎬 ${d.shown ?? 0} shows so far</span>` : ''}</div>
 <h2>Rooms its banner was in</h2>

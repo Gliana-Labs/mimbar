@@ -32,6 +32,7 @@ export default function SponsorScreen() {
             </View>
             <Text style={{ fontFamily: f.black, fontSize: 30, color: c.ink, lineHeight: 34 }}>{d.by}</Text>
             <Text style={{ fontFamily: f.bold, fontSize: 19, color: c.ink, lineHeight: 25 }}>{d.text}</Text>
+            {d.about ? <Body>{d.about}</Body> : null}
             {d.link ? <GameButton label={`Visit ${new URL(d.link).hostname} ↗`} color={c.host} deep={c.hostDeep} onPress={() => void openURL(d.link!)} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {d.paid ? <Chip label={`💰 ${(d.paid / 1e6).toFixed(2)} USDC paid`} /> : null}

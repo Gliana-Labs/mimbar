@@ -26,6 +26,8 @@ export interface Ad {
   by: string;
   /** Optional https link (the sponsor's product or project), shown with its domain. */
   link?: string;
+  /** Optional longer description for the sponsor's detail page (content-checked, up to 400 characters). */
+  about?: string;
   /** Kept for old clients: 0 = never expires. */
   until: number;
   /** Shows left on room banners (each room that goes on air with this sponsor takes one). */
@@ -149,7 +151,7 @@ export async function applyAdBoost(deps: Deps, wallet: string, idHex: string, ad
 }
 
 /** Records a paid sponsor listing (text already through the content check): listed forever, with AD_SHOWS shows. */
-export async function applyAd(deps: Deps, wallet: string, idHex: string, text: string, by: string, link?: string): Promise<Ad> {
+export async function applyAd(deps: Deps, wallet: string, idHex: string, text: string, by: string, link?: string, about?: string): Promise<Ad> {
   const p = await readPromo(deps.env, wallet, idHex);
   if (!p || p.kind !== PROMO_AD) throw new PromoError('not_paid', 'Pay for the listing first (2 USDC on Solana).', 402);
   const ads = await activeAds(deps);
@@ -164,12 +166,13 @@ export async function applyAd(deps: Deps, wallet: string, idHex: string, text: s
   if (same) {
     same.text = text;
     if (link) same.link = link;
+    if (about) same.about = about;
     same.quota = (same.quota ?? 0) + AD_SHOWS;
     same.paid = (same.paid ?? 0) + Number(p.price);
     await saveAds(deps, ads);
     return same;
   }
-  const ad: Ad = { id: idHex, text, by, owner: wallet, ...(link ? { link } : {}), until: 0, quota: AD_SHOWS, shown: 0, paid: Number(p.price), createdAt: deps.now() };
+  const ad: Ad = { id: idHex, text, by, owner: wallet, ...(link ? { link } : {}), ...(about ? { about } : {}), until: 0, quota: AD_SHOWS, shown: 0, paid: Number(p.price), createdAt: deps.now() };
   await saveAds(deps, [ad, ...ads]);
   return ad;
 }
