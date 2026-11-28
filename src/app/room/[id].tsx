@@ -1,13 +1,14 @@
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { openURL } from 'expo-linking'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { friendlyError, fromBase } from '../../features/mimbar/data-access/mimbar-chain'
-import { useMode, useMyRoomState, useSession, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useMode, useMyRoomState, useSession, useShow, useUsdc } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { BoostAmount, confirmBoost } from '../../features/mimbar/ui/boost-amount'
 import { useMimbarProgram } from '../../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Confetti } from '../../features/mimbar/ui/confetti'
@@ -35,6 +36,11 @@ export default function RoomScreen() {
   const program = useMimbarProgram()
   const [now, setNow] = useState(() => Date.now())
   const [reason, setReason] = useState('')
+  // Boost while joining (like when opening a room): paid right after the join; a failed boost never blocks it.
+  const [joinBoost, setJoinBoost] = useState(false)
+  const [joinBoostAmt, setJoinBoostAmt] = useState(0.5)
+  const usdc = useUsdc()
+  const config = useMimbarConfig()
   const [betSide, setBetSide] = useState<Side>('pro')
   const [betAmt, setBetAmt] = useState(5)
   const [busy, setBusy] = useState<string | null>(null)
@@ -122,6 +128,18 @@ export default function RoomScreen() {
               </Pressable>
             ) : null}
           </View>
+        ) : me && (me === show.creator || me === show.pro?.wallet || me === show.contra?.wallet) && ['waiting', 'betting', 'opening', 'question', 'answers', 'closing'].includes(show.phase) ? (
+          // Not boosted yet: either player can boost (more viewers, more bets for both).
+          <Pressable onPress={() => router.push({ pathname: '/promote', params: { room: id } })} accessibilityRole="button">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: '#fff', borderWidth: 3, borderColor: c.gold, borderStyle: 'dashed' }}>
+              <Text style={{ fontSize: 22 }}>⚡</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: f.black, color: c.ink }}>Boost this room</Text>
+                <Small>On top of every room list for an hour: more viewers, more bets</Small>
+              </View>
+              <Text style={{ fontFamily: f.black, color: c.goldDeep }}>Boost ›</Text>
+            </View>
+          </Pressable>
         ) : null}
 
         {/* The face-off */}
@@ -172,8 +190,17 @@ export default function RoomScreen() {
             </Label>
             <TextInput value={reason} onChangeText={setReason} multiline maxLength={280} placeholder={md.reasonHint} placeholderTextColor={c.muted} style={[s.input, { minHeight: 86, textAlignVertical: 'top' }]} />
             <MeOnStage />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, borderWidth: 3, borderColor: c.gold, backgroundColor: joinBoost ? c.goldSoft : '#fff' }}>
+              <Text style={{ fontSize: 22 }}>⚡</Text>
+              <View style={{ flex: 1 }}>
+                <Body style={{ fontFamily: f.bold }}>{`Boost to the top${joinBoost ? ` · ${joinBoostAmt.toFixed(2)} USDC` : ''}`}</Body>
+                <Small>{(usdc.data ?? 0) < 0.5 ? 'Needs 0.50 USDC (free devnet USDC: the coin on Today).' : 'More viewers and bets for this show.'}</Small>
+              </View>
+              <Switch value={joinBoost} onValueChange={setJoinBoost} disabled={(usdc.data ?? 0) < 0.5} accessibilityLabel="Boost this room" />
+            </View>
+            {joinBoost ? <BoostAmount value={joinBoostAmt} onChange={setJoinBoostAmt} /> : null}
             <GameButton
-              label={`Join as ${sideName(freeSide)}`}
+              label={`Join as ${sideName(freeSide)}${joinBoost ? ' + boost' : ''}`}
               color={sideColor(freeSide)}
               deep={sideDeep(freeSide)}
               busy={busy === 'join'}
@@ -182,8 +209,27 @@ export default function RoomScreen() {
                 act(
                   'join',
                   async () => {
+                    if (joinBoost && !(await confirmBoost(joinBoostAmt))) return
                     await program.joinRoom.mutateAsync({ room: id, mint: show.mint, reason: reason.trim() })
                     await api.syncRoom({ room: id, side: freeSide, reason: reason.trim() })
+                    if (joinBoost && config.data) {
+                      try {
+                        const promoId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+                        await program.buyBoost.mutateAsync({ promoIdHex: promoId, usdcMint: config.data.usdcMint, amountUsdc: joinBoostAmt })
+                        const t = token ?? (await signIn.mutateAsync())
+                        for (let i = 0; i < 3; i++) {
+                          try {
+                            await api.applyPromo(t, { kind: 'boost', promoId, room: id })
+                            break
+                          } catch (e) {
+                            if (i === 2) throw e
+                            await new Promise((r) => setTimeout(r, 1500))
+                          }
+                        }
+                      } catch {
+                        /* joined; the boost can be retried from the room's Boost card */
+                      }
+                    }
                   },
                   "You're in! Bets are open; the show starts when they close.",
                   true,
@@ -207,7 +253,6 @@ export default function RoomScreen() {
             ) : (
               <Small style={{ textAlign: 'center' }}>Free rooms can call in the house AI as an opponent.</Small>
             )}
-            <GameButton small label="⭐ Boost this room" color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => router.push({ pathname: '/promote', params: { room: id } })} />
             <GameButton small label="Cancel & refund" color="#fff" deep={c.line} textColor={c.red} busy={busy === 'cancel'} onPress={() => act('cancel', () => program.cancelRoom.mutateAsync(id), 'Cancelled. Claim your refund below.')} />
           </Card>
         ) : null}
