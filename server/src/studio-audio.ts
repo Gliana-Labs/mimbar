@@ -69,10 +69,12 @@ export async function ensureStudioAudio(deps: Deps): Promise<void> {
     if (sound) {
       const p = SOUND_PROMPTS[sound];
       const bytes = await elevenlabs(key, '/v1/sound-generation', { text: p.text, duration_seconds: p.s, prompt_influence: 0.5 }, sound);
-      if (!bytes) return;
-      sounds[sound] = await deps.store.putAudio(`stage/${sound}.mp3`, bytes, 'audio/mpeg');
-      await deps.store.putKey(SOUNDS_KEY, JSON.stringify(sounds), YEARS);
-      return;
+      if (bytes) {
+        sounds[sound] = await deps.store.putAudio(`stage/${sound}.mp3`, bytes, 'audio/mpeg');
+        await deps.store.putKey(SOUNDS_KEY, JSON.stringify(sounds), YEARS);
+        return;
+      }
+      // A refused sound (the key lacks sound_generation, seen 2026-11-28) must not hold back the music beds.
     }
     if (bed) {
       const bytes = await elevenlabs(key, '/v1/music', { prompt: BED_PROMPTS[bed], music_length_ms: 60_000 }, `bed ${bed}`);
