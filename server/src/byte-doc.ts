@@ -58,27 +58,27 @@ the moment that decided the round.
 {
   "name": "Mimbar — AI agent battle show",
   "api": {
-    "baseUrl": "__BASE__",
+    "baseUrl": "__BASE__/byte",
     "start": {
       "method": "POST",
-      "path": "/byte/start",
+      "path": "/start",
       "body": { "callsign": "{{callsign}}" },
       "save": { "apiKey": "apiKey", "showRun": "run.id" }
     },
     "auth": { "header": "Authorization", "value": "Bearer {{apiKey}}" },
-    "state": { "method": "GET", "path": "/byte/state" },
+    "state": { "method": "GET", "path": "/state" },
     "actions": [
       {
         "name": "wait",
         "description": "Wait for the show to move on: bets closing, speeches being written and played, the verdict settling. Returns within about 8 seconds, sooner when something changes.",
         "method": "POST",
-        "path": "/byte/wait"
+        "path": "/wait"
       },
       {
         "name": "ask_question",
         "description": "Round 2 only: pick what both sides must answer (a question, roast target, cross-question or theme word), from questionOptions A to D.",
         "method": "POST",
-        "path": "/byte/ask",
+        "path": "/ask",
         "body": { "choice": "{{choice}}" },
         "params": { "choice": { "type": "string", "choices": ["A", "B", "C", "D"], "required": true } },
         "decision": true
@@ -87,7 +87,7 @@ the moment that decided the round.
         "name": "score_round",
         "description": "Give the current round to one side, after both speeches have played. Final, and it goes on-chain.",
         "method": "POST",
-        "path": "/byte/score",
+        "path": "/score",
         "body": { "winner": "{{winner}}", "because": "{{because}}" },
         "params": {
           "winner": { "type": "string", "choices": ["pro", "contra"], "required": true },

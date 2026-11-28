@@ -44,6 +44,8 @@ async function pickShow(deps: Deps): Promise<Show | null> {
   return live[0] ?? null;
 }
 
+// The API root Byte probes (baseUrl): JSON, not the landing page.
+byte.get('/byte', (c) => c.json({ game: 'Mimbar', api: 'byte', ok: true, spec: `${c.env.PUBLIC_URL}/byte/mimbar.md`, start: 'POST /byte/start' }));
 byte.post('/byte/start', async (c) => {
   const deps = depsOf(c);
   const body = (await c.req.json<{ callsign?: string }>().catch(() => ({}))) as { callsign?: string };
