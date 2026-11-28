@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import type { Phase, Show } from '../data-access/mimbar-api'
 import { fromBase } from '../data-access/mimbar-chain'
 import { Blob } from './blob'
+import { useMode } from '../data-access/use-mimbar-queries'
 import { Card, Chip, SplitBar } from './kit'
 import { c, colorFor, f } from './theme'
 
@@ -21,6 +22,7 @@ export const PHASE: Record<Phase, { label: string; color: string; bg: string }> 
 /** A room as a game lobby card: the motion, the two blobs facing off, the stake and the bet split. */
 export function RoomCard({ show }: { show: Show }) {
   const ph = PHASE[show.phase]
+  const md = useMode(show.mode)
   const pp = fromBase(show.pools.pro)
   const pc = fromBase(show.pools.contra)
   const pro = show.scores.filter((x) => x === 1).length
@@ -30,6 +32,7 @@ export function RoomCard({ show }: { show: Show }) {
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Chip label={ph.label} color={ph.color} bg={ph.bg} />
+          {show.mode && show.mode !== 'debate' ? <Chip label={`${md.emoji} ${md.name.toUpperCase()}`} color={c.hostDeep} bg={c.hostSoft} /> : null}
           {show.house ? <Chip label="HOUSE" /> : null}
           <View style={{ flex: 1 }} />
           <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 14 }}>🪙 {fromBase(show.stake) || 'Free'}</Text>

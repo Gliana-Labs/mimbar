@@ -30,6 +30,9 @@ export interface Speech {
   at: number;
 }
 export interface Show {
+  /** Show format (server modes.ts); missing = debate. */
+  mode?: string;
+  theme?: string;
   room: string;
   roomId: string;
   creator: string;
@@ -70,11 +73,23 @@ export interface Config {
   mint: string;
   /** Custom voices are paid in USDC (stakes and bets in SKR). */
   usdcMint: string;
+  /** Show formats (server modes.ts). */
+  modes?: ModeInfo[];
   /** Voice fees in whole USDC. */
   voiceFees: { designed: number; clone: number };
   betWindowSeconds: number;
   voices: boolean;
 }
+export interface ModeInfo {
+  id: string;
+  name: string;
+  emoji: string;
+  noun: string;
+  sides: Record<Side, string>;
+  rounds: [string, string, string];
+  reasonHint: string;
+}
+export const DEBATE: ModeInfo = { id: 'debate', name: 'Debate', emoji: '🎙', noun: 'motion', sides: { pro: 'PRO', contra: 'CONTRA' }, rounds: ['Opening', 'Host question', 'Closing'], reasonHint: 'One reason, in your own words' };
 export interface VoicePreview {
   generatedVoiceId: string;
   audioBase64: string;
@@ -108,12 +123,12 @@ async function call<T>(path: string, init: RequestInit & { token?: string | null
 }
 
 export const getConfig = () => call<Config>('/api/config');
-export const getTopics = () => call<{ today: Topic[]; community: Topic[] }>('/api/topics');
+export const getTopics = () => call<{ today: Topic[]; modes?: Record<string, Topic[]>; community: Topic[] }>('/api/topics');
 export const addTopic = (text: string) => call<Topic>('/api/topics', { method: 'POST', body: JSON.stringify({ text }) });
 export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) =>
   call<{ rooms: Show[] }>(`/api/rooms?phase=${phase}${wallet ? `&wallet=${wallet}` : ''}`).then((r) => r.rooms);
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
-export const syncRoom = (input: { room: string; theme?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
+export const syncRoom = (input: { room: string; theme?: string; mode?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
 export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number; usdc?: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;

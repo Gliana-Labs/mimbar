@@ -151,3 +151,9 @@ export function useOwnedItems() {
   const { account } = useMobileWallet()
   return useQuery({ enabled: !!account, queryKey: ['mimbar', 'owned', account?.address], queryFn: () => api.ownedItems(account!.address) })
 }
+
+/** A show format's names (sides, rounds…) from the server; debate until the config loads or for an unknown id. */
+export function useMode(id: string | undefined | null): api.ModeInfo {
+  const config = useMimbarConfig()
+  return config.data?.modes?.find((m) => m.id === (id || 'debate')) ?? api.DEBATE
+}

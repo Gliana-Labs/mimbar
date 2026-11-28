@@ -7,14 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { friendlyError, fromBase } from '../../features/mimbar/data-access/mimbar-chain'
-import { useMyRoomState, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMode, useMyRoomState, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Confetti } from '../../features/mimbar/ui/confetti'
 import { MeOnStage } from '../../features/mimbar/ui/me-row'
 import { Body, Card, Chip, GameButton, Label, Small, SplitBar, s } from '../../features/mimbar/ui/kit'
 import { PHASE } from '../../features/mimbar/ui/room-card'
-import { c, colorFor, f, sideColor, sideDeep, sideName, sideSoft, type Side } from '../../features/mimbar/ui/theme'
+import { c, colorFor, f, sideColor, sideDeep, sideSoft, type Side } from '../../features/mimbar/ui/theme'
 
 const LIVE: api.Phase[] = ['opening', 'question', 'answers', 'closing', 'verdict']
 const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`
@@ -26,6 +26,9 @@ export default function RoomScreen() {
   const { account, connect } = useMobileWallet()
   const showQ = useShow(id)
   const mine = useMyRoomState(id)
+  // Side names follow the show's format (Debate PRO/CONTRA, Courtroom Prosecution/Defence…).
+  const md = useMode(showQ.data?.mode)
+  const sideName = (k: Side) => md.sides[k]
   const program = useMimbarProgram()
   const [now, setNow] = useState(Date.now())
   const [reason, setReason] = useState('')
@@ -192,7 +195,7 @@ export default function RoomScreen() {
               <Small>{show.pools.bettors} bettors</Small>
               <Text style={{ fontFamily: f.black, color: c.contraDeep }}>{pc} CONTRA</Text>
             </View>
-            {myBet ? <Body>Your bet: 🪙 {fromBase(myBet.amount)} on {myBet.side === 1 ? 'PRO' : 'CONTRA'}</Body> : null}
+            {myBet ? <Body>Your bet: 🪙 {fromBase(myBet.amount)} on {sideName(myBet.side === 1 ? 'pro' : 'contra')}</Body> : null}
             {show.phase === 'betting' ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -272,7 +275,7 @@ export default function RoomScreen() {
               <Body>{sp.text}</Body>
               {show.scores[sp.round - 1] && sp.side === 'contra' ? (
                 <Text style={{ fontFamily: f.bold, color: c.hostDeep, marginTop: 4 }}>
-                  🎤 {show.host?.name ?? 'Host'}: round {sp.round} to {show.scores[sp.round - 1] === 1 ? 'PRO' : 'CONTRA'} — {show.reasons[sp.round - 1]}
+                  🎤 {show.host?.name ?? 'Host'}: round {sp.round} to {sideName(show.scores[sp.round - 1] === 1 ? 'pro' : 'contra')} — {show.reasons[sp.round - 1]}
                 </Text>
               ) : null}
             </View>

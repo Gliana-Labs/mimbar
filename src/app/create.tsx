@@ -6,25 +6,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useMode, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
-import { c, colorFor, f, sideColor, sideDeep, sideName, sideSoft, type Side } from '../features/mimbar/ui/theme'
+import { c, colorFor, f, sideColor, sideDeep, sideSoft, type Side } from '../features/mimbar/ui/theme'
 
 const STAKES = [0, 10, 25, 50, 100]
 
 /** Open a room: pick a side, say why, choose a stake. The reason's hash goes on-chain; the agent argues from it. */
 export default function Create() {
   const insets = useSafeAreaInsets()
-  const { topic = '', topicId } = useLocalSearchParams<{ topic: string; topicId?: string }>()
+  const { topic = '', topicId, mode = 'debate', side: sideParam } = useLocalSearchParams<{ topic: string; topicId?: string; mode?: string; side?: Side }>()
+  // The show format decides the side names and what the player writes (server modes.ts).
+  const md = useMode(mode)
+  const sideName = (k: Side) => md.sides[k]
   const { account, connect } = useMobileWallet()
   const config = useMimbarConfig()
   const tskr = useTskr()
   const program = useMimbarProgram()
-  const [side, setSide] = useState<Side>('pro')
+  const [side, setSide] = useState<Side>(sideParam === 'contra' ? 'contra' : 'pro')
   const [reason, setReason] = useState('')
   const [stake, setStake] = useState(10)
   // The stage (debate background): free, the creator's pick (server/src/look.ts THEMES).
@@ -46,7 +49,7 @@ export default function Create() {
         stakeTokens: stake,
       })) as string
       setStep('Telling the studio…')
-      await api.syncRoom({ room, topic, topicId, theme })
+      await api.syncRoom({ room, topic, topicId, theme, mode: md.id })
       await api.syncRoom({ room, side, reason: reason.trim() })
       router.replace(`/room/${room}`)
     } catch (e) {
@@ -67,7 +70,7 @@ export default function Create() {
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
       </Pressable>
       <Card style={{ backgroundColor: c.hostSoft, borderColor: c.host, gap: 6 }}>
-        <Label>The motion</Label>
+        <Label>{`${md.emoji} ${md.name} · the ${md.noun}`}</Label>
         <Text style={{ fontFamily: f.bold, fontSize: 22, color: c.ink, lineHeight: 28 }}>{topic}</Text>
       </Card>
 
@@ -98,7 +101,7 @@ export default function Create() {
                 <Text style={{ fontFamily: f.black, fontSize: 22, color: sideDeep(k), letterSpacing: 1.5 }}>
                   {sideName(k)}
                 </Text>
-                <Small>{k === 'pro' ? 'For the motion' : 'Against it'}</Small>
+                <Small>{md.id === 'debate' ? (k === 'pro' ? 'For the motion' : 'Against it') : md.id === 'court' ? (k === 'pro' ? 'Guilty' : 'Not guilty') : md.id === 'roast' ? (k === 'pro' ? 'Loves it' : 'Roasts it') : 'Your agent'}</Small>
               </Pressable>
             )
           })}
@@ -106,13 +109,13 @@ export default function Create() {
       </View>
 
       <View>
-        <Label>Why? Your agent builds on this</Label>
+        <Label>{md.id === 'debate' ? 'Why? Your agent builds on this' : 'Your idea · your agent builds on it'}</Label>
         <TextInput
           value={reason}
           onChangeText={setReason}
           multiline
           maxLength={280}
-          placeholder="One reason, in your own words"
+          placeholder={md.reasonHint}
           placeholderTextColor={c.muted}
           style={[s.input, { minHeight: 100, textAlignVertical: 'top' }]}
         />
