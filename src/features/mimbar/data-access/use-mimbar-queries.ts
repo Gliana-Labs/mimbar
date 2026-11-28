@@ -99,3 +99,14 @@ export function useSession() {
   }, [key])
   return { token, signIn, signOut }
 }
+
+/** The character choices (colours, hats, house voices with previews), from the server: one list for app and stage. */
+export function useLookOptions() {
+  return useQuery({ queryKey: ['mimbar', 'look-options'], queryFn: api.lookOptions, staleTime: 3600_000 })
+}
+
+/** The connected wallet's character, or null before they make one. */
+export function useMyLook() {
+  const { account } = useMobileWallet()
+  return useQuery({ enabled: !!account, queryKey: ['mimbar', 'look', account?.address], queryFn: () => api.getLook(account!.address) })
+}

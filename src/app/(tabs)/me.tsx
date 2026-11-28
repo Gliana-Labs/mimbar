@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useMyProfile, useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMyLook, useMyProfile, useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { short } from '../../features/mimbar/data-access/mimbar-chain'
 import { AppHeader } from '../../features/mimbar/ui/header'
 import { Blob } from '../../features/mimbar/ui/blob'
@@ -13,6 +13,7 @@ import { c, colorFor, f } from '../../features/mimbar/ui/theme'
 export default function Me() {
   const { account, connect, disconnect } = useMobileWallet()
   const profile = useMyProfile()
+  const look = useMyLook()
   const rooms = useRooms('all', account?.address)
   if (!account) {
     return (
@@ -37,8 +38,10 @@ export default function Me() {
       <AppHeader />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
         <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20, backgroundColor: c.hostSoft, borderColor: c.host }}>
-          <Blob color={colorFor(account.address)} size={96} mood="happy" crown={(st?.wins ?? 0) > 0} />
-          <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{short(account.address)}</Text>
+          <Pressable onPress={() => router.push('/character')} accessibilityRole="button" accessibilityLabel="Edit my character">
+            <Blob color={look.data?.color ?? colorFor(account.address)} size={96} mood="happy" hat={look.data?.hat} crown={(st?.wins ?? 0) > 0} />
+          </Pressable>
+          <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{look.data?.name || short(account.address)}</Text>
           <Text style={{ fontFamily: f.bold, fontSize: 15, color: c.hostDeep }}>{tier} · rating {rating}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
             {(
@@ -57,12 +60,23 @@ export default function Me() {
           <Small style={{ marginTop: 6 }}>Recorded on Solana devnet by the Mimbar program.</Small>
         </Card>
 
+        <Pressable onPress={() => router.push('/character')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: c.host }}>
+            <Text style={{ fontSize: 34 }}>🎨</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{look.data ? 'Edit my character' : 'Make my character'}</Text>
+              <Small>Colour, hat, stage name and a free voice</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
+
         <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Text style={{ fontSize: 34 }}>🎙</Text>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{profile.data?.voice ? profile.data.voice.name : 'Give your agent a voice'}</Text>
-              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Clone your own, or design one from a description'}</Small>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{profile.data?.voice ? profile.data.voice.name : 'A voice of your own (optional)'}</Text>
+              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Design one (10 tSKR) or clone yours (25 tSKR)'}</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
           </Card>

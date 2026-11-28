@@ -2,7 +2,8 @@ import * as Haptics from 'expo-haptics'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useFaucet, useTskr } from '../data-access/use-mimbar-queries'
+import { router } from 'expo-router'
+import { useFaucet, useMyLook, useTskr } from '../data-access/use-mimbar-queries'
 import { friendlyError } from '../data-access/mimbar-chain'
 import { Blob } from './blob'
 import { c, colorFor, f } from './theme'
@@ -16,6 +17,7 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
   const { account, connect } = useMobileWallet()
   const tskr = useTskr()
   const faucet = useFaucet()
+  const look = useMyLook()
   return (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -43,7 +45,9 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
               )}
               <Text style={{ fontFamily: f.black, fontSize: 15, color: c.goldDeep }}>＋</Text>
             </Pressable>
-            <Blob color={colorFor(account.address)} size={38} mood="happy" bounce={false} />
+            <Pressable onPress={() => router.push('/character')} accessibilityRole="button" accessibilityLabel="My character" hitSlop={8}>
+              <Blob color={look.data?.color ?? colorFor(account.address)} size={38} mood="happy" hat={look.data?.hat} bounce={false} />
+            </Pressable>
           </>
         ) : (
           <Pressable

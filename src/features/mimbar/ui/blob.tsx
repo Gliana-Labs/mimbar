@@ -3,6 +3,8 @@ import { Animated, Easing } from 'react-native'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 
 export type Mood = 'happy' | 'talk' | 'wow' | 'sad' | 'sleep'
+/** Same hats as the 3D stage (server/src/look.ts HATS). The crown is separate: only winners wear it. */
+export type HatKind = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap'
 
 /**
  * The Mimbar blob: a round little debater with big eyes and pink cheeks. Same character as the 3D stage, drawn in
@@ -15,6 +17,7 @@ export function Blob({
   mic = false,
   crown = false,
   bounce = true,
+  hat = 'none',
 }: {
   color: string
   size?: number
@@ -22,6 +25,7 @@ export function Blob({
   mic?: boolean
   crown?: boolean
   bounce?: boolean
+  hat?: HatKind | string
 }) {
   const t = useRef(new Animated.Value(0)).current
   useEffect(() => {
@@ -39,9 +43,11 @@ export function Blob({
   const scaleY = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] })
 
   const eyeY = mood === 'sleep' ? 50 : 46
+  // Tall hats poke above the head: grow the canvas upwards so the body stays the same size.
+  const top = !crown && (hat === 'party' || hat === 'chef') ? 16 : 0
   return (
-    <Animated.View style={{ width: size, height: size, transform: [{ translateY }, { scaleY }] }}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
+    <Animated.View style={{ width: size, height: size * (1 + top / 100), transform: [{ translateY }, { scaleY }] }}>
+      <Svg width={size} height={size * (1 + top / 100)} viewBox={`0 ${-top} 100 ${100 + top}`}>
         <Ellipse cx="50" cy="94" rx="28" ry="4" fill="#000" opacity={0.08} />
         <Path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill={color} />
         <Path d="M30 24 C38 18 48 17 56 18" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity={0.45} fill="none" />
@@ -71,8 +77,72 @@ export function Blob({
             <Circle cx="77" cy="64" r="7" fill="#2D2150" />
           </G>
         )}
+        {!crown && hat !== 'none' ? <HatSvg kind={hat} /> : null}
+        {crown && (hat === 'shades' || hat === 'headphones') ? <HatSvg kind={hat} /> : null}
         {crown && <Path d="M34 14 L40 2 L50 10 L60 2 L66 14 Z" fill="#FFC93C" stroke="#E0A20E" strokeWidth="2" strokeLinejoin="round" />}
       </Svg>
     </Animated.View>
   )
+}
+
+function HatSvg({ kind }: { kind: string }) {
+  switch (kind) {
+    case 'party':
+      return (
+        <G>
+          <Path d="M44 16 L56 -12 L66 16 Z" fill="#FF5C8A" />
+          <Path d="M48 8 L63 8 M51 0 L60 0" stroke="#FFC93C" strokeWidth="3" strokeLinecap="round" />
+          <Circle cx="56" cy="-12" r="4" fill="#fff" />
+        </G>
+      )
+    case 'beret':
+      return (
+        <G>
+          <Ellipse cx="44" cy="15" rx="26" ry="8" fill="#E11D48" />
+          <Rect x="42" y="4" width="3" height="5" rx="1.5" fill="#E11D48" />
+        </G>
+      )
+    case 'headphones':
+      return (
+        <G>
+          <Path d="M14 52 C14 14 86 14 86 52" stroke="#2D2150" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <Rect x="6" y="44" width="12" height="22" rx="6" fill="#FF5C8A" />
+          <Rect x="82" y="44" width="12" height="22" rx="6" fill="#FF5C8A" />
+        </G>
+      )
+    case 'bow':
+      return (
+        <G>
+          <Path d="M64 16 L52 8 L54 24 Z" fill="#F472B6" />
+          <Path d="M64 16 L76 8 L74 24 Z" fill="#F472B6" />
+          <Circle cx="64" cy="16" r="4" fill="#DB2777" />
+        </G>
+      )
+    case 'shades':
+      return (
+        <G>
+          <Rect x="24" y="40" width="22" height="13" rx="4" fill="#2D2150" />
+          <Rect x="54" y="40" width="22" height="13" rx="4" fill="#2D2150" />
+          <Rect x="45" y="43" width="10" height="3" fill="#2D2150" />
+        </G>
+      )
+    case 'chef':
+      return (
+        <G>
+          <Rect x="34" y="8" width="32" height="10" rx="3" fill="#fff" stroke="#E5E7EB" strokeWidth="1.5" />
+          <Circle cx="38" cy="2" r="9" fill="#fff" />
+          <Circle cx="50" cy="-3" r="10" fill="#fff" />
+          <Circle cx="62" cy="2" r="9" fill="#fff" />
+        </G>
+      )
+    case 'cap':
+      return (
+        <G>
+          <Path d="M24 22 C26 4 74 4 76 22 Z" fill="#38BDF8" />
+          <Path d="M50 22 L86 22 C86 27 70 28 50 25 Z" fill="#0EA5E9" />
+        </G>
+      )
+    default:
+      return null
+  }
 }

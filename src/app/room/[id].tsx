@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { friendlyError, fromBase } from '../../features/mimbar/data-access/mimbar-chain'
-import { useMyRoomState, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMyRoomState, useShow, useMyLook } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Confetti } from '../../features/mimbar/ui/confetti'
@@ -28,6 +28,11 @@ export default function RoomScreen() {
   const [now, setNow] = useState(Date.now())
   const [reason, setReason] = useState('')
   const [name, setName] = useState('')
+  const look = useMyLook()
+  // Your character's stage name, unless you already typed one.
+  useEffect(() => {
+    if (look.data?.name) setName((n) => n || look.data!.name)
+  }, [look.data])
   const [betSide, setBetSide] = useState<Side>('pro')
   const [betAmt, setBetAmt] = useState(5)
   const [busy, setBusy] = useState<string | null>(null)
@@ -109,7 +114,7 @@ export default function RoomScreen() {
               const speaking = live && speeches.length && speeches[speeches.length - 1].side === k
               return (
                 <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: i === 0 ? 0 : 0 }}>
-                  <Blob color={d ? colorFor(d.wallet) : c.line} size={84} mood={won ? 'happy' : lost ? 'sad' : speaking ? 'talk' : d ? 'happy' : 'sleep'} crown={won} mic={!!speaking} />
+                  <Blob color={d ? (d.look?.color ?? colorFor(d.wallet)) : c.line} hat={d?.look?.hat} size={84} mood={won ? 'happy' : lost ? 'sad' : speaking ? 'talk' : d ? 'happy' : 'sleep'} crown={won} mic={!!speaking} />
                   <Text style={{ fontFamily: f.black, color: sideDeep(k), letterSpacing: 1.5 }}>{sideName(k)}</Text>
                   <Text style={{ fontFamily: f.bold, color: c.ink, fontSize: 16 }} numberOfLines={1}>
                     {d?.name ?? 'Open seat'}
@@ -263,7 +268,7 @@ export default function RoomScreen() {
         {speeches.length ? <Label>Transcript</Label> : null}
         {speeches.map((sp) => (
           <View key={sp.id} style={{ flexDirection: sp.side === 'pro' ? 'row' : 'row-reverse', gap: 8, alignItems: 'flex-end' }}>
-            <Blob color={show[sp.side] ? colorFor(show[sp.side]!.wallet) : sideColor(sp.side)} size={36} mood="talk" bounce={false} />
+            <Blob color={show[sp.side] ? (show[sp.side]!.look?.color ?? colorFor(show[sp.side]!.wallet)) : sideColor(sp.side)} hat={show[sp.side]?.look?.hat} size={36} mood="talk" bounce={false} />
             <View style={{ flex: 1, backgroundColor: sideSoft(sp.side), borderRadius: 22, borderWidth: 3, borderColor: sideColor(sp.side), padding: 12, gap: 4 }}>
               <Text style={{ fontFamily: f.black, fontSize: 11, color: sideDeep(sp.side), letterSpacing: 1.2 }}>
                 {sideName(sp.side)} · ROUND {sp.round} · AI VOICE

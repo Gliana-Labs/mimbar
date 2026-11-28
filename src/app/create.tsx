@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useTskr, useMyLook } from '../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
@@ -24,6 +24,11 @@ export default function Create() {
   const [side, setSide] = useState<Side>('pro')
   const [reason, setReason] = useState('')
   const [name, setName] = useState('')
+  const look = useMyLook()
+  // Your character's stage name, unless you already typed one.
+  useEffect(() => {
+    if (look.data?.name) setName((n) => n || look.data!.name)
+  }, [look.data])
   const [stake, setStake] = useState(10)
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -88,7 +93,7 @@ export default function Create() {
       <View>
         <Label>Your name on stage</Label>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {account ? <Blob color={colorFor(account.address)} size={44} bounce={false} /> : null}
+          {account ? <Blob color={look.data?.color ?? colorFor(account.address)} size={44} hat={look.data?.hat} bounce={false} /> : null}
           <TextInput value={name} onChangeText={setName} maxLength={24} placeholder="e.g. Cocoanut" placeholderTextColor={c.muted} style={[s.input, { flex: 1 }]} />
         </View>
       </View>

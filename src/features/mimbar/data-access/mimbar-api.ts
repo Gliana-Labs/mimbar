@@ -16,6 +16,8 @@ export interface Debater {
   reason: string;
   reasonHidden?: boolean;
   voiceKind: 'clone' | 'designed' | 'house';
+  /** The player's character when they made one (server/src/look.ts). */
+  look?: { color: string; hat: string; voice: string };
 }
 export interface Speech {
   id: string;
@@ -110,6 +112,23 @@ export const syncRoom = (input: { room: string; topic?: string; topicId?: string
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
 export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
+
+// ── characters ──
+export type Hat = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap';
+export interface Look {
+  name: string;
+  color: string;
+  hat: Hat;
+  voice: string;
+}
+export interface LookOptions {
+  colors: string[];
+  hats: Hat[];
+  voices: { id: string; name: string; vibe: string; preview: string | null }[];
+}
+export const lookOptions = () => call<LookOptions>('/api/look');
+export const getLook = (wallet: string) => call<Look | null>(`/api/profile/${wallet}`);
+export const saveLook = (token: string, look: Partial<Look>) => call<Look>('/api/profile', { method: 'POST', token, body: JSON.stringify(look) });
 
 // ── sign-in and voices ──
 export const authChallenge = (wallet: string) => call<{ nonce: string; message: string }>('/api/auth/challenge', { method: 'POST', body: JSON.stringify({ wallet }) });
