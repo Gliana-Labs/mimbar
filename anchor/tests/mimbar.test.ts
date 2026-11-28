@@ -440,7 +440,7 @@ describe('voices', () => {
 
 describe('shop', () => {
   // Same order and prices as program constants ITEM_PRICES and server/src/look.ts SHOP.
-  const PRICES = [40, 60, 80, 120, 15, 20, 20, 25, 30, 30, 25, 20, 50, 60].map((n) => SKR(n))
+  const PRICES = [40, 60, 120, 80, 15, 20, 20, 25, 30, 30, 25, 20, 50, 60].map((n) => SKR(n))
   const buy = async (p: Player, itemId: number, treasury: Address, from = p.ata, payMint: Address = mint) =>
     send(p.kp, [
       await getBuyItemInstructionAsync({ buyer: p.kp, mint: payMint, item: (await findItemPda({ buyer: p.kp.address, itemId }))[0], buyerToken: from, treasury, itemId }),

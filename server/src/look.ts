@@ -26,8 +26,8 @@ export type Effect = (typeof EFFECTS)[number];
 export const SHOP = [
   { id: 'glitter', slot: 'skin', name: 'Glitter', price: 40 },
   { id: 'rainbow', slot: 'skin', name: 'Rainbow', price: 60 },
-  { id: 'galaxy', slot: 'skin', name: 'Galaxy', price: 80 },
-  { id: 'gold', slot: 'skin', name: 'Solid gold', price: 120 },
+  { id: 'galaxy', slot: 'skin', name: 'Galaxy', price: 120 },
+  { id: 'gold', slot: 'skin', name: 'Solid gold', price: 80 },
   { id: 'sparkle', slot: 'eyes', name: 'Sparkle eyes', price: 15 },
   { id: 'heart', slot: 'eyes', name: 'Heart eyes', price: 20 },
   { id: 'star', slot: 'eyes', name: 'Star eyes', price: 20 },

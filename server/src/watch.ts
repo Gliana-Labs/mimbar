@@ -227,8 +227,10 @@ const css = (hex) => '#' + hex.toString(16).padStart(6, '0');
 function skinMaterial(kind, color) {
   // Gold: toon-lit with a warm glow (a real metal material needs an environment to reflect and looked brown here).
   if (kind === 'gold') {
-    const map = canvasTex(256, (g, n) => { const gr = g.createLinearGradient(0, 0, n, n); gr.addColorStop(0, '#FFF3B0'); gr.addColorStop(0.35, '#FFD54A'); gr.addColorStop(0.7, '#F5B000'); gr.addColorStop(1, '#FFE27A'); g.fillStyle = gr; g.fillRect(0, 0, n, n); });
-    return new THREE.MeshToonMaterial({ map, gradientMap: toonRamp, emissive: 0x8A6400, emissiveIntensity: 0.35 });
+    // Bronze bands between bright bands, so it reads as metal, not yellow paint; a small glint map makes it sparkle.
+    const map = canvasTex(256, (g, n) => { const gr = g.createLinearGradient(0, 0, n * 0.4, n); [['#FFF6C2', 0], ['#FFD54A', 0.14], ['#9A6A00', 0.3], ['#FFE680', 0.46], ['#C68E00', 0.62], ['#7A5200', 0.8], ['#E8B520', 1]].forEach(([col, o]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, n, n); });
+    const glint = canvasTex(256, (g, n) => { g.fillStyle = '#000'; g.fillRect(0, 0, n, n); for (let i = 0; i < 26; i++) { const x = Math.random() * n, y = Math.random() * n, r = Math.random() * 2.5 + 1; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillRect(x - r * 3, y - 0.6, r * 6, 1.2); g.fillRect(x - 0.6, y - r * 3, 1.2, r * 6); } });
+    return new THREE.MeshToonMaterial({ map, gradientMap: toonRamp, emissive: 0xFFFFFF, emissiveMap: glint, emissiveIntensity: 0.8 });
   }
   if (kind === 'glitter') {
     const map = canvasTex(256, (g, n) => { g.fillStyle = css(color); g.fillRect(0, 0, n, n); for (let i = 0; i < 520; i++) { g.fillStyle = ['#FFFFFF', '#FFE9F5', '#E9F7FF', '#FFF6C8'][i % 4]; g.globalAlpha = 0.5 + Math.random() * 0.5; const r = Math.random() * 1.8 + 0.4; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, r, 0, 7); g.fill(); } g.globalAlpha = 1; });

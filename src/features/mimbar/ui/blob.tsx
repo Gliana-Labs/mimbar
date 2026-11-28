@@ -67,6 +67,7 @@ export function Blob({
         {effect === 'raincloud' ? <RainCloud /> : null}
         <Path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill={fill} />
         {skin === 'glitter' || skin === 'galaxy' ? <Glitter dense={skin === 'galaxy'} /> : null}
+        {skin === 'gold' ? <GoldShine /> : null}
         <Path d="M30 24 C38 18 48 17 56 18" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity={0.45} fill="none" />
         {mood === 'sleep' ? (
           <G stroke="#2D2150" strokeWidth="4" strokeLinecap="round" fill="none">
@@ -198,14 +199,18 @@ function SkinDefs({ id, skin }: { id: string; skin: string }) {
         </RadialGradient>
       </Defs>
     )
+  // Gold reads as metal only with contrast: dark bronze bands between bright bands (plus the glints in GoldShine).
   if (skin === 'gold')
     return (
       <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFF3B0" />
-          <Stop offset="0.4" stopColor="#FFD54A" />
-          <Stop offset="0.75" stopColor="#F5B000" />
-          <Stop offset="1" stopColor="#FFE27A" />
+        <LinearGradient id={id} x1="0.1" y1="0" x2="0.9" y2="1">
+          <Stop offset="0" stopColor="#FFF6C2" />
+          <Stop offset="0.16" stopColor="#FFD54A" />
+          <Stop offset="0.34" stopColor="#9A6A00" />
+          <Stop offset="0.5" stopColor="#FFE680" />
+          <Stop offset="0.66" stopColor="#C68E00" />
+          <Stop offset="0.82" stopColor="#7A5200" />
+          <Stop offset="1" stopColor="#E8B520" />
         </LinearGradient>
       </Defs>
     )
@@ -309,6 +314,19 @@ function RainCloud() {
       {[38, 48, 58, 66].map((x, i) => (
         <Path key={x} d={`M${x} ${-4 + (i % 2) * 4} l-2 6`} stroke="#38BDF8" strokeWidth="2.4" strokeLinecap="round" />
       ))}
+    </G>
+  )
+}
+
+/** Metal glints for the gold skin: a hard white streak, a darker rim and two twinkles. */
+function GoldShine() {
+  return (
+    <G>
+      <Path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="none" stroke="#6B4600" strokeWidth="2.5" opacity={0.6} />
+      <Path d="M24 40 C26 28 36 19 48 17" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" fill="none" opacity={0.85} />
+      <Path d="M70 78 C78 72 83 64 84 56" stroke="#FFF6C2" strokeWidth="3" strokeLinecap="round" fill="none" opacity={0.7} />
+      <Path d={star(74, 26, 5, 4)} fill="#FFFFFF" />
+      <Path d={star(20, 66, 3.5, 4)} fill="#FFFFFF" opacity={0.9} />
     </G>
   )
 }

@@ -55,7 +55,7 @@ pub const ITEM_SEED: &[u8] = b"item";
 /// (SHOP): skins glitter, rainbow, galaxy, gold; eyes sparkle, heart, star, anime; effects sparkles, hearts, notes,
 /// raincloud; headwear halo, tiara. A new item is appended, never inserted, so old receipts keep their meaning.
 pub const ITEM_PRICES: [u64; 14] = [
-    40_000_000, 60_000_000, 80_000_000, 120_000_000,
+    40_000_000, 60_000_000, 120_000_000, 80_000_000,
     15_000_000, 20_000_000, 20_000_000, 25_000_000,
     30_000_000, 30_000_000, 25_000_000, 20_000_000,
     50_000_000, 60_000_000,

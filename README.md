@@ -58,7 +58,7 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
   speech-to-text must hear the code before anything is cloned. `register_voice` takes the fee in USDC (to the
   treasury wallet fixed in the program) and records only
   a hash of the voice id. The server uses your own voice only when that hash is on-chain.
-- **Shop (paid in SKR, on-chain):** 14 cosmetics. Skins: Glitter, Rainbow, Galaxy, Solid gold. Eyes: Sparkle,
+- **Shop (paid in SKR, on-chain):** 14 cosmetics. Skins: Glitter, Rainbow, Solid gold, Galaxy (the priciest). Eyes: Sparkle,
   Heart, Star, Anime. Effects: Sparkle aura, Floating hearts, Music notes, Little rain cloud. Headwear: Halo, Tiara.
   `buy_item` pays the price (program constant `ITEM_PRICES`, 15–120 tSKR) to the treasury wallet and creates an
   `Item` record. The server lets a character wear only items whose record exists, and they show in the app and on

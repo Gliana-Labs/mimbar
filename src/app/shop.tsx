@@ -123,7 +123,8 @@ export default function ShopScreen() {
         {options.isLoading ? <ActivityIndicator color={c.host} /> : null}
 
         {SECTIONS.map((sec) => {
-          const items = (options.data?.shop ?? []).filter((x) => x.slot === sec.slot)
+          // Cheapest first within a section, so the priciest item (Galaxy) closes the row.
+          const items = (options.data?.shop ?? []).filter((x) => x.slot === sec.slot).sort((a, b) => a.price - b.price)
           if (!items.length) return null
           return (
             <View key={sec.slot} style={{ gap: 8 }}>
