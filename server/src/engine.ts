@@ -220,8 +220,9 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
   if (input.side && input.reason) {
     // The voice label comes from OUR voice records for that wallet, not from the request.
     const w = input.side === 'pro' ? room.pro : room.contra;
-    voiceKind = (await paidVoice(deps, w))?.kind ?? 'house';
     look = await getLook(deps.store, w);
+    // Their own voice speaks unless they picked a house voice in their character (look.useHouse).
+    voiceKind = look?.useHouse ? 'house' : ((await paidVoice(deps, w))?.kind ?? 'house');
     const want = input.side === 'pro' ? room.proReason : room.contraReason;
     const wallet = input.side === 'pro' ? room.pro : room.contra;
     if (!sameBytes(await sha256(input.reason), want)) throw new EngineError('reason_mismatch', 'The reason does not match the one on-chain for that side.', 400);
@@ -239,7 +240,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
         reason: input.reason,
         reasonHidden: !reasonOk || undefined,
         voiceKind,
-        look: look ? { color: look.color, hat: look.hat, voice: look.voice, skin: look.skin, eyes: look.eyes, effect: look.effect } : undefined,
+        look: look ? { color: look.color, hat: look.hat, voice: look.voice, skin: look.skin, eyes: look.eyes, effect: look.effect, useHouse: Boolean(look.useHouse) } : undefined,
       };
       s[input.side] = d;
     }
@@ -445,7 +446,7 @@ export async function generate(deps: Deps, room: string, what: 'opening' | 'answ
         return cleanSpeech(await deps.llm.chat(p.system, p.user, { maxTokens: 450 }));
       }),
     );
-    const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet ? await paidVoice(deps, s[side]!.wallet) : null)));
+    const voices = await Promise.all(sides.map(async (side) => (s[side]?.wallet && !s[side]?.look?.useHouse ? await paidVoice(deps, s[side]!.wallet) : null)));
     const speeches: Speech[] = await Promise.all(
       sides.map(async (side, i) => {
         const audio = await deps.voices.speak(texts[i], voices[i]?.voiceId ?? null, side, houseVoiceId(s[side]?.look?.voice)).catch(() => null);

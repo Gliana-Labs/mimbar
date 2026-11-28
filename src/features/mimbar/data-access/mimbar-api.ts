@@ -155,6 +155,8 @@ export interface Look {
   skin: string;
   eyes: string;
   effect: string;
+  /** True when the player picked a house voice although they own a voice (their own voice is the default). */
+  useHouse?: boolean;
 }
 export type ShopSlot = 'skin' | 'eyes' | 'effect' | 'hat' | 'stage';
 export interface ShopItem {

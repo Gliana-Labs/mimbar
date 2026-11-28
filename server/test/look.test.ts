@@ -5,8 +5,8 @@ import { MemoryStore } from '../src/store';
 
 describe('characters', () => {
   it('keeps valid choices, cleans the name, falls back on unknown values', () => {
-    expect(cleanLook({ name: ' Coco <b>!', color: '#38BDF8', hat: 'beret', voice: 'uncle' })).toEqual({ name: 'Coco b', color: '#38BDF8', hat: 'beret', voice: 'uncle', skin: 'none', eyes: 'none', effect: 'none' });
-    const prev = { name: 'Coco', color: '#38BDF8', hat: 'beret' as const, voice: 'uncle' as const, skin: 'none' as const, eyes: 'none' as const, effect: 'none' as const };
+    expect(cleanLook({ name: ' Coco <b>!', color: '#38BDF8', hat: 'beret', voice: 'uncle' })).toEqual({ name: 'Coco b', color: '#38BDF8', hat: 'beret', voice: 'uncle', skin: 'none', eyes: 'none', effect: 'none', useHouse: false });
+    const prev = { name: 'Coco', color: '#38BDF8', hat: 'beret' as const, voice: 'uncle' as const, skin: 'none' as const, eyes: 'none' as const, effect: 'none' as const, useHouse: false };
     // The crown is the winner's, not a hat you can pick; a made-up colour or voice keeps what you had.
     expect(cleanLook({ hat: 'crown', color: 'red', voice: 'elon' }, prev)).toEqual(prev);
     // Any hex colour from the hue bar is fine (stored upper-case); anything else is not.

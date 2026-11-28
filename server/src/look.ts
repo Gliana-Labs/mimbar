@@ -71,6 +71,8 @@ export interface Look {
   skin: Skin;
   eyes: Eyes;
   effect: Effect;
+  /** True when the player chose a house voice even though they own a voice (their own voice is the default). */
+  useHouse?: boolean;
 }
 
 const KEY = (wallet: string) => `profile:${wallet}`;
@@ -87,7 +89,8 @@ export function cleanLook(input: Partial<Record<keyof Look, unknown>>, fallback?
   const hat = HATS.includes(input.hat as Hat) ? (input.hat as Hat) : (fallback?.hat ?? 'none');
   const voice = HOUSE_VOICES.some((v) => v.id === input.voice) ? (input.voice as HouseVoiceId) : (fallback?.voice ?? 'professor');
   const pick = <T extends string>(list: readonly T[], v: unknown, fb: T | undefined): T => (list.includes(v as T) ? (v as T) : (fb ?? list[0]));
-  return { name, color, hat, voice, skin: pick(SKINS, input.skin, fallback?.skin), eyes: pick(EYES, input.eyes, fallback?.eyes), effect: pick(EFFECTS, input.effect, fallback?.effect) };
+  const useHouse = typeof input.useHouse === 'boolean' ? input.useHouse : (fallback?.useHouse ?? false);
+  return { name, color, hat, voice, skin: pick(SKINS, input.skin, fallback?.skin), eyes: pick(EYES, input.eyes, fallback?.eyes), effect: pick(EFFECTS, input.effect, fallback?.effect), useHouse };
 }
 
 export async function getLook(store: Store, wallet: string): Promise<Look | null> {

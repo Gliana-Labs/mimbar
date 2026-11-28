@@ -49,6 +49,8 @@ export default function CharacterScreen() {
   // A paid voice of the player's own (on-chain) is what speaks in shows; the house voice is only its backup.
   const profile = useMyProfile()
   const own = profile.data?.voice ?? null
+  // With a voice of their own, the player still picks: their own (default) or any house voice.
+  const [useHouse, setUseHouse] = useState(false)
   const [skin, setSkin] = useState('none')
   const [eyes, setEyes] = useState('none')
   const [effect, setEffect] = useState('none')
@@ -69,6 +71,7 @@ export default function CharacterScreen() {
     setColor(l?.color ?? null)
     setHat((l?.hat as HatKind) ?? 'none')
     setVoice(l?.voice ?? 'professor')
+    setUseHouse(Boolean(l?.useHouse))
     /* eslint-enable react-hooks/set-state-in-effect */
     setSkin(l?.skin ?? 'none')
     setEyes(l?.eyes ?? 'none')
@@ -95,6 +98,7 @@ export default function CharacterScreen() {
       return
     }
     setVoice(id)
+    setUseHouse(true)
     if (!url) return
     try {
       setPlaying(id)
@@ -108,7 +112,7 @@ export default function CharacterScreen() {
     if (!account) return void connect().catch(() => undefined)
     setBusy(true)
     setMsg(null)
-    const look = { name: name.trim(), color: blobColor, hat, voice, skin, eyes, effect }
+    const look = { name: name.trim(), color: blobColor, hat, voice, skin, eyes, effect, useHouse: own ? useHouse : false }
     try {
       let t = token ?? (await signIn.mutateAsync())
       try {
@@ -140,7 +144,7 @@ export default function CharacterScreen() {
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 22, backgroundColor: c.hostSoft, borderColor: c.host }}>
           <Blob color={blobColor} size={128} mood={playing ? 'talk' : 'happy'} hat={hat} skin={skin} eyes={eyes} effect={effect} />
           <Text style={{ fontFamily: f.black, fontSize: 26, color: c.ink }}>{name.trim() || 'Your name'}</Text>
-          <Small>{own ? `${own.name} · your own voice` : (options.data?.voices.find((v) => v.id === voice)?.name ?? '')}</Small>
+          <Small>{own && !useHouse ? `${own.name} · your own voice` : (options.data?.voices.find((v) => v.id === voice)?.name ?? '')}</Small>
         </Card>
 
         {!account ? (
@@ -238,23 +242,26 @@ export default function CharacterScreen() {
 
         <Label>{own ? 'Voice' : 'Voice · free'}</Label>
         {own ? (
-          <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderColor: c.host, backgroundColor: c.hostSoft }}>
+          <Pressable onPress={() => setUseHouse(false)} accessibilityRole="radio" accessibilityState={{ selected: !useHouse }}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderColor: !useHouse ? c.host : c.line, backgroundColor: !useHouse ? c.hostSoft : '#fff' }}>
               <Text style={{ fontSize: 22 }}>🎙</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink }}>{own.name}</Text>
-                <Small>{`Your own voice (${own.kind === 'clone' ? 'AI clone' : 'designed'}) · used in every show`}</Small>
+                <Small>{`Your own voice (${own.kind === 'clone' ? 'AI clone' : 'designed'})`}</Small>
               </View>
-              <Text style={{ fontFamily: f.black, color: c.host, fontSize: 15 }}>✓ Manage ›</Text>
+              {!useHouse ? <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>✓</Text> : null}
+              <Pressable onPress={() => router.push('/voice')} hitSlop={10} accessibilityRole="button">
+                <Text style={{ fontFamily: f.black, color: c.host, fontSize: 15 }}>Manage ›</Text>
+              </Pressable>
             </Card>
           </Pressable>
         ) : null}
-        {own ? <Small>House voices (free) are a backup: one speaks only if you remove your own voice.</Small> : null}
+        {own ? <Small>Or pick a free house voice instead:</Small> : null}
         {options.isLoading ? <ActivityIndicator color={c.host} /> : null}
         {(options.data?.voices ?? []).map((v) => {
-          const on = v.id === voice
+          const on = v.id === voice && (!own || useHouse)
           return (
-            <Pressable key={v.id} style={{ opacity: own ? 0.6 : 1 }} onPress={() => void preview(v.id, v.preview)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+            <Pressable key={v.id} onPress={() => void preview(v.id, v.preview)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderColor: on ? c.host : c.line, backgroundColor: on ? c.hostSoft : '#fff' }}>
                 <Text style={{ fontSize: 22 }}>{playing === v.id ? '🔊' : '▶️'}</Text>
                 <View style={{ flex: 1 }}>

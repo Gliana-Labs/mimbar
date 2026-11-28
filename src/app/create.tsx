@@ -47,7 +47,7 @@ export default function Create() {
   const profile = useMyProfile()
   const look = useMyLook()
   const options = useLookOptions()
-  const ownVoice = profile.data?.voice ?? null
+  const ownVoice = profile.data?.voice && !look.data?.useHouse ? profile.data.voice : null
   const houseVoice = options.data?.voices.find((v) => v.id === look.data?.voice) ?? options.data?.voices[0]
 
   const open = async () => {
@@ -233,7 +233,7 @@ export default function Create() {
         ) : null}
       </View>
 
-      <Pressable onPress={() => router.push(ownVoice ? '/voice' : '/character')} accessibilityRole="button">
+      <Pressable onPress={() => router.push('/character')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ fontSize: 26 }}>🎙</Text>
           <View style={{ flex: 1 }}>
