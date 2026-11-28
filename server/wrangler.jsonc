@@ -4,6 +4,8 @@
   // SUPABASE_ANON_KEY (var): the publishable key sb_publishable_…, read-only on the watch page.
   "name": "gliana-mimbar",
   "main": "src/index.ts",
+  // Static files (public/play.js, the browser client built by web/build.mjs) are served before the Worker.
+  "assets": { "directory": "./public" },
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },

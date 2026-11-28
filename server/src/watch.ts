@@ -524,7 +524,7 @@ function render(raw) {
   if (s.contra) { const lk = s.contra.look || {}; const col = hexOf(lk.color) ?? colorFor(s.contra.wallet); con.setColor(col); con.setHat(lk.hat); con.setSkin(lk.skin, col); con.setEyes(lk.eyes); con.setEffect(lk.effect); podCon.setName(s.contra.name, '#FF5C8A'); }
   const pp = Number(s.pools.pro), pc = Number(s.pools.contra), tot = pp + pc;
   $('bp').style.width = (tot ? (pp / tot) * 100 : 50) + '%'; $('bc').style.width = (tot ? (pc / tot) * 100 : 50) + '%';
-  $('betPro').textContent = 'PRO 🪙' + tok(pp); $('betContra').textContent = '🪙' + tok(pc) + ' CONTRA';
+  $('betPro').textContent = MD.sides.pro + ' 🪙' + tok(pp); $('betContra').textContent = '🪙' + tok(pc) + ' ' + MD.sides.contra;
   $('betMid').textContent = s.phase === 'betting' && s.startsAt ? 'Show starts in ' + clock(s.startsAt - s.now) : '💖 ' + s.crowd.pro + ' · ' + s.crowd.contra;
   const hostName = s.host ? s.host.name : 'The judge';
   s.scores.forEach((w, i) => {

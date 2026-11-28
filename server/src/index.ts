@@ -8,6 +8,7 @@ import { depsFor, type App } from './deps';
 import { ACTIVE_PHASES, ensureDailyTopics, tick } from './engine';
 import { BYTE_DOC } from './byte-doc';
 import { landingPage } from './landing';
+import { PLAY_PAGE } from './play-page';
 
 /**
  * Mimbar server (Cloudflare Worker): the app's API, the show engine, the Byte game API, and the 3D stage.
@@ -19,6 +20,8 @@ app.use('/api/*', cors({ origin: '*', allowHeaders: ['content-type', 'authorizat
 app.use('/byte/*', cors({ origin: '*', allowHeaders: ['content-type', 'authorization'] }));
 
 app.get('/', (c) => c.html(landingPage(c.env)));
+// Play in the browser (logic in public/play.js, a static asset built from web/play.ts).
+app.get('/play', (c) => c.html(PLAY_PAGE));
 app.get('/health', (c) => c.json({ ok: true, cluster: c.env.CLUSTER }));
 app.get('/watch/run/:runId', (c) => watchPage(c.env, { runId: c.req.param('runId') }));
 app.get('/watch/:room', (c) => watchPage(c.env, { room: c.req.param('room') }));
