@@ -96,6 +96,7 @@ const PAGE = /* html */ `<!doctype html>
   .betline { display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--muted); margin-top:4px; gap:6px; flex-wrap:wrap; }
   .sound { pointer-events:auto; position:fixed; right:12px; top:50%; transform:translateY(-50%); background:var(--gold); color:var(--ink); border:0; border-bottom:5px solid var(--goldD); border-radius:999px; padding:10px 16px; font-weight:700; font-family:inherit; font-size:15px; cursor:pointer; }
   .sound.hide { display:none; }
+  body.clean .hud, body.clean .score, body.clean .toast, body.clean .sound, body.clean .nav, body.clean .ad { display:none !important; }
   /* Paid stage ads (promos.ts): a slim sponsored pill under the score, rotating. */
   .ad { pointer-events:auto; text-decoration:none; display:block; position:fixed; right:12px; top:calc(max(12px,env(safe-area-inset-top)) + 52px); max-width:min(360px,70vw); background:rgba(255,255,255,.94); border:3px solid var(--gold); border-radius:16px; padding:6px 12px; font-size:13px; font-weight:600; color:var(--ink); box-shadow:0 4px 0 var(--goldD); transition:opacity .4s; z-index:4; }
   .ad small { display:block; color:var(--muted); font-size:10px; letter-spacing:.12em; font-weight:700; }
@@ -137,6 +138,8 @@ const CFG = __CONFIG__;
 const $ = (id) => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
 if (QS.get('app')) document.body.classList.add('app');
+// ?clean=1 hides every panel (covers, trailers, screenshots): only the 3D stage.
+if (QS.get('clean') === '1') document.body.classList.add('clean');
 // Inside /play's frame the page around it has its own back button.
 try { if (window.self !== window.top) document.body.classList.add('embed'); } catch { document.body.classList.add('embed'); }
 // Back: to the page that opened the stage when it is ours (keeps its scroll), else the front page.
