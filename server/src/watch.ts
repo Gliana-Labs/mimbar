@@ -514,9 +514,11 @@ function render(raw) {
   $('sidePro').textContent = MD.sides.pro; $('sideContra').textContent = MD.sides.contra;
   if (!raw || !raw.pro) podPro.setName(MD.sides.pro, '#38BDF8');
   if (!raw || !raw.contra) podCon.setName(MD.sides.contra, '#FF5C8A');
-  rapBeat(MD.id === 'rap' && ['opening', 'answers', 'closing'].includes(raw && raw.phase));
   rawShow = raw;
   const s = viewOf(raw);
+  // The beat runs through the verse rounds, live or in a replay (viewOf gives a replay the phase it has reached; a
+  // finished show read raw is 'over', which kept replays silent until 2026-11-28).
+  rapBeat(MD.id === 'rap' && ['opening', 'question', 'answers', 'closing'].includes(s && s.phase));
   const prevPhase = show && show.phase; show = s;
   $('motion').textContent = s.topic;
   const live = ['opening', 'question', 'answers', 'closing', 'verdict'].includes(s.phase);
