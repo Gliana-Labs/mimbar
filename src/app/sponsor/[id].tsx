@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { Body, Chip, GameButton, Label, Small } from '../../features/mimbar/ui/kit'
-import { rankBadge } from '../../features/mimbar/ui/rank'
+import { RankBadge } from '../../features/mimbar/ui/rank'
 import { c, f } from '../../features/mimbar/ui/theme'
 
 export default function SponsorScreen() {
@@ -27,9 +27,12 @@ export default function SponsorScreen() {
         {q.isError ? <Body style={{ color: c.red }}>Could not load this sponsor.</Body> : null}
         {d ? (
           <>
-            <View style={{ flexDirection: 'row' }}>
-              <Chip label={d.rank ? `${rankBadge(d.rank)} ${d.rank > 3 ? '' : `#${d.rank} `}of ${d.sponsors}`.replace('  ', ' ') : 'House sponsor'} color={c.ink} bg={c.gold} />
-            </View>
+            {d.rank ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <RankBadge rank={d.rank} size={44} />
+                <Text style={{ fontFamily: f.bold, color: c.ink2, fontSize: 16 }}>{`of ${d.sponsors} sponsors`}</Text>
+              </View>
+            ) : null}
             <Text style={{ fontFamily: f.black, fontSize: 30, color: c.ink, lineHeight: 34 }}>{d.by}</Text>
             <Text style={{ fontFamily: f.bold, fontSize: 19, color: c.ink, lineHeight: 25 }}>{d.text}</Text>
             {d.about ? <Body>{d.about}</Body> : null}

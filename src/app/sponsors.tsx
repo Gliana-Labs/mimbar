@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { Body, GameButton, Small } from '../features/mimbar/ui/kit'
 import { c, f } from '../features/mimbar/ui/theme'
-import { rankBadge } from '../features/mimbar/ui/rank'
+import { RankBadge } from '../features/mimbar/ui/rank'
 
 export default function SponsorsScreen() {
   const insets = useSafeAreaInsets()
@@ -38,7 +38,7 @@ export default function SponsorsScreen() {
                 <Pressable key={a.id} onPress={() => router.push(`/sponsor/${a.id}`)} accessibilityRole="button">
                   {({ pressed }) => (
                     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
-                    <Text style={{ width: 40, textAlign: 'center', fontFamily: f.black, fontSize: (a.rank ?? 0) <= 3 ? 26 : 17, color: c.ink }}>{rankBadge(a.rank)}</Text>
+                    <View style={{ width: 40, alignItems: 'center' }}><RankBadge rank={a.rank} /></View>
                     <View style={{ flex: 1, gap: 4 }}>
                       <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
                       <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>

@@ -16,7 +16,7 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
           const star = (a.featuredUntil ?? 0) > Date.now() ? '⭐ FEATURED · ' : '';
           // Rank badge (by total paid) and the row opens the sponsor's detail page.
           const r = (a as Ad & { rank?: number }).rank ?? 0;
-          const badge = r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r ? `#${r}` : '';
+          const badge = r ? `<span class="coin c${Math.min(r, 4)}">${r}</span>` : '';
           const paid = a.paid ? ` · ${(a.paid / 1e6).toFixed(2)} USDC` : '';
           const inner = `<span class="rk">${badge}</span><small>${star}📣 ${esc(a.by)}${status}${paid}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)}</u>` : ''}`;
           return `<a class="card${star ? ' star' : ''}${r && r <= 3 ? ' top' : ''}" href="/sponsors/${encodeURIComponent(a.id)}">${inner}</a>`;
@@ -36,7 +36,7 @@ main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:
 .grid { background:#fff; border-radius:24px; overflow:hidden; margin-top:18px; }
 .grid .card { border:0; border-radius:0; display:grid; grid-template-columns:minmax(160px,240px) 1fr auto; gap:16px; align-items:baseline; padding:16px 22px; box-shadow:none; }
 .grid .card:nth-child(even) { background:#FFFBEA; } .grid .card.star { background:#FFF3CC; }
-.grid .card p { margin:0; } .grid .card { grid-template-columns:56px minmax(160px,240px) 1fr auto; } .rk { font-size:28px; font-weight:700; text-align:center; } .grid .card.top { background:#FFF7DA; }
+.grid .card p { margin:0; } .grid .card { grid-template-columns:56px minmax(160px,240px) 1fr auto; } /* Rank coins, drawn (medal emoji look different everywhere): gold, silver, bronze, then lavender. */ .coin { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; font-weight:700; font-size:19px; border-bottom:4px solid; } .coin.c1 { background:#FFC93C; border-color:#E0A20E; color:#5A3B00; } .coin.c2 { background:#E3E6EE; border-color:#B8BECC; color:#3D4357; } .coin.c3 { background:#F2B48A; border-color:#C77E4E; color:#4A2410; } .coin.c4 { background:#EDE4FF; border-color:#D6C8FF; color:#5B21B6; } .coin.big { width:58px; height:58px; font-size:26px; } .rankrow { display:flex; align-items:center; gap:12px; } .rankrow b { color:var(--ink2); }  .rk { text-align:center; } .grid .card.top { background:#FFF7DA; }
 @media (max-width:700px) { .rk { text-align:left; } }
 @media (max-width:700px) { .grid .card { grid-template-columns:1fr; gap:4px; } }
 .card.star { border-color:var(--gold); box-shadow:0 5px 0 var(--goldD); } .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
@@ -55,7 +55,7 @@ ${NAV_CSS}
 /** /sponsors/<id>: one sponsor: rank, message, link, what it paid, its show quota, and the rooms its banner was in. */
 export function sponsorDetailPage(d: Ad & { rank: number; sponsors: number; roomsShown: { room: string; topic: string; mode: string; phase: string }[] }): string {
   const host = d.link ? new URL(d.link).hostname : '';
-  const badge = d.rank === 1 ? '🥇 #1' : d.rank === 2 ? '🥈 #2' : d.rank === 3 ? '🥉 #3' : d.rank ? `#${d.rank}` : '';
+  const badge = d.rank ? `<span class="coin c${Math.min(d.rank, 4)} big">${d.rank}</span>` : '';
   const rooms = d.roomsShown.length
     ? d.roomsShown.map((r) => `<a class="card" href="/watch/${encodeURIComponent(r.room)}${r.phase === 'over' ? '?replay=1' : ''}"><p>${esc(r.topic)}</p><small>${esc(r.mode)} · ${esc(r.phase)}</small></a>`).join('')
     : '<div class="card"><p>No rooms yet: its banner goes up on the next rooms to go on air.</p></div>';
@@ -69,6 +69,11 @@ export function sponsorDetailPage(d: Ad & { rank: number; sponsors: number; room
 * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; font-size:18px; }
 main { max-width:880px; margin:0 auto; padding:24px 16px 64px; }
 ${NAV_CSS}
+/* Rank coins, drawn (medal emoji look different everywhere): gold, silver, bronze, then lavender. */
+.coin { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; font-weight:700; font-size:19px; border-bottom:4px solid; }
+.coin.c1 { background:#FFC93C; border-color:#E0A20E; color:#5A3B00; } .coin.c2 { background:#E3E6EE; border-color:#B8BECC; color:#3D4357; }
+.coin.c3 { background:#F2B48A; border-color:#C77E4E; color:#4A2410; } .coin.c4 { background:#EDE4FF; border-color:#D6C8FF; color:#5B21B6; }
+.coin.big { width:58px; height:58px; font-size:26px; } .rankrow { display:flex; align-items:center; gap:12px; } .rankrow b { color:var(--ink2); }
 .rank { display:inline-block; background:var(--gold); border-radius:999px; padding:8px 18px; font-weight:700; font-size:20px; }
 h1 { font-size:clamp(32px,6vw,52px); line-height:1.05; margin:16px 0 8px; } .msg { font-size:clamp(20px,2.4vw,26px); font-weight:600; margin:0 0 12px; } .about { color:var(--ink2); line-height:1.55; margin:0 0 20px; max-width:38em; }
 .btn { display:inline-block; background:var(--host); color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:13px 22px; box-shadow:0 5px 0 var(--hostD); }
@@ -78,7 +83,7 @@ h2 { font-size:28px; margin:36px 0 12px; }
 .list p { margin:0; font-weight:600; } .list small { color:var(--muted); }
 .note { margin-top:28px; color:var(--ink2); } .note a { color:var(--hostD); font-weight:700; }
 </style></head><body>${navHtml('sponsors')}<main>
-${badge ? `<span class="rank">${badge} of ${d.sponsors}</span>` : ''}
+${badge ? `<div class="rankrow">${badge}<b>of ${d.sponsors} sponsors</b></div>` : ''}
 <h1>${esc(d.by)}</h1>
 <p class="msg">${esc(d.text)}</p>
 ${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
