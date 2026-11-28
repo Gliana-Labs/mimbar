@@ -107,6 +107,16 @@ export default function Me() {
             <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 18 }}>›</Text>
           </Card>
         </Pressable>
+        <Pressable onPress={() => router.push('/support')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontSize: 34 }}>💬</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>Help & support</Text>
+              <Small>Write to the team; replies show up in the app</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
 
 
         <Label>Your rooms</Label>
