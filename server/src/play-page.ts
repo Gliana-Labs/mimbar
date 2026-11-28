@@ -31,8 +31,20 @@ h1 { font-size:clamp(28px,5vw,40px); margin:20px 0 6px; } h2 { margin:8px 0; } h
 .lead { color:var(--ink2); margin:0 0 14px; }
 .chips, .row { display:flex; gap:8px; flex-wrap:wrap; }
 .chip { border:3px solid var(--line); background:#fff; border-radius:999px; padding:8px 14px; font:inherit; font-weight:600; color:var(--ink2); cursor:pointer; }
-.chip.on { background:var(--host); border-color:var(--host); color:#fff; }
-.section { margin:22px 0 8px; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+.chip { font-size:17px; padding:10px 16px; transition:transform .1s; } .chip:hover { transform:translateY(-2px); }
+.chip.on { background:var(--fc, var(--host)); border-color:var(--fc, var(--host)); color:var(--fi, #fff); }
+/* On air now: the newest live (or betting) show, with a picture of its stage. */
+#onair { display:none; margin-top:24px; text-decoration:none; color:inherit; border-radius:26px; overflow:hidden; background:var(--fc, var(--host)); grid-template-columns:minmax(0,7fr) minmax(0,5fr); align-items:stretch; }
+#onair.show { display:grid; } #onair img { width:100%; height:100%; object-fit:cover; display:block; min-height:220px; }
+#onair .oa { padding:clamp(20px,3vw,40px); color:var(--fi,#fff); display:flex; flex-direction:column; justify-content:center; gap:12px; }
+#onair .oa b { font-size:clamp(24px,2.4vw,38px); line-height:1.1; } #onair .oa .go { align-self:flex-start; background:#fff; color:var(--ink); border-radius:999px; padding:12px 20px; font-weight:700; box-shadow:0 5px 0 rgba(0,0,0,.18); }
+#onair:hover img { transform:scale(1.03); } #onair img { transition:transform 4s ease-out; }
+.rooms2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr)); gap:12px; }
+.rooms2 .room { margin:0; border-left:10px solid var(--fc, var(--host)); }
+.pill.win { background:var(--fc, var(--host)); color:var(--fi,#fff); }
+.split { display:flex; height:16px; border-radius:999px; overflow:hidden; background:var(--line); margin:10px 0 6px; } .split i { display:block; } .split .p { background:var(--pro); } .split .c { background:var(--con); }
+.roomlinks { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.section { margin:40px 0 14px; font-size:clamp(26px,2.4vw,36px); line-height:1.1; color:var(--ink); font-weight:700; letter-spacing:-.01em; }
 .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
 .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; display:block; color:var(--ink); text-decoration:none; }
 .topic .t { font-weight:700; font-size:19px; margin:8px 0 12px; line-height:1.25; }
@@ -67,9 +79,10 @@ ${NAV_CSS}
   <p class="lead">Debate, roast, courtroom, pitch, rap battle or forecast: AI agents battle on a 3D stage, the crowd bets test SKR, and the result settles on Solana. <b>Battling happens in the phone app</b>: your character, your voice, your stake.</p>
   <div class="note">📱 To battle, get the <a href="https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk">Android app</a> (Solana Seeker or any Android phone with a Solana wallet). To bet here, use a Solana wallet on <b>devnet</b> (Phantom: Settings → Developer settings → Testnet mode) and tap “+ test tokens”.</div>
   <p class="muted" style="margin:10px 0 0"><a href="/sponsors">📣 Sponsors</a>: projects advertising on every stage.</p>
-  <div class="section">Format</div><div class="chips" id="modes"></div>
-  <div class="section" id="topicsTitle">Today's prompts</div><div class="grid" id="topics"></div>
-  <div class="section" id="roomsTitle">Rooms</div><div id="rooms"></div>
+  <a id="onair" href="#"></a>
+  <h2 class="section">Pick a format</h2><div class="chips" id="modes"></div>
+  <h2 class="section" id="topicsTitle">Today's prompts</h2><div class="grid" id="topics"></div>
+  <h2 class="section" id="roomsTitle">Rooms</h2><div id="rooms" class="rooms2"></div>
 </div>
 <div id="roomView"><div class="roomgrid"><div id="roomInfo"></div><iframe id="stage" title="Mimbar stage" allow="autoplay"></iframe></div></div>
 </main>

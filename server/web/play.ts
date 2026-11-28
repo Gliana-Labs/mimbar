@@ -163,8 +163,11 @@ async function sendTx(build: (signer: TransactionSigner) => Promise<Instruction[
 // Battling (create, join) is phone-only since 2026-11-28, to make the app the place to battle; the web watches,
 // bets and claims, and each prompt links to the app.
 const APK = 'https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk';
+// Each format in its own colour, as on the landing page and in the app: [field, ink].
+const FCOL: Record<string, [string, string]> = { debate: ['#7C3AED', '#fff'], roast: ['#FF5C8A', '#2D2150'], court: ['#FFC93C', '#2D2150'], pitch: ['#34D399', '#2D2150'], rap: ['#38BDF8', '#2D2150'], forecast: ['#2D2150', '#fff'] };
+const fstyle = (id?: string) => { const [f, i] = FCOL[id ?? 'debate'] ?? FCOL.debate; return `--fc:${f};--fi:${i}`; };
 function renderModes() {
-  $('modes').innerHTML = cfg.modes.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-m="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('');
+  $('modes').innerHTML = cfg.modes.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" style="${fstyle(m.id)}" data-m="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('');
   $('modes').querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m!; renderModes(); renderTopics(); void renderRooms(); }));
 }
 function renderTopics() {
@@ -186,6 +189,15 @@ function friendly(e: unknown) {
 // ── rooms ──
 async function renderRooms() {
   const { rooms } = await api<{ rooms: Show[] }>('/api/rooms?phase=all').catch(() => ({ rooms: [] as Show[] }));
+  // On air now (any format): the newest live show, else one taking bets, with its format's stage picture.
+  const live = ['opening', 'question', 'answers', 'closing'];
+  const air = rooms.find((r) => live.includes(r.phase)) ?? rooms.find((r) => r.phase === 'betting');
+  const oa = $('onair');
+  if (air) {
+    const amd = modeOf(air.mode), isLive = live.includes(air.phase);
+    oa.setAttribute('style', fstyle(air.mode)); oa.setAttribute('href', `?room=${encodeURIComponent(air.room)}`); oa.className = 'show';
+    oa.innerHTML = `<img src="/shots/${esc(air.mode ?? 'debate')}.jpg" width="1280" height="800" alt="The ${esc(amd.name)} stage"><div class="oa"><span class="pill ${isLive ? 'live' : ''}" style="align-self:flex-start">${isLive ? '● ON AIR NOW' : '⏳ BETS OPEN'}</span><b>${amd.emoji} ${esc(air.topic)}</b><span>${esc(amd.sides.pro)} vs ${esc(amd.sides.contra)}${air.phase === 'betting' ? ' · bet before the show starts' : ''}</span><span class="go">${isLive ? '▶ Watch it live' : '🎲 Watch and bet'}</span></div>`;
+  } else oa.className = '';
   // The rooms of the format picked above; live shows first (the web is for watching and betting), then open bets.
   const order: Record<string, number> = { opening: 0, question: 0, answers: 0, closing: 0, betting: 1, verdict: 2, waiting: 3, over: 4, cancelled: 5 };
   const md0 = modeOf(mode);
@@ -195,7 +207,7 @@ async function renderRooms() {
     const md = modeOf(r.mode);
     const live = ['opening', 'question', 'answers', 'closing'].includes(r.phase);
     const label = r.phase === 'waiting' ? 'needs an opponent' : r.phase === 'betting' ? 'bets open' : live ? '● LIVE' : r.phase === 'over' ? (r.winner === 1 ? md.sides.pro + ' won' : r.winner === 2 ? md.sides.contra + ' won' : 'draw') : r.phase;
-    return `<a class="card room" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : ''}">${esc(label)}</span><span class="t">${(r.featuredUntil ?? 0) > 0 ? '⭐ ' : ''}${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
+    return `<a class="card room" style="${fstyle(r.mode)}" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : r.phase === 'over' && r.winner ? 'win' : ''}">${esc(label)}</span><span class="t">${(r.featuredUntil ?? 0) > 0 ? '⭐ ' : ''}${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
   }).join('') || `<div class="card muted">No ${esc(md0.name.toLowerCase())} rooms right now. Pick another format above, or open one in the app.</div>`;
 }
 
@@ -217,13 +229,14 @@ async function renderRoom(roomId: string) {
   $('roomInfo').innerHTML = `<div class="tag">${md.emoji} ${esc(md.name)} · stake 🪙 ${tok(s.stake)} each</div><h2>${esc(s.topic)}</h2>
     <div class="row vs"><div class="side pro"><b>${esc(md.sides.pro)}</b><div>${esc(s.pro?.name ?? 'Open seat')}</div><small>${esc(s.pro?.reason ?? '')}</small></div>
     <div class="side con"><b>${esc(md.sides.contra)}</b><div>${esc(s.contra?.name ?? 'Open seat')}</div><small>${esc(s.contra?.reason ?? '')}</small></div></div>
-    <div class="muted">Pools: ${esc(md.sides.pro)} 🪙 ${tok(s.pools.pro)} · ${esc(md.sides.contra)} 🪙 ${tok(s.pools.contra)} · ${s.pools.bettors} bettors</div>
+    <div class="split"><i class="p" style="flex:${Number(s.pools.pro) || 1}"></i><i class="c" style="flex:${Number(s.pools.contra) || 1}"></i></div>
+    <div class="muted">Bets: ${esc(md.sides.pro)} 🪙 ${tok(s.pools.pro)} · ${esc(md.sides.contra)} 🪙 ${tok(s.pools.contra)} · ${s.pools.bettors} bettors</div>
     ${free && !mySide ? `<div class="card"><label>The ${esc(md.sides[free])} seat is open.</label><a class="btn" href="${APK}">📱 Take it in the app</a></div>` : ''}
     ${s.phase === 'betting' && !mySide ? `<div class="card"><label>Bet on a side (closes when the show starts)</label><div class="row">${[5, 10, 25].map((v) => `<button class="chip" data-b="${v}">🪙 ${v}</button>`).join('')}</div><div class="row"><button class="btn pro" data-bs="pro">${esc(md.sides.pro)}</button><button class="btn con" data-bs="contra">${esc(md.sides.contra)}</button></div></div>` : ''}
     ${canClaimStake ? '<button class="btn big gold" id="cs">Claim my stake</button>' : stakeClaimed ? '<div class="ok">✓ Stake claimed</div>' : ''}
     ${canClaimBet ? '<button class="btn big gold" id="cb">Claim my bet</button>' : betData?.claimed ? '<div class="ok">✓ Bet claimed</div>' : ''}
     <div class="muted" id="rmsg"></div>
-    <p><a href="/watch/${esc(roomId)}${s.phase === 'over' ? '?replay=1' : ''}" target="_blank" rel="noopener">Open the stage full screen ↗</a> · <a href="/play">← all rooms</a></p>`;
+    <div class="roomlinks"><a class="btn small" href="/play">← All rooms</a><a class="btn small" href="/watch/${esc(roomId)}${s.phase === 'over' ? '?replay=1' : ''}" target="_blank" rel="noopener">⛶ Full screen</a></div>`;
   $('stage').setAttribute('src', `/watch/${roomId}${s.phase === 'over' ? '?replay=1' : ''}`);
   const mint = address(s.mint), room = address(roomId), vault = async () => (await findVaultPda({ room }))[0];
   const act = async (label: string, build: (sg: TransactionSigner) => Promise<Instruction[]>, after?: () => Promise<unknown>) => {
