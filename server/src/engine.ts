@@ -8,6 +8,7 @@ import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
 import { ASSETS, FORECAST_MS, fmtUsd, forecastOutcome, parseForecast, type Asset } from './forecast';
 import { ensureRapBeats, getBeat } from './beats';
+import { assignSponsor } from './promos';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -425,6 +426,8 @@ async function makeQuestions(deps: Deps, room: string) {
 export async function generate(deps: Deps, room: string, what: 'opening' | 'answers' | 'closing'): Promise<void> {
   // Rap battles: make sure the stage has its ready-made beats (made once, then reused).
   if (what === 'opening') deps.defer(deps.store.getShow(room).then((x) => (x && x.mode === 'rap' ? ensureRapBeats(deps) : undefined)));
+  // The room's sponsor, once, as it goes on air: one show from a paid listing's quota, else a house sponsor.
+  if (what === 'opening') deps.defer(giveSponsor(deps, room));
   const s = await deps.store.getShow(room);
   if (!s || s.phase !== what) return;
   const round = ROUND_OF[what];
@@ -675,6 +678,12 @@ export async function openHouseRoom(deps: Deps): Promise<string> {
  * "Battle the house AI": a player whose FREE room found no opponent asks the house to take the other seat. Only the
  * room's creator, only while it waits, only with stake 0 on-chain (the house never risks tokens).
  */
+async function giveSponsor(deps: Deps, room: string): Promise<void> {
+  if (!(await deps.store.claimKey(`sponsor:${room}`, '1', 30 * 24 * 3600))) return;
+  const a = await assignSponsor(deps);
+  await mutate(deps, room, (x) => ((x.sponsor = { id: a.id, text: a.text, by: a.by, ...(a.link ? { link: a.link } : {}) }), x));
+}
+
 export async function houseOpponent(deps: Deps, room: string, wallet: string): Promise<Show> {
   const s = await deps.store.getShow(room);
   if (!s) throw new EngineError('not_found', 'No such room.', 404);

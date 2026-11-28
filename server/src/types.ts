@@ -55,6 +55,8 @@ export interface Show {
    * (forecast.ts). Shows made before 2026-11-28 carry `cents` instead (SOL only).
    */
   forecast?: { asset?: string; micro?: number; cents?: number; resolveAt?: number; price?: number };
+  /** The room's sponsor, taken when it went on air (promos.ts assignSponsor): shown on its banners. */
+  sponsor?: { id: string; text: string; by: string; link?: string };
   /** Rap battles: the beat playing under the verses. */
   beat?: { id: string; url: string; title: string };
   room: string;

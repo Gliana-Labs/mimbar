@@ -12,10 +12,10 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
     ? ads
         .map((a) => {
           const host = a.link ? new URL(a.link).hostname : '';
-          const left = a.until ? Math.max(0, Math.round((a.until - Date.now()) / 3.6e6)) : 0;
+          const status = !a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ' · listed';
           const star = (a.featuredUntil ?? 0) > Date.now() ? '⭐ FEATURED · ' : '';
           // The whole row is the link when the sponsor has one.
-          const inner = `<small>${star}📣 ${esc(a.by)}${a.until ? ` · ${left}h left` : ''}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)} ↗</u>` : ''}`;
+          const inner = `<small>${star}📣 ${esc(a.by)}${status}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)} ↗</u>` : ''}`;
           return a.link
             ? `<a class="card${star ? ' star' : ''}" href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${inner}</a>`
             : `<div class="card${star ? ' star' : ''}">${inner}</div>`;
@@ -44,8 +44,8 @@ ${NAV_CSS}
 @media (min-width:1700px) { main { max-width:1240px; } body { font-size:18px; } }
 </style></head><body>${navHtml('sponsors')}<main>
 <h1>📣 Sponsors</h1>
-<p class="lead">Projects and people advertising on every Mimbar stage right now.</p>
+<p class="lead">Projects and people backing Mimbar. Every sponsor stays listed here; sponsors with shows left also appear on the banners of the rooms going on air.</p>
 <div class="grid">${cards}</div>
-<div class="note">Advertise here: in the Mimbar app, open <b>Me → Promote</b>. A stage ad costs <b>${fee.toFixed(2)} USDC</b> on Solana and runs for 24 hours on every stage and on this page. Ads pass a content check; links must be https.</div>
+<div class="note">Become a sponsor in the Mimbar app: <b>Me → Promote</b>. <b>${fee.toFixed(2)} USDC</b> on Solana lists you here forever and puts your banner on <b>10 shows</b>; top up anytime for 10 more. Boost to the top of this page for 0.50 USDC an hour. Sponsors pass a content check; links must be https.</div>
 </main></body></html>`;
 }

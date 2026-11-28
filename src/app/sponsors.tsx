@@ -28,7 +28,7 @@ export default function SponsorsScreen() {
           <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
         </Pressable>
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>📣 Sponsors</Text>
-        <Body>Projects and people advertising on every Mimbar stage right now.</Body>
+        <Body>Projects and people backing Mimbar. Sponsors stay listed here; those with shows left appear on the banners of rooms going on air.</Body>
         {promos.isLoading ? <ActivityIndicator color={c.host} /> : null}
         {ads.length ? (
           <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.line, overflow: 'hidden', backgroundColor: '#fff' }}>
@@ -38,7 +38,7 @@ export default function SponsorsScreen() {
                 <Pressable key={a.id} onPress={() => (a.link ? void openURL(a.link) : undefined)} disabled={!a.link} accessibilityRole={a.link ? 'link' : 'text'}>
                   {({ pressed }) => (
                     <View style={{ gap: 4, padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
-                      <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${a.until ? ` · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left` : ''}`}</Small>
+                      <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
                       <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>
                       {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{`${a.link.replace(/^https:\/\//, '').replace(/\/$/, '')} ↗`}</Small> : null}
                     </View>
@@ -50,7 +50,7 @@ export default function SponsorsScreen() {
         ) : !promos.isLoading ? (
           <Body style={{ color: c.muted }}>No sponsors right now.</Body>
         ) : null}
-        <GameButton label="📣 Advertise on every stage" color={c.host} deep={c.hostDeep} onPress={() => router.push('/promote')} />
+        <GameButton label="📣 Become a sponsor" color={c.host} deep={c.hostDeep} onPress={() => router.push('/promote')} />
       </ScrollView>
     </View>
   )

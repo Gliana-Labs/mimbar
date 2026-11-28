@@ -195,6 +195,8 @@ export interface Ad {
   until: number
   owner?: string
   featuredUntil?: number
+  /** Shows left on room banners (a listing itself never expires). */
+  quota?: number
 }
 export const listPromos = () => call<{ ads: Ad[]; fees: { boost: number; ad: number }; hours: { boost: number; ad: number } }>('/api/promos')
 export const applyPromo = (token: string, b: { kind: 'boost' | 'ad'; promoId: string; room?: string; ad?: string; text?: string; name?: string; link?: string }) =>

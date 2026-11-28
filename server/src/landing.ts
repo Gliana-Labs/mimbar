@@ -181,8 +181,8 @@ ${chapters}
 </section>
 
 <section class="spons" id="sponsors">
-  <h2 class="rise">Sponsors on every stage</h2>
-  <p class="lead">Anyone can run a message on every Mimbar stage for 24 hours, or boost a room to the top, paid in USDC on Solana from the app.</p>
+  <h2 class="rise">Sponsors</h2>
+  <p class="lead">Become a sponsor from the app: 2 USDC lists you forever and puts your banner on the stage of 10 shows. Top up for more shows, or boost to the top.</p>
   <div class="adrow" id="ads"></div>
   <p class="more"><a class="btn alt" href="/sponsors">All sponsors</a></p>
 </section>

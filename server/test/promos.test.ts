@@ -1,0 +1,31 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { activeAds, assignSponsor, HOUSE_ADS, type Ad } from '../src/promos';
+import { MemoryStore } from '../src/store';
+import type { Deps } from '../src/engine';
+
+// Sponsor listings are kept forever; each room that goes on air takes one show from a listing with shows left (the
+// least shown, boosted first); with no quota anywhere it gets a house sponsor.
+let clock = 1_800_000_000_000;
+const deps = () => ({ store: new MemoryStore(), now: () => clock }) as unknown as Deps;
+const ad = (id: string, quota: number, extra: Partial<Ad> = {}): Ad => ({ id, text: `ad ${id}`, by: id, until: 0, quota, shown: 0, createdAt: clock, owner: 'w', ...extra });
+
+describe('sponsor quota', () => {
+  beforeEach(() => MemoryStore.reset());
+  it('rooms use up shows, least-shown first; empty listings stay listed; then house sponsors', async () => {
+    const d = deps();
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 2), ad('b', 1), ad('c', 0)]), 1000);
+    const picks = [];
+    for (let i = 0; i < 4; i++) picks.push((await assignSponsor(d)).id);
+    expect(picks.slice(0, 3).sort()).toEqual(['a', 'a', 'b']);
+    expect(HOUSE_ADS.map((h) => h.id)).toContain(picks[3]);
+    const left = await activeAds(d);
+    expect(left.map((x) => [x.id, x.quota])).toEqual(expect.arrayContaining([['a', 0], ['b', 0], ['c', 0]]));
+    expect(left).toHaveLength(3); // listed forever
+  });
+  it('a boosted listing goes first on the page and on air', async () => {
+    const d = deps();
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 5), ad('b', 5, { featuredUntil: clock + 1000 })]), 1000);
+    expect((await activeAds(d))[0].id).toBe('b');
+    expect((await assignSponsor(d)).id).toBe('b');
+  });
+});

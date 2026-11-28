@@ -66,13 +66,16 @@ export default function PromoteScreen() {
       const t = await withToken()
       if (kind === 'boost' && ad) {
         await api.applyPromo(t, { kind, promoId: id, ad })
-        setMsg({ ok: true, text: 'Boosted! Your ad is first on Sponsors and shows twice as often for an hour ⭐' })
+        setMsg({ ok: true, text: 'Boosted! Your listing is first on Sponsors and goes on air first for an hour ⭐' })
       } else if (kind === 'boost') {
         await api.applyPromo(t, { kind, promoId: id, room: room! })
         setMsg({ ok: true, text: 'Boosted! Your room is first in every list for the next hour ⭐' })
+      } else if (ad) {
+        await api.applyPromo(t, { kind, promoId: id, ad })
+        setMsg({ ok: true, text: 'Topped up: 10 more shows with your banner 📣' })
       } else {
         await api.applyPromo(t, { kind, promoId: id, text: text.trim(), link: link.trim() || undefined, name: look.data?.name })
-        setMsg({ ok: true, text: 'Your ad is live on every stage for 24 hours 📣' })
+        setMsg({ ok: true, text: "You're a sponsor! Listed forever, and your banner is on the next 10 shows 📣" })
         setText('')
         setLink('')
       }
@@ -121,8 +124,8 @@ export default function PromoteScreen() {
         </Card>
 
         <Card style={{ gap: 10 }}>
-          <Label>{`📣 Ad on every stage · ${fees.ad.toFixed(2)} USDC`}</Label>
-          <Body>Your message on every Mimbar stage and on the Sponsors page for 24 hours. Promote your project, product or channel.</Body>
+          <Label>{`📣 Become a sponsor · ${fees.ad.toFixed(2)} USDC`}</Label>
+          <Body>Listed forever on the Sponsors page, and your banner on the stage of the next 10 shows. Top up anytime for 10 more. Promote your project, product or channel.</Body>
           <TextInput value={text} onChangeText={setText} maxLength={80} placeholder="Your message (up to 80 characters)" placeholderTextColor={c.muted} style={s.input} />
           <TextInput value={link} onChangeText={setLink} maxLength={200} autoCapitalize="none" keyboardType="url" placeholder="https://your-link (optional)" placeholderTextColor={c.muted} style={s.input} />
           {text.trim() ? (
@@ -131,21 +134,35 @@ export default function PromoteScreen() {
               <Text style={{ fontFamily: f.bold, color: c.ink }}>{text.trim()}</Text>
             </View>
           ) : null}
-          <Small>Ads pass a content check. Links must start with https://.</Small>
-          <GameButton label={label('ad', fees.ad)} busy={busy === 'ad'} disabled={text.trim().length < 4 || (balance < fees.ad && pending?.kind !== 'ad')} color={c.host} deep={c.hostDeep} onPress={() => void run('ad')} />
+          <Small>Sponsors pass a content check. Links must start with https://.</Small>
+          <GameButton label={busy === 'ad' && !adTarget ? 'Working…' : pending?.kind === 'ad' && !adTarget ? 'Send again (already paid)' : `Pay ${fees.ad.toFixed(2)} USDC`} busy={busy === 'ad' && !adTarget} disabled={text.trim().length < 4 || (balance < fees.ad && pending?.kind !== 'ad')} color={c.host} deep={c.hostDeep} onPress={() => void run('ad')} />
         </Card>
 
         {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
 
-        {promos.data?.ads.length ? <Label>Running now</Label> : null}
+        {promos.data?.ads.length ? <Label>Sponsors</Label> : null}
         {promos.data?.ads.length ? (
         <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.line, overflow: 'hidden', backgroundColor: '#fff' }}>
         {promos.data.ads.map((a, i) => (
           <View key={a.id} style={{ gap: 4, padding: 14, backgroundColor: i % 2 ? '#FFFBEA' : '#fff' }}>
-            <Small style={{ fontFamily: f.bold }}>{`📣 ${a.by} · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left`}</Small>
+            <Small style={{ fontFamily: f.bold }}>{`📣 ${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ' · listed (no shows left)'}`}</Small>
             <Body>{a.text}</Body>
             {a.link ? <Small style={{ color: c.hostDeep }}>{a.link.replace(/^https:\/\//, '')}</Small> : null}
             {(a.featuredUntil ?? 0) > now ? <Small style={{ fontFamily: f.bold, color: c.goldDeep }}>⭐ Featured</Small> : null}
+            {account && a.owner === account.address ? (
+              <GameButton
+                small
+                label={busy === 'ad' && adTarget === a.id ? 'Working…' : pending?.kind === 'ad' && adTarget === a.id ? 'Send again (already paid)' : `➕ Top up 10 shows · ${fees.ad.toFixed(2)} USDC`}
+                busy={busy === 'ad' && adTarget === a.id}
+                disabled={balance < fees.ad && !(pending?.kind === 'ad' && adTarget === a.id)}
+                color={c.host}
+                deep={c.hostDeep}
+                onPress={() => {
+                  setAdTarget(a.id)
+                  void run('ad', a.id)
+                }}
+              />
+            ) : null}
             {account && a.owner === account.address ? (
               <GameButton
                 small
