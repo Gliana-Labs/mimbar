@@ -695,7 +695,7 @@ export async function houseOpponent(deps: Deps, room: string, wallet: string): P
   }
   if (!(await deps.store.claimKey(`house-join:${room}`, '1', 120))) throw new EngineError('busy', 'The house AI is already on its way.', 409);
   await deps.chain.houseJoin(room, side, reason);
-  return syncRoom(deps, { room, side, reason, name: `House AI · ${md.sides[side]}`, voiceKind: 'house' });
+  return syncRoom(deps, { room, side, reason, name: `House AI - ${md.sides[side]}`, voiceKind: 'house' });
 }
 
 /** The mode a stored topic belongs to: non-debate daily prompts have ids "t_<day>_<mode>_<n>". */
