@@ -32,6 +32,10 @@ export interface Ad {
   quota?: number;
   /** Shows used so far. */
   shown?: number;
+  /** Total paid in micro-USDC (listing + top-ups + boosts): the sponsor's rank on the Sponsors page. */
+  paid?: number;
+  /** The latest rooms whose banners carried it (newest first). */
+  rooms?: string[];
   createdAt?: number;
   /** Wallet that paid for it (only its owner can boost or top it up). */
   owner?: string;
@@ -53,7 +57,7 @@ export async function boostedUntil(deps: Deps, room: string): Promise<number> {
   return Number((await deps.store.getKey(boostKey(room)).catch(() => null)) ?? 0);
 }
 
-/** Every sponsor listing (kept forever): boosted first, then those with shows left, then the newest. */
+/** Every sponsor listing (kept forever): boosted ones first, then by total paid (the leaderboard), then the newest. */
 export async function activeAds(deps: Deps): Promise<Ad[]> {
   try {
     const all = JSON.parse((await deps.store.getKey(ADS)) ?? '[]') as Ad[];
@@ -61,7 +65,7 @@ export async function activeAds(deps: Deps): Promise<Ad[]> {
     return all.sort(
       (a, b) =>
         Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now) ||
-        Number((b.quota ?? 0) > 0) - Number((a.quota ?? 0) > 0) ||
+        (b.paid ?? 0) - (a.paid ?? 0) ||
         (b.createdAt ?? 0) - (a.createdAt ?? 0),
     );
   } catch {
@@ -74,7 +78,7 @@ const saveAds = (deps: Deps, ads: Ad[]) => deps.store.putKey(ADS, JSON.stringify
  * The sponsor for a room going on air: a paid listing with shows left (the one shown least, boosted ones first), and
  * one show taken from its quota; else a house sponsor. Called once per room (claimKey in the engine).
  */
-export async function assignSponsor(deps: Deps): Promise<Ad> {
+export async function assignSponsor(deps: Deps, room?: string): Promise<Ad> {
   const ads = await activeAds(deps);
   const now = deps.now();
   const live = ads.filter((a) => (a.quota ?? 0) > 0).sort((a, b) => Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now) || (a.shown ?? 0) - (b.shown ?? 0));
@@ -82,6 +86,7 @@ export async function assignSponsor(deps: Deps): Promise<Ad> {
   if (!pick) return HOUSE_ADS[Math.floor(now / 60000) % HOUSE_ADS.length];
   pick.quota = (pick.quota ?? 0) - 1;
   pick.shown = (pick.shown ?? 0) + 1;
+  if (room) pick.rooms = [room, ...(pick.rooms ?? [])].slice(0, 20);
   await saveAds(deps, ads);
   return pick;
 }
@@ -101,13 +106,31 @@ export async function applyBoost(deps: Deps, wallet: string, idHex: string, room
  * House sponsors: Gliana Labs' own products, always listed AFTER the paid ads (a paying sponsor always comes first),
  * labelled as ours so nobody mistakes them for a third party.
  */
+/** Leaderboard rank (1 = most paid) among paid listings, ignoring boosts; 0 for house sponsors. */
+export function rankOf(ads: Ad[], id: string): number {
+  const paid = ads.filter((a) => a.owner).sort((a, b) => (b.paid ?? 0) - (a.paid ?? 0) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  return paid.findIndex((a) => a.id === id) + 1;
+}
+
 export const HOUSE_ADS: Ad[] = [
   { id: 'house-glianaai', text: 'GlianaAI: one API, 150+ AI models, pay per call. Powers the voices and words on this stage.', by: 'From Gliana Labs', link: 'https://ai.glianalabs.com/', until: 0 },
   { id: 'house-motion', text: 'GlianaMotion: upload once, get edited short videos for every platform.', by: 'From Gliana Labs', link: 'https://motion.glianalabs.com/', until: 0 },
 ];
 /** What viewers see: the paid ads (boosted first), then the house sponsors. */
-export async function shownAds(deps: Deps): Promise<Ad[]> {
-  return [...(await activeAds(deps)), ...HOUSE_ADS];
+/** One sponsor's detail page: the listing, its rank, and the rooms its banner appeared in. */
+export async function sponsorDetail(deps: Deps, id: string) {
+  const ads = await activeAds(deps);
+  const ad = ads.find((a) => a.id === id) ?? HOUSE_ADS.find((a) => a.id === id);
+  if (!ad) return null;
+  const rooms = (await Promise.all((ad.rooms ?? []).slice(0, 12).map((r) => deps.store.getShow(r).catch(() => null))))
+    .filter((x): x is NonNullable<typeof x> => !!x)
+    .map((x) => ({ room: x.room, topic: x.topic, mode: x.mode ?? 'debate', phase: x.phase, winner: x.winner }));
+  return { ...ad, owner: undefined, rank: ad.owner ? rankOf(ads, ad.id) : 0, sponsors: ads.length, roomsShown: rooms };
+}
+
+export async function shownAds(deps: Deps): Promise<(Ad & { rank: number })[]> {
+  const ads = await activeAds(deps);
+  return [...ads.map((a) => ({ ...a, rank: rankOf(ads, a.id) })), ...HOUSE_ADS.map((a) => ({ ...a, rank: 0 }))];
 }
 
 /** Records a paid boost on one of the wallet's own running ads. Returns when the boost ends. */
@@ -120,6 +143,7 @@ export async function applyAdBoost(deps: Deps, wallet: string, idHex: string, ad
   if (ad.owner !== wallet) throw new PromoError('not_yours', 'Only the ad\'s owner can boost it.', 403);
   if (!(await deps.store.claimKey(`promo:${idHex}`, `ad:${adId}`, YEARS_S))) return ad.featuredUntil ?? 0; // already applied
   ad.featuredUntil = Math.max(ad.featuredUntil ?? 0, deps.now()) + BOOST_MS;
+  ad.paid = (ad.paid ?? 0) + Number(p.price);
   await saveAds(deps, all);
   return ad.featuredUntil;
 }
@@ -132,7 +156,20 @@ export async function applyAd(deps: Deps, wallet: string, idHex: string, text: s
   const existing = ads.find((a) => a.id === idHex);
   if (existing) return existing;
   if (!(await deps.store.claimKey(`promo:${idHex}`, 'ad', YEARS_S))) throw new PromoError('used', 'This payment was already used.', 409);
-  const ad: Ad = { id: idHex, text, by, owner: wallet, ...(link ? { link } : {}), until: 0, quota: AD_SHOWS, shown: 0, createdAt: deps.now() };
+  // One listing per project: the same wallet listing the same site (or, with no link, the same name) again merges into
+  // its listing (more shows, more paid, the new message) instead of a duplicate row. Merging, not refusing, because
+  // the payment has already happened.
+  const key = (x: { link?: string; by: string }) => (x.link ? new URL(x.link).hostname.replace(/^www\./, '') : `name:${x.by.toLowerCase()}`);
+  const same = ads.find((x) => x.owner === wallet && key(x) === key({ link, by }));
+  if (same) {
+    same.text = text;
+    if (link) same.link = link;
+    same.quota = (same.quota ?? 0) + AD_SHOWS;
+    same.paid = (same.paid ?? 0) + Number(p.price);
+    await saveAds(deps, ads);
+    return same;
+  }
+  const ad: Ad = { id: idHex, text, by, owner: wallet, ...(link ? { link } : {}), until: 0, quota: AD_SHOWS, shown: 0, paid: Number(p.price), createdAt: deps.now() };
   await saveAds(deps, [ad, ...ads]);
   return ad;
 }
@@ -147,6 +184,7 @@ export async function topUpAd(deps: Deps, wallet: string, idHex: string, adId: s
   if (ad.owner !== wallet) throw new PromoError('not_yours', 'Only the listing\'s owner can top it up.', 403);
   if (!(await deps.store.claimKey(`promo:${idHex}`, `topup:${adId}`, YEARS_S))) return ad; // already applied
   ad.quota = (ad.quota ?? 0) + AD_SHOWS;
+  ad.paid = (ad.paid ?? 0) + Number(p.price);
   await saveAds(deps, ads);
   return ad;
 }

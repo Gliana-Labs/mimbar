@@ -1,6 +1,5 @@
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { openURL } from 'expo-linking'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
@@ -8,6 +7,7 @@ import { AppHeader } from '../../features/mimbar/ui/header'
 import { GameButton, Label, Small } from '../../features/mimbar/ui/kit'
 import { RoomList } from '../../features/mimbar/ui/room-card'
 import { c, f } from '../../features/mimbar/ui/theme'
+import { rankBadge } from '../../features/mimbar/ui/rank'
 import { Empty } from './rooms'
 
 /** Shows on air now, then the latest results. */
@@ -40,10 +40,10 @@ export default function Live() {
               </Pressable>
             </View>
             {promos.data.ads.slice(0, 3).map((a) => (
-              <Pressable key={a.id} onPress={() => (a.link ? void openURL(a.link) : router.push('/sponsors'))} accessibilityRole="link">
+              <Pressable key={a.id} onPress={() => router.push(`/sponsor/${a.id}`)} accessibilityRole="button">
                 {({ pressed }) => (
                   <View style={{ paddingHorizontal: 14, paddingVertical: 8, backgroundColor: pressed ? '#FFF3CC' : 'transparent' }}>
-                    <Text style={{ fontFamily: f.bold, color: c.ink }} numberOfLines={1}>{a.text}</Text>
+                    <Text style={{ fontFamily: f.bold, color: c.ink }} numberOfLines={1}>{`${rankBadge(a.rank)} ${a.text}`.trim()}</Text>
                     <Small>{`${a.by}${a.link ? ' · ' + a.link.replace(/^https:\/\//, '').replace(/\/$/, '') : ''}`}</Small>
                   </View>
                 )}

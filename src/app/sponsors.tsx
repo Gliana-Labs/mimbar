@@ -5,12 +5,12 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { openURL } from 'expo-linking'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { Body, GameButton, Small } from '../features/mimbar/ui/kit'
 import { c, f } from '../features/mimbar/ui/theme'
+import { rankBadge } from '../features/mimbar/ui/rank'
 
 export default function SponsorsScreen() {
   const insets = useSafeAreaInsets()
@@ -28,19 +28,23 @@ export default function SponsorsScreen() {
           <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
         </Pressable>
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>📣 Sponsors</Text>
-        <Body>Projects and people backing Mimbar. Sponsors stay listed here; those with shows left appear on the banners of rooms going on air.</Body>
+        <Body>Projects backing Mimbar, ranked by total paid. Sponsors stay listed here; those with shows left appear on the banners of rooms going on air.</Body>
         {promos.isLoading ? <ActivityIndicator color={c.host} /> : null}
         {ads.length ? (
           <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.line, overflow: 'hidden', backgroundColor: '#fff' }}>
             {ads.map((a, i) => {
               const featured = (a.featuredUntil ?? 0) > now
               return (
-                <Pressable key={a.id} onPress={() => (a.link ? void openURL(a.link) : undefined)} disabled={!a.link} accessibilityRole={a.link ? 'link' : 'text'}>
+                <Pressable key={a.id} onPress={() => router.push(`/sponsor/${a.id}`)} accessibilityRole="button">
                   {({ pressed }) => (
-                    <View style={{ gap: 4, padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
+                    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
+                    <Text style={{ width: 40, textAlign: 'center', fontFamily: f.black, fontSize: (a.rank ?? 0) <= 3 ? 26 : 17, color: c.ink }}>{rankBadge(a.rank)}</Text>
+                    <View style={{ flex: 1, gap: 4 }}>
                       <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
                       <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>
-                      {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{`${a.link.replace(/^https:\/\//, '').replace(/\/$/, '')} ↗`}</Small> : null}
+                      {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{a.link.replace(/^https:\/\//, '').replace(/\/$/, '')}</Small> : null}
+                    </View>
+                    <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 18 }}>›</Text>
                     </View>
                   )}
                 </Pressable>

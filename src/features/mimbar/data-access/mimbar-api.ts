@@ -200,7 +200,17 @@ export interface Ad {
   featuredUntil?: number
   /** Shows left on room banners (a listing itself never expires). */
   quota?: number
+  shown?: number
+  /** Total paid in micro-USDC: the leaderboard. */
+  paid?: number
+  /** 1 = most paid; 0 = a house sponsor. */
+  rank?: number
 }
+export interface SponsorDetail extends Ad {
+  sponsors: number
+  roomsShown: { room: string; topic: string; mode: string; phase: string }[]
+}
+export const getSponsor = (id: string) => call<SponsorDetail>(`/api/promos/${id}`)
 export const listPromos = () => call<{ ads: Ad[]; fees: { boost: number; ad: number }; hours: { boost: number; ad: number } }>('/api/promos')
 export const applyPromo = (token: string, b: { kind: 'boost' | 'ad'; promoId: string; room?: string; ad?: string; text?: string; name?: string; link?: string }) =>
   call<{ featuredUntil?: number } & Partial<Ad>>('/api/promos', { method: 'POST', token, body: JSON.stringify(b) })

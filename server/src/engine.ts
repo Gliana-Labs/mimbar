@@ -680,7 +680,7 @@ export async function openHouseRoom(deps: Deps): Promise<string> {
  */
 async function giveSponsor(deps: Deps, room: string): Promise<void> {
   if (!(await deps.store.claimKey(`sponsor:${room}`, '1', 30 * 24 * 3600))) return;
-  const a = await assignSponsor(deps);
+  const a = await assignSponsor(deps, room);
   await mutate(deps, room, (x) => ((x.sponsor = { id: a.id, text: a.text, by: a.by, ...(a.link ? { link: a.link } : {}) }), x));
 }
 

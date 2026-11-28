@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { activeAds, assignSponsor, HOUSE_ADS, type Ad } from '../src/promos';
+import { activeAds, assignSponsor, HOUSE_ADS, rankOf, type Ad } from '../src/promos';
 import { MemoryStore } from '../src/store';
 import type { Deps } from '../src/engine';
 
@@ -27,5 +27,16 @@ describe('sponsor quota', () => {
     await d.store.putKey('sponsors', JSON.stringify([ad('a', 5), ad('b', 5, { featuredUntil: clock + 1000 })]), 1000);
     expect((await activeAds(d))[0].id).toBe('b');
     expect((await assignSponsor(d)).id).toBe('b');
+  });
+});
+
+describe('sponsor leaderboard', () => {
+  beforeEach(() => MemoryStore.reset());
+  it('ranks by total paid; a boost jumps the list for an hour but does not change the rank', async () => {
+    const d = deps();
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 1, { paid: 2_000_000 }), ad('b', 1, { paid: 6_000_000 }), ad('c', 1, { paid: 4_500_000, featuredUntil: clock + 1000 })]), 1000);
+    const list = await activeAds(d);
+    expect(list.map((x) => x.id)).toEqual(['c', 'b', 'a']); // c boosted on top for now
+    expect([rankOf(list, 'b'), rankOf(list, 'c'), rankOf(list, 'a')]).toEqual([1, 2, 3]);
   });
 });
