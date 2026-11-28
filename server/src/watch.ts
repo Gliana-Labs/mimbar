@@ -204,9 +204,22 @@ function makeBlob(color, scale = 1) {
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), new THREE.MeshBasicMaterial({ color: INK })); mouth.position.set(0, 0.74, 0.88); mouth.scale.set(1.2, 0.25, 0.5); g.add(mouth);
   const feet = []; for (const x of [-0.42, 0.42]) { const ft = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 10), toon(color)); ft.scale.set(1.2, 0.55, 1.3); ft.position.set(x, 0.12, 0.25); ft.castShadow = true; g.add(ft); feet.push(ft); }
   const arms = []; for (const x of [-1, 1]) { const arm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), toon(color)); arm.scale.set(0.9, 1.4, 0.9); arm.position.set(x * 0.98, 0.9, 0.15); g.add(arm); arms.push(arm); }
+  // The winner's crown: a cartoon crown (thick gold band, five points with ball tips, red gems, a velvet cap) in the
+  // same banded gold as the Gold skin. It sways instead of spinning (the spinning cylinder looked cheap, 2026-11-28).
   const crownG = new THREE.Group(); crownG.position.y = 2.05; crownG.visible = false;
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.28, 20, 1, true), toon(GOLD, { side: THREE.DoubleSide })); crownG.add(ring);
-  for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 8), toon(GOLD)); const a = (k / 5) * Math.PI * 2; sp.position.set(Math.cos(a) * 0.42, 0.28, Math.sin(a) * 0.42); crownG.add(sp); const gem = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toon([PRO, CONTRA, HOST][k % 3])); gem.position.set(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46); crownG.add(gem); }
+  const cg = crownGold();
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.54, 0.26, 32, 1, true), cg); band.material.side = THREE.DoubleSide; crownG.add(band);
+  const rimTop = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 8, 40), cg); rimTop.rotation.x = Math.PI / 2; rimTop.position.y = 0.13; crownG.add(rimTop);
+  const rimBot = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.05, 8, 40), cg); rimBot.rotation.x = Math.PI / 2; rimBot.position.y = -0.13; crownG.add(rimBot);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xC81E4A)); cap.scale.y = 0.55; cap.position.y = 0.05; crownG.add(cap);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + Math.PI / 2;
+    const pt = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 4), cg); pt.position.set(Math.cos(a) * 0.48, 0.3, Math.sin(a) * 0.48); pt.rotation.y = -a; crownG.add(pt);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), cg); ball.position.set(Math.cos(a) * 0.48, 0.5, Math.sin(a) * 0.48); crownG.add(ball);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: k % 2 ? 0x38BDF8 : 0xE11D48, emissive: k % 2 ? 0x0369A1 : 0x9F1239, emissiveIntensity: 0.6, roughness: 0.2 }));
+    gem.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); gem.scale.set(1, 1.3, 0.6); gem.lookAt(0, 0, 0); crownG.add(gem);
+  }
+  crownG.rotation.z = 0.12;
   g.add(crownG);
   g.scale.setScalar(scale);
   const self = { g, body, bodyMat, eyes, mouth, arms, feet, crownG, hat: null, hatKind: 'none', talking: 0, jump: 0, sad: 0,
@@ -287,6 +300,14 @@ function animateEffect(e, t) {
     else if (kind === 'raincloud') { const k = ((t * 1.2 + ph / (Math.PI * 2)) % 1); m.position.set(Math.sin(ph * 5) * 0.45, 2.85 - k * 1.3, Math.cos(ph * 5) * 0.2); m.material.opacity = 1 - k; }
   });
   if (e.userData.cloud) e.userData.cloud.position.x = Math.sin(t * 0.8) * 0.08;
+}
+
+let crownGoldMat = null;
+function crownGold() {
+  if (crownGoldMat) return crownGoldMat;
+  const map = canvasTex(128, (g, n) => { const gr = g.createLinearGradient(0, 0, n * 0.5, n); [['#FFF6C2', 0], ['#FFD54A', 0.2], ['#B07800', 0.42], ['#FFE680', 0.6], ['#C68E00', 0.8], ['#FFD54A', 1]].forEach(([col, o]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, n, n); });
+  crownGoldMat = new THREE.MeshToonMaterial({ map, gradientMap: toonRamp, emissive: 0x6B4E00, emissiveIntensity: 0.35 });
+  return crownGoldMat;
 }
 
 // Hats a player picks on their character page (server/src/look.ts HATS). The crown is not one: it is the winner's.
@@ -388,6 +409,26 @@ function burst(n = 120, colors = [PRO, CONTRA, GOLD, HOST, 0x34D399]) {
 // Camera shots.
 const shots = { wide: { p: new THREE.Vector3(0, 6.4, 19), t: new THREE.Vector3(0, 3.2, 0) }, pro: { p: new THREE.Vector3(-1.4, 4.9, 12.5), t: new THREE.Vector3(-2.6, 3.2, 0.6) }, contra: { p: new THREE.Vector3(1.4, 4.9, 12.5), t: new THREE.Vector3(2.6, 3.2, 0.6) }, judge: { p: new THREE.Vector3(0, 5.8, 11), t: new THREE.Vector3(0, 4.6, -2.6) } };
 let shot = 'wide', shotUntil = 0; const camT = shots.wide.t.clone(); camera.position.copy(shots.wide.p);
+// Drag sideways to swing the camera around the arena (up to ORBIT_MAX each way, to see the crowd); a little vertical too.
+// Six seconds after the last touch the camera eases back to the show's own shots.
+const ORBIT_C = new THREE.Vector3(0, 3.2, 0), ORBIT_IDLE_MS = 6000, ORBIT_MAX = 1.9;
+const orbit = { on: false, x: 0, y: 0, yaw: 0, pitch: 0.28, r: 17, last: -1e9 };
+function startOrbit(x, y) {
+  const d = camera.position.clone().sub(ORBIT_C);
+  if (performance.now() - orbit.last > ORBIT_IDLE_MS) { orbit.yaw = Math.min(ORBIT_MAX, Math.max(-ORBIT_MAX, Math.atan2(d.x, d.z))); orbit.r = Math.min(20, Math.max(11, Math.hypot(d.x, d.z))); orbit.pitch = Math.min(0.8, Math.max(0.05, Math.atan2(d.y, Math.hypot(d.x, d.z)))); }
+  orbit.on = true; orbit.x = x; orbit.y = y; orbit.last = performance.now();
+}
+function moveOrbit(x, y) {
+  if (!orbit.on) return;
+  // About 110 degrees each way: the sides show the crowd; the back is only the screen's back, so it stops short.
+  orbit.yaw = Math.min(ORBIT_MAX, Math.max(-ORBIT_MAX, orbit.yaw - (x - orbit.x) * 0.008)); orbit.pitch = Math.min(0.8, Math.max(0.05, orbit.pitch + (y - orbit.y) * 0.004));
+  orbit.x = x; orbit.y = y; orbit.last = performance.now();
+}
+canvas.style.touchAction = 'none';
+canvas.addEventListener('pointerdown', (e) => startOrbit(e.clientX, e.clientY));
+window.addEventListener('pointermove', (e) => moveOrbit(e.clientX, e.clientY));
+window.addEventListener('pointerup', () => { orbit.on = false; orbit.last = performance.now(); });
+window.addEventListener('pointercancel', () => { orbit.on = false; });
 const portrait = () => innerHeight > innerWidth;
 
 // ── show state and playback ───────────────────────────────────────────────
@@ -516,7 +557,7 @@ function animateBlob(b, t, speaking, phase) {
   b.body.position.y = 1 + bob + hop - b.sad * 0.12;
   const sq = 1 + Math.sin(t * 2.4 + phase) * 0.03 + b.talking * Math.sin(t * 12) * 0.03;
   b.body.scale.set(1 / Math.sqrt(sq), 0.95 * sq, 0.92 / Math.sqrt(sq));
-  b.crownG.position.y = 2.05 + bob + hop - b.sad * 0.12; b.crownG.rotation.y = t * 0.8;
+  b.crownG.position.y = 2.08 + bob + hop - b.sad * 0.12; b.crownG.rotation.y = Math.sin(t * 0.9 + phase) * 0.35; b.crownG.rotation.z = 0.12 + Math.sin(t * 1.7 + phase) * 0.05;
   b.eyes.forEach((e) => { e.position.y = 1.12 + bob + hop - b.sad * 0.14; e.scale.y = Math.sin(t * 1.3 + phase) > 0.985 ? 0.1 : 1; });
   const open = speaking ? 0.25 + Math.abs(Math.sin(t * 14) * Math.sin(t * 5.1)) * 1.3 : b.jump > 0.2 ? 1.2 : 0.25;
   b.mouth.scale.y += (open - b.mouth.scale.y) * 0.35; b.mouth.position.y = 0.74 + bob + hop - b.sad * 0.14;
@@ -544,7 +585,8 @@ function frameLoop() {
   paddle.rotation.z = Math.sin(t * 5) * 0.15; if (judgePulse < 0.05) paddle.visible = false;
   cheer *= 0.985;
   crowd.forEach((b) => { const ph = b.g.userData.phase; b.g.position.y = b.g.userData.base + Math.abs(Math.sin(t * (2 + cheer * 6) + ph)) * (0.06 + cheer * 0.5); b.arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (0.3 + cheer * 1.8 * Math.abs(Math.sin(t * 7 + ph))))); });
-  balloons.forEach((b) => { b.position.y += Math.sin(t * 0.8 + b.userData.phase) * 0.004; b.rotation.z = Math.sin(t * 0.7 + b.userData.phase) * 0.08; });
+  // Balloons right in front of the lens (when the viewer swings the camera to the side) are hidden.
+  balloons.forEach((b) => { b.position.y += Math.sin(t * 0.8 + b.userData.phase) * 0.004; b.rotation.z = Math.sin(t * 0.7 + b.userData.phase) * 0.08; b.visible = !(Math.abs(camera.position.x) > 5 && b.position.x * camera.position.x > 0); });
   clouds.forEach((cl) => { cl.position.x += cl.userData.v * 0.01; if (cl.position.x > 26) cl.position.x = -26; });
   bunting.children.forEach((fl, i) => (fl.rotation.x = Math.sin(t * 2 + i) * 0.15));
   for (let i = confetti.length - 1; i >= 0; i--) { const m = confetti[i]; const u = m.userData; m.position.add(u.v); u.v.y -= 0.0007; m.rotation.x += u.s.x; m.rotation.y += u.s.y; m.rotation.z += u.s.z; if (--u.life <= 0 || m.position.y < 0) { scene.remove(m); confetti.splice(i, 1); } }
@@ -552,7 +594,13 @@ function frameLoop() {
   const base = shots[shot] || shots.wide;
   const target = portrait() ? { p: base.p.clone().multiply(new THREE.Vector3(0.55, 1, 1.2)).add(new THREE.Vector3(0, 1, 0)), t: base.t.clone().multiply(new THREE.Vector3(0.6, 1, 1)) } : base;
   const sway = shot === 'wide' ? new THREE.Vector3(Math.sin(t * 0.18) * 1.6, Math.sin(t * 0.3) * 0.2, 0) : new THREE.Vector3(Math.sin(t * 0.5) * 0.2, 0, 0);
-  camera.position.lerp(target.p.clone().add(sway), 0.03); camT.lerp(target.t, 0.05); camera.lookAt(camT);
+  if (orbit.on || now - orbit.last < ORBIT_IDLE_MS) {
+    const cp = Math.cos(orbit.pitch);
+    const want = new THREE.Vector3(Math.sin(orbit.yaw) * orbit.r * cp, ORBIT_C.y + Math.sin(orbit.pitch) * orbit.r, Math.cos(orbit.yaw) * orbit.r * cp);
+    camera.position.lerp(want, 0.25); camT.lerp(ORBIT_C, 0.2); camera.lookAt(camT);
+  } else {
+    camera.position.lerp(target.p.clone().add(sway), 0.03); camT.lerp(target.t, 0.05); camera.lookAt(camT);
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(frameLoop);
 }
