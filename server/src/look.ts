@@ -44,7 +44,8 @@ export function cleanLook(input: Partial<Record<keyof Look, unknown>>, fallback?
     .replace(/[^\p{L}\p{N} ._-]/gu, '')
     .trim()
     .slice(0, 20);
-  const color = COLORS.includes(input.color as (typeof COLORS)[number]) ? (input.color as string) : (fallback?.color ?? COLORS[0]);
+  // Any #RRGGBB: the app picks from a hue bar (candy saturation/lightness), the presets are only suggestions.
+  const color = typeof input.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(input.color) ? input.color.toUpperCase() : (fallback?.color ?? COLORS[0]);
   const hat = HATS.includes(input.hat as Hat) ? (input.hat as Hat) : (fallback?.hat ?? 'none');
   const voice = HOUSE_VOICES.some((v) => v.id === input.voice) ? (input.voice as HouseVoiceId) : (fallback?.voice ?? 'professor');
   return { name, color, hat, voice };

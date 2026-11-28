@@ -8,6 +8,9 @@ describe('characters', () => {
     const prev = { name: 'Coco', color: '#38BDF8', hat: 'beret' as const, voice: 'uncle' as const };
     // The crown is the winner's, not a hat you can pick; a made-up colour or voice keeps what you had.
     expect(cleanLook({ hat: 'crown', color: 'red', voice: 'elon' }, prev)).toEqual(prev);
+    // Any hex colour from the hue bar is fine (stored upper-case); anything else is not.
+    expect(cleanLook({ color: '#a1b2c3' }).color).toBe('#A1B2C3');
+    expect(cleanLook({ color: '#a1b2c3; drop' }).color).toBe('#FF5C8A');
   });
 
   it('round-trips through the store and maps house voices to premade ids', async () => {

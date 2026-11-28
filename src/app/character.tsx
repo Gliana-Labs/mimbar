@@ -1,5 +1,5 @@
 /**
- * My character: the blob that stands on your podium. Colour, hat, stage name and a voice, all free. The lists come
+ * My character: the blob that stands on your podium. Colour (a rainbow bar), hat, stage name and a voice, all free. The lists come
  * from the server (GET /api/look) so the app and the 3D stage always offer the same things. Saving needs the
  * wallet sign-in (one signed message, no transaction, no fee). A voice of your own (designed or cloned) is the
  * paid, optional extra in the voice studio.
@@ -17,6 +17,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useLookOptions, useMyLook, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Blob, type HatKind } from '../features/mimbar/ui/blob'
 import { Confetti } from '../features/mimbar/ui/confetti'
+import { HueBar } from '../features/mimbar/ui/hue-bar'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
 import { c, colorFor, f } from '../features/mimbar/ui/theme'
 
@@ -141,26 +142,8 @@ export default function CharacterScreen() {
         />
 
         <Label>Colour</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {(options.data?.colors ?? []).map((col) => {
-            const on = col === blobColor
-            return (
-              <Pressable
-                key={col}
-                onPress={() => {
-                  setColor(col)
-                  void Haptics.selectionAsync()
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`Colour ${col}`}
-                style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: col, borderWidth: on ? 4 : 0, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}
-              >
-                {on ? <Text style={{ color: '#fff', fontFamily: f.black, fontSize: 20 }}>✓</Text> : null}
-              </Pressable>
-            )
-          })}
-        </View>
+        <HueBar value={blobColor} onChange={setColor} />
+        <Small>Slide along the rainbow.</Small>
 
         <Label>Hat</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
