@@ -192,12 +192,12 @@ const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1500; 
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
 const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
 for (const side of [-1, 1]) {
-  // Far behind the stage, left and right of the screen (the operator's choice, 2026-11-28: scenery may cover a corner;
-  // the corner pill still names the sponsor after every show).
-  const bb = new THREE.Group(); bb.position.set(side * 10.6, 6.9, -11.5); bb.scale.setScalar(1.35); bb.lookAt(0, 4, 14); billboard.add(bb);
+  // Behind each side's podium (left behind blue, right behind red), so each speaker's close-up has its banner in the
+  // background and the wide shot shows both; z -3 keeps them in front of every stage's back pillars and props.
+  const bb = new THREE.Group(); bb.position.set(side * 7.0, 5.7, -3.0); bb.scale.setScalar(0.72); bb.lookAt(side * 1.4, 4.9, 12.5); billboard.add(bb);
   const bframe = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.1, 0.18), toon(0xFFFFFF)); bb.add(bframe);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.84), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.1; bb.add(face);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -2.6, -0.05); bb.add(pole);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 8, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -3.6, -0.05); bb.add(pole);
 }
 function drawBillboard(a) {
   billboard.visible = !!a; if (!a) return;
