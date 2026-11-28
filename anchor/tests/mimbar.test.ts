@@ -31,6 +31,9 @@ import {
   findRoomPda,
   findVaultPda,
   findVoicePda,
+  findItemPda,
+  getBuyItemInstructionAsync,
+  getItemDecoder,
   USDC_MINT,
   TREASURY_WALLET,
   findVotePda,
@@ -432,5 +435,42 @@ describe('voices', () => {
     expect(svm.getAccount(pv).exists).toBe(false)
     await send(p.kp, [await getCloseVoiceInstructionAsync({ owner: p.kp, voice })])
     expect(svm.getAccount(voice).exists).toBe(false)
+  })
+})
+
+describe('shop', () => {
+  // Same order and prices as program constants ITEM_PRICES and server/src/look.ts SHOP.
+  const PRICES = [40, 60, 80, 120, 15, 20, 20, 25, 30, 30, 25, 20, 50, 60].map((n) => SKR(n))
+  const buy = async (p: Player, itemId: number, treasury: Address, from = p.ata, payMint: Address = mint) =>
+    send(p.kp, [
+      await getBuyItemInstructionAsync({ buyer: p.kp, mint: payMint, item: (await findItemPda({ buyer: p.kp.address, itemId }))[0], buyerToken: from, treasury, itemId }),
+    ])
+
+  it('sells each item once for its SKR price, paid to TREASURY_WALLET', async () => {
+    const p = await player()
+    const treasury = await putTokenAccount(TREASURY_WALLET, 0n)
+    await buy(p, 0, treasury)
+    await buy(p, 13, treasury)
+    expect(balance(treasury)).toBe(PRICES[0] + PRICES[13])
+    expect(balance(p.ata)).toBe(SKR(1000) - PRICES[0] - PRICES[13])
+    const [rec] = await findItemPda({ buyer: p.kp.address, itemId: 13 })
+    const a = svm.getAccount(rec)
+    const it = a.exists ? getItemDecoder().decode(a.data) : null
+    expect([it?.owner, it?.itemId, it?.price]).toEqual([p.kp.address, 13, PRICES[13]])
+    // Twice: the record already exists, nothing is paid again.
+    await expect(buy(p, 0, treasury)).rejects.toThrow(/already in use/)
+    expect(balance(treasury)).toBe(PRICES[0] + PRICES[13])
+  })
+
+  it('refuses unknown items, the wrong treasury, a mint the config does not allow, and a buyer who cannot pay', async () => {
+    const p = await player()
+    const treasury = await putTokenAccount(TREASURY_WALLET, 0n)
+    await expect(buy(p, 14, treasury)).rejects.toThrow(/NoSuchItem/)
+    await expect(buy(p, 1, await putTokenAccount(admin.address, 0n))).rejects.toThrow(/NotTreasury/)
+    const other = await putMint(admin.address)
+    await expect(buy(p, 1, await putTokenAccount(TREASURY_WALLET, 0n, other), await putTokenAccount(p.kp.address, SKR(500), other), other)).rejects.toThrow(/MintNotAllowed/)
+    const poor = await player(SKR(10))
+    await expect(buy(poor, 3, treasury)).rejects.toThrow(/insufficient funds/)
+    expect(svm.getAccount((await findItemPda({ buyer: poor.kp.address, itemId: 3 }))[0]).exists).toBe(false)
   })
 })

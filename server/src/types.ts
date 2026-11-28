@@ -11,7 +11,7 @@ export interface Debater {
   reasonHidden?: boolean;
   voiceKind: 'clone' | 'designed' | 'house';
   /** The player's character (colour, hat, house voice) when they made one; the stage draws it. */
-  look?: { color: string; hat: string; voice: string };
+  look?: { color: string; hat: string; voice: string; skin?: string; eyes?: string; effect?: string };
 }
 
 export interface Speech {

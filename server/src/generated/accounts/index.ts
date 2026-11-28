@@ -8,6 +8,7 @@
 
 export * from './bet'
 export * from './config'
+export * from './item'
 export * from './room'
 export * from './stats'
 export * from './voice'

@@ -52,6 +52,11 @@ pub mod mimbar {
         Ok(())
     }
 
+    /// Buys a cosmetic for SKR (price from ITEM_PRICES, paid to TREASURY_WALLET) and records that the buyer owns it.
+    pub fn buy_item(ctx: Context<BuyItem>, item_id: u16) -> Result<()> {
+        instructions::shop::handle_buy_item(ctx, item_id)
+    }
+
     /// Opens a room on one side of a topic and puts the creator's stake in the room's vault.
     pub fn create_room(ctx: Context<CreateRoom>, room_id: u64, topic_hash: [u8; 32], side: u8, reason_hash: [u8; 32], stake: u64) -> Result<()> {
         instructions::room::handle_create_room(ctx, room_id, topic_hash, side, reason_hash, stake)

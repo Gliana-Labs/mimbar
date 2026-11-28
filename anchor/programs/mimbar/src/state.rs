@@ -91,3 +91,15 @@ pub struct Stats {
     pub rating: i32,
     pub bump: u8,
 }
+
+/// One cosmetic a wallet bought (shop.rs). Its existence is the ownership.
+#[account]
+#[derive(InitSpace)]
+pub struct Item {
+    pub owner: Pubkey,
+    pub item_id: u16,
+    /// What was paid, in SKR base units (prices can change; this keeps the receipt).
+    pub price: u64,
+    pub bought_at: i64,
+    pub bump: u8,
+}

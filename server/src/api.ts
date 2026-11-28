@@ -4,10 +4,10 @@ import { betWindowMs } from './env';
 import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
-import { faucet, hex, sha256, usdcBalance } from './chain';
+import { faucet, hex, ownedItems, sha256, usdcBalance } from './chain';
 import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
-import { cleanLook, COLORS, getLook, HATS, HOUSE_VOICES, PREVIEW_LINE, putLook } from './look';
+import { cleanLook, COLORS, EFFECTS, EYES, getLook, HATS, HOUSE_VOICES, PREMIUM_HATS, PREVIEW_LINE, putLook, SHOP, SKINS, wearOnlyOwned } from './look';
 
 /** The app's API. Money is never moved here: rooms, bets and votes are wallet transactions the app sends itself. */
 export const api = new Hono<App>();
@@ -169,7 +169,7 @@ api.get('/api/look', async (c) => {
       return { id: v.id, name: v.name, vibe: v.vibe, preview: url };
     }),
   );
-  return c.json({ colors: COLORS, hats: HATS, voices });
+  return c.json({ colors: COLORS, hats: HATS, premiumHats: PREMIUM_HATS, skins: SKINS, eyes: EYES, effects: EFFECTS, shop: SHOP.map((x, itemId) => ({ ...x, itemId })), voices });
 });
 
 /** Public: the stage and other players see your character. */
@@ -183,6 +183,19 @@ api.get('/api/profile/:wallet', async (c) => {
   return c.json(await getLook(depsOf(c).store, wallet));
 });
 
+/** Public: which shop items a wallet owns (read from its on-chain Item records). */
+api.get('/api/shop/:wallet', async (c) => {
+  const wallet = c.req.param('wallet');
+  try {
+    address(wallet);
+  } catch {
+    return c.json({ error: 'bad_wallet' }, 400);
+  }
+  const owned = await ownedItems(c.env, wallet, SHOP.length).catch(() => null);
+  if (!owned) return c.json({ error: 'rpc' }, 502);
+  return c.json({ owned: [...owned].sort((a, b) => a - b) });
+});
+
 /** Save your character: needs the wallet sign-in (one signed message, no fee). */
 api.post('/api/profile', async (c) => {
   const wallet = await walletOf(c.env, c.req.header('authorization'));
@@ -190,7 +203,10 @@ api.post('/api/profile', async (c) => {
   const deps = depsOf(c);
   if (!(await allow(deps.store, `profile:${wallet}`, 50))) return c.json({ error: 'limit', detail: 'Too many saves today.' }, 429);
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-  const look = cleanLook(body, (await getLook(deps.store, wallet)) ?? undefined);
+  const wanted = cleanLook(body, (await getLook(deps.store, wallet)) ?? undefined);
+  // Shop items only when the wallet's on-chain record exists; an RPC failure keeps only the free choices.
+  const owned = await ownedItems(c.env, wallet, SHOP.length).catch(() => new Set<number>());
+  const look = wearOnlyOwned(wanted, owned);
   await putLook(deps.store, wallet, look);
   return c.json(look);
 });

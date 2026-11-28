@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from './buyItem'
 export * from './cancelRoom'
 export * from './castVote'
 export * from './claimBet'

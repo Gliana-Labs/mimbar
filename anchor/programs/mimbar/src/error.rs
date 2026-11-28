@@ -54,4 +54,6 @@ pub enum MimbarError {
     NotTreasury,
     #[msg("Voices are paid in USDC")]
     NotUsdc,
+    #[msg("No such shop item")]
+    NoSuchItem,
 }

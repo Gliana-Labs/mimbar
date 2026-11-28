@@ -23,6 +23,7 @@ import {
   findRoomPda,
   findVaultPda,
   findVoicePda,
+  findItemPda,
   getVoiceDecoder,
   USDC_MINT,
   getCreateRoomInstructionAsync,
@@ -256,6 +257,13 @@ export async function usdcBalance(env: Env, wallet: string): Promise<bigint> {
   const ata = await ataOf(address(wallet), USDC_MINT);
   const bal = await rpcFor(env).getTokenAccountBalance(ata).send().catch(() => null);
   return bal ? BigInt(bal.value.amount) : 0n;
+}
+
+/** The shop item ids a wallet owns: one getMultipleAccounts over its Item records (shop.rs). */
+export async function ownedItems(env: Env, wallet: string, count: number): Promise<Set<number>> {
+  const pdas = await Promise.all(Array.from({ length: count }, async (_, i) => (await findItemPda({ buyer: address(wallet), itemId: i }))[0]));
+  const { value } = await rpcFor(env).getMultipleAccounts(pdas, { encoding: 'base64' }).send();
+  return new Set(value.map((a, i) => (a ? i : -1)).filter((i) => i >= 0));
 }
 
 /** SPL Token TransferChecked (instruction 12). */

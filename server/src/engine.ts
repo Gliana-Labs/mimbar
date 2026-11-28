@@ -205,7 +205,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
         reason: input.reason,
         reasonHidden: !reasonOk || undefined,
         voiceKind,
-        look: look ? { color: look.color, hat: look.hat, voice: look.voice } : undefined,
+        look: look ? { color: look.color, hat: look.hat, voice: look.voice, skin: look.skin, eyes: look.eyes, effect: look.effect } : undefined,
       };
       s[input.side] = d;
     }

@@ -8,6 +8,7 @@
 
 export * from './bet'
 export * from './config'
+export * from './item'
 export * from './placeBetBet'
 export * from './room'
 export * from './vault'
