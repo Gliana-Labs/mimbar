@@ -4,12 +4,11 @@
  * wallet sign-in (one signed message, no transaction, no fee). A voice of your own (designed or cloned) is the
  * paid, optional extra in the voice studio.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQueryClient } from '@tanstack/react-query'
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio'
 import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
@@ -18,6 +17,7 @@ import { useLookOptions, useMyLook, useOwnedItems, useSession } from '../feature
 import { Blob, type HatKind } from '../features/mimbar/ui/blob'
 import { Confetti } from '../features/mimbar/ui/confetti'
 import { HueBar } from '../features/mimbar/ui/hue-bar'
+import { playSound, stopSound } from '../features/mimbar/ui/sound'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
 import { c, colorFor, f } from '../features/mimbar/ui/theme'
 
@@ -54,7 +54,6 @@ export default function CharacterScreen() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [party, setParty] = useState(0)
   const [playing, setPlaying] = useState<string | null>(null)
-  const player = useRef<AudioPlayer | null>(null)
 
   // Start from the saved character once it loads (or the wallet's default colour for a first-timer).
   useEffect(() => {
@@ -70,7 +69,8 @@ export default function CharacterScreen() {
     setLoaded(true)
   }, [account, loaded, mine.data, mine.isLoading])
 
-  useEffect(() => () => player.current?.remove(), [])
+  // Leaving the screen stops a preview.
+  useFocusEffect(useCallback(() => () => stopSound(), []))
 
   const blobColor = color ?? (account ? colorFor(account.address) : c.host)
   // Shop items this wallet owns, by slot (premium hats join the hat grid; skins, eyes and effects get their row).
@@ -78,20 +78,20 @@ export default function CharacterScreen() {
   const mineIn = (slot: api.ShopSlot) => (options.data?.shop ?? []).filter((x) => x.slot === slot && ownedSet.has(x.itemId))
   const hatChoices = (options.data?.hats ?? []).filter((h) => !(options.data?.premiumHats ?? []).includes(h) || mineIn('hat').some((x) => x.id === h))
 
+  // Tapping a voice selects it and plays its preview; tapping the one that is playing stops it. One shared player
+  // (ui/sound.ts), so previews never overlap.
   const preview = async (id: string, url: string | null) => {
-    setVoice(id)
     void Haptics.selectionAsync()
+    if (playing === id) {
+      stopSound()
+      setPlaying(null)
+      return
+    }
+    setVoice(id)
     if (!url) return
     try {
-      player.current?.remove()
-      await setAudioModeAsync({ playsInSilentMode: true })
-      const pl = createAudioPlayer({ uri: url })
-      player.current = pl
       setPlaying(id)
-      pl.addListener('playbackStatusUpdate', (st) => {
-        if (st.didJustFinish) setPlaying(null)
-      })
-      pl.play()
+      await playSound(url, () => setPlaying((p) => (p === id ? null : p)))
     } catch {
       setPlaying(null)
     }

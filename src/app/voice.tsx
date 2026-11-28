@@ -17,13 +17,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { File, Paths } from 'expo-file-system'
 import {
-  createAudioPlayer,
   RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
-  type AudioPlayer,
 } from 'expo-audio'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
@@ -31,6 +29,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useMimbarConfig, useMyLook, useMyProfile, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
+import { playSound, stopSound } from '../features/mimbar/ui/sound'
 import { Body, Card, Chip, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
 import { c, colorFor, f } from '../features/mimbar/ui/theme'
 
@@ -190,6 +189,7 @@ function ClonePanel({ token, canPay, onDone, onError }: { token: string; canPay:
     try {
       const perm = await requestRecordingPermissionsAsync()
       if (!perm.granted) return onError('Microphone permission is needed to clone your voice.')
+      stopSound()
       setConsent(await api.consentCode(token))
       setUri(null)
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
@@ -264,8 +264,7 @@ function DesignPanel({ token, canPay, onDone, onError }: { token: string; canPay
   const [chosen, setChosen] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
-  const [player, setPlayer] = useState<AudioPlayer | null>(null)
-  useEffect(() => () => player?.remove(), [player])
+  useEffect(() => () => stopSound(), [])
 
   const design = async () => {
     setBusy('design')
@@ -284,11 +283,7 @@ function DesignPanel({ token, canPay, onDone, onError }: { token: string; canPay
     try {
       const file = new File(Paths.cache, `mimbar-preview-${p.generatedVoiceId}.mp3`)
       if (!file.exists) file.write(p.audioBase64, { encoding: 'base64' })
-      player?.remove()
-      await setAudioModeAsync({ playsInSilentMode: true })
-      const pl = createAudioPlayer({ uri: file.uri })
-      setPlayer(pl)
-      pl.play()
+      await playSound(file.uri)
     } catch (e) {
       onError(friendlyError(e))
     }
