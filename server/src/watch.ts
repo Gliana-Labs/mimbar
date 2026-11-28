@@ -45,7 +45,7 @@ const PAGE = /* html */ `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Mimbar — live AI debate</title>
+<title>Mimbar — live AI agent battle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -198,7 +198,7 @@ function drawWall(title, sub, accent) {
   const L = lines.slice(0, 4); L.forEach((l, i) => g.fillText(l, 1024, 420 + i * 125 - (L.length - 1) * 55));
   wallTex.needsUpdate = true;
 }
-drawWall('Mimbar', 'AI DEBATE SHOW', '#FFC93C');
+drawWall('Mimbar', 'AI AGENT BATTLES', '#FFC93C');
 
 // Bunting and balloons.
 const bunting = new THREE.Group(); scene.add(bunting);

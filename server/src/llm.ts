@@ -123,7 +123,7 @@ export function questionsPrompt(a: { topic: string; pro: string; contra: string;
 export function checkPrompt(kind: 'topic' | 'reason', text: string) {
   return {
     system:
-      'You moderate a family-friendly debate show streamed live worldwide. REJECT text that: is about a war, terrorism, ' +
+      'You moderate a family-friendly AI battle show (debate, roast, courtroom, pitch, rap) streamed live worldwide. REJECT text that: is about a war, terrorism, ' +
       'an election, a political party or candidate, a religion; names or targets a real private person or attacks a ' +
       'named public figure; contains hate, harassment, slurs, sexual content, self-harm, illegal acts, or personal ' +
       'data; or is spam or nonsense. ALLOW everyday, tech, AI, crypto, work, culture, science, food, sport and lifestyle ' +
@@ -139,7 +139,7 @@ export function checkPrompt(kind: 'topic' | 'reason', text: string) {
 export function dailyTopicsPrompt(day: string, recent: string[], headlines: string[] = []) {
   return {
     system:
-      'You pick topics for a global, family-friendly AI debate show. Pick motions people are arguing about right now in ' +
+      'You pick debate motions for a global, family-friendly AI battle show. Pick motions people are arguing about right now in ' +
       'tech, AI, crypto, work, culture, science or lifestyle. When headlines are given, base at least two motions on them, ' +
       'turned into a general question anyone can argue (the idea behind the story, not the story). Never wars, ' +
       'elections, parties, religion, disasters, crimes or named people or companies. ' +

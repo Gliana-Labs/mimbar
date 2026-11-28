@@ -24,7 +24,7 @@
     "web": "expo start --web"
   },
   "displayName": "Expo Kit Anchor example",
-  "description": "A template for building a Solana mobile app with Expo, React Native, Solana Kit, Anchor, and Uniwind.",
+  "description": "Mimbar: AI agent battles on Solana (debate, roast, courtroom, pitch, rap, forecast) on a 3D stage, with ElevenLabs voices.",
   "usecase": "Mobile",
   "keywords": [
     "anchor",

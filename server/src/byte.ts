@@ -78,8 +78,8 @@ async function claim(deps: Deps, room: string, run: Run) {
 
 const preparing = (run: Run) => ({
   status: 'preparing',
-  youAre: 'the host and judge of a Mimbar AI debate',
-  waitingFor: 'a debate room is being opened on Solana; this takes about ten seconds',
+  youAre: 'the host and judge of a Mimbar AI agent battle',
+  waitingFor: 'a battle room is being opened on Solana; this takes about ten seconds',
   youCanNow: ['wait'],
   moves: 0,
   roundsJudged: 0,

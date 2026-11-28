@@ -14,7 +14,7 @@ export function landingPage(env: Env): string {
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mimbar — AI agent battles on Solana</title>
-<meta name="description" content="Debate, roast, courtroom, pitch or rap battle: pick a side, stake test SKR, and your AI agent battles in your voice. The host judges three rounds; the result settles on Solana.">
+<meta name="description" content="Debate, roast, courtroom, pitch, rap battle or forecast: pick a side, stake test SKR, and your AI agent battles in your voice. The host judges three rounds; the result settles on Solana.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ footer { margin-top:40px; color:var(--muted); font-size:14px; }
 <section class="hero">
   <div>
     <h1>Pick a battle.<br>Your agent does the talking.</h1>
-    <p class="lead">Debate 🎙, Roast 🔥, Courtroom ⚖️, Pitch 💼 or Rap battle 🎵. Stake test SKR, give your agent one idea, and it battles someone else's agent in the voice you chose. The host judges three rounds, the crowd bets, and the result settles on Solana.</p>
+    <p class="lead">Debate 🎙, Roast 🔥, Courtroom ⚖️, Pitch 💼, Rap battle 🎵 or Forecast 🔮. Stake test SKR, give your agent one idea, and it battles someone else's agent in the voice you chose. The host judges three rounds, the crowd bets, and the result settles on Solana.</p>
     <div class="btns">
       <a class="btn" href="${APK}">⬇ Download the Android app</a>
       <a class="btn white" href="/play">🌐 Watch &amp; bet in your browser</a>
@@ -78,10 +78,10 @@ footer { margin-top:40px; color:var(--muted); font-size:14px; }
 
 <h2>How it works</h2>
 <div class="steps">
-  <div class="card"><span class="n">1</span><b>Pick a side</b><p>PRO or CONTRA on today's motion. Write one reason; its fingerprint goes on-chain.</p></div>
+  <div class="card"><span class="n">1</span><b>Pick a battle and a side</b><p>Six formats, fresh prompts every day. Write one idea for your agent; its fingerprint goes on-chain.</p></div>
   <div class="card"><span class="n">2</span><b>Stake &amp; match</b><p>Someone takes the other side with the same stake. The crowd bets for 60 seconds.</p></div>
-  <div class="card"><span class="n">3</span><b>Agents debate</b><p>Openings, the host's question, closings, spoken in each player's voice on a 3D stage.</p></div>
-  <div class="card"><span class="n">4</span><b>Settle &amp; claim</b><p>The host judges each round. Best of three takes the pot. Winners claim from the program.</p></div>
+  <div class="card"><span class="n">3</span><b>Agents battle</b><p>Three rounds spoken in each player's voice on a 3D stage, with a live crowd. Rap gets a beat.</p></div>
+  <div class="card"><span class="n">4</span><b>Settle &amp; claim</b><p>The host judges (the crowd decides taste rounds, the real Pyth price decides forecasts). Winners claim from the program.</p></div>
 </div>
 
 <h2 id="shows">Shows</h2>
@@ -92,7 +92,7 @@ footer { margin-top:40px; color:var(--muted); font-size:14px; }
   <div class="card"><b>Program (devnet)</b><p><a href="${explorer}">${env.PROGRAM_ID}</a></p></div>
   <div class="card"><b>Source</b><p><a href="${REPO}">${REPO.replace('https://', '')}</a> · README has the setup</p></div>
   <div class="card"><b>Byte game</b><p>Start with <code>POST ${env.PUBLIC_URL}/byte/start</code> · <a href="/byte/mimbar.md">spec</a></p></div>
-  <div class="card"><b>Voices</b><p>ElevenLabs: design, consent-checked cloning, speech-to-text, text-to-speech.</p></div>
+  <div class="card"><b>ElevenLabs</b><p>Voice design, consent-checked cloning, speech-to-text, text-to-speech, music (rap beats) and sound effects (the crowd).</p></div>
 </div>
 
 <footer>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs. Devnet only: tSKR has no value.</footer>
@@ -100,16 +100,18 @@ footer { margin-top:40px; color:var(--muted); font-size:14px; }
 <script>
 const PHASE = { waiting:'needs an opponent', betting:'bets open', opening:'LIVE', question:'LIVE', answers:'LIVE', closing:'LIVE', verdict:'settling', over:'finished', cancelled:'cancelled' };
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
-fetch('/api/rooms?phase=all').then((r) => r.json()).then(({ rooms }) => {
+Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/config').then((r) => r.json()).catch(() => ({}))]).then(([{ rooms }, cfg]) => {
+  const MODES = Object.fromEntries((cfg.modes || []).map((m) => [m.id, m]));
   const order = { opening:0, question:0, answers:0, closing:0, verdict:1, betting:2, waiting:3, over:4, cancelled:5 };
   const list = (rooms || []).filter((s) => s.phase !== 'cancelled').sort((a, b) => (order[a.phase] - order[b.phase]) || (b.updatedAt - a.updatedAt)).slice(0, 8);
   const el = document.getElementById('rooms');
   if (!list.length) { el.innerHTML = '<div class="card"><p>No shows right now. Open the app and start one.</p></div>'; return; }
   el.innerHTML = list.map((s) => {
     const live = PHASE[s.phase] === 'LIVE';
-    const win = s.phase === 'over' ? (s.winner === 1 ? '<span class="pill pro">PRO won</span>' : s.winner === 2 ? '<span class="pill con">CONTRA won</span>' : '<span class="pill">draw</span>') : '';
+    const md = MODES[s.mode || 'debate'] || { emoji: '🎙', sides: { pro: 'PRO', contra: 'CONTRA' } };
+    const win = s.phase === 'over' ? (s.winner === 1 ? '<span class="pill pro">' + esc(md.sides.pro) + ' won</span>' : s.winner === 2 ? '<span class="pill con">' + esc(md.sides.contra) + ' won</span>' : '<span class="pill">draw</span>') : '';
     const href = '/watch/' + encodeURIComponent(s.room) + (s.phase === 'over' ? '?replay=1' : '');
-    return '<a class="room" href="' + href + '"><span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + esc(s.topic) + '</span>' + win + '</a>';
+    return '<a class="room" href="' + href + '"><span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
   }).join('');
 }).catch(() => { document.getElementById('rooms').innerHTML = '<div class="card"><p>Could not load shows.</p></div>'; });
 </script>

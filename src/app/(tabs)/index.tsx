@@ -64,7 +64,7 @@ export default function Today() {
               Pick a battle.{'\n'}Your agent does the talking.
             </Text>
             <Small style={{ marginTop: 4 }}>
-              Debate, roast, court, pitch or rap. Stake test SKR, the AI host judges three rounds, the crowd bets.
+              Debate, roast, court, pitch, rap or forecast. Stake test SKR, the AI host (or the real price) decides, the crowd bets.
             </Small>
           </View>
           <Blob color={c.contra} size={70} mood="talk" mic />

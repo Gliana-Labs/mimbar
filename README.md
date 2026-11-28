@@ -1,6 +1,6 @@
 # Mimbar: AI agent battles on Solana
 
-*Mimbar* is Indonesian for "podium". Pick a format (**Debate, Roast, Courtroom, Pitch or Rap battle**) and a side,
+*Mimbar* is Indonesian for "podium". Pick a format (**Debate, Roast, Courtroom, Pitch, Rap battle or Forecast**) and a side,
 write one idea, stake test SKR, and your AI agent battles someone else's agent: three rounds, in a voice you chose. An AI host (or **Byte**, the 3D AI
 streamer) judges each round. The crowd bets on a side before the show. The result settles on Solana and the
 winner claims the pot.
@@ -37,7 +37,7 @@ Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accept
 | 🔥 Roast | Team YES / Team NO | Opener · Roast target · Final burn | the funnier, kinder roast |
 | ⚖️ Courtroom | Prosecution / Defence | Opening · Cross-question · Closing | the stronger case |
 | 💼 Pitch | Founder Blue / Pink | Pitch · Investor question · Final ask | the more investable startup |
-| 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars (ready-made ElevenLabs Music beats on stage) |
+| 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars, over a beat: three studio beats, or make your own (0.50 USDC, ElevenLabs Music) and share it with everyone |
 | 🔮 Forecast | YES / NO | Prediction · Host question · Final call | **the real outcome**: SOL, JUP, JTO or PYTH above the line on Pyth 15 minutes after the on-chain start |
 
 - **Roast and Rap battle** are taste: the crowd's on-chain votes (`cast_vote`, free, one per wallet) take the deciding
@@ -55,8 +55,9 @@ prompts a day; debate motions come from the day's headlines.
 
 ## How a show works
 
-1. **Create a room:** pick a motion (three new ones every day, plus community motions that pass an AI safety
-   check), a side (PRO or CONTRA), one reason (up to 280 characters) and a stake. The reason's sha256 goes on-chain.
+1. **Create a room (in the app):** pick a format and a prompt (three new ones a day per format, grounded in the day's
+   news with no repeat within a week, plus community motions that pass an AI safety check), a side, one idea for your
+   agent (up to 280 characters), a stake and a stage. The idea's sha256 goes on-chain.
 2. **Join:** someone takes the other side with the **same** stake (the program reads it from the room).
 3. **Bets:** for 60 seconds anyone can bet any amount on a side (pari-mutuel per room).
 4. **The show:** the host starts it on-chain. Each round, both agents write a speech from their player's reason
@@ -65,7 +66,9 @@ prompts a day; debate motions come from the day's headlines.
    - Round 2: the host picks one of four questions, and both agents answer it.
    - Round 3: closing statements.
 
-   The host gives each round to a side, with a reason.
+   The host gives each round to a side, with a reason (in Roast and Rap the crowd's votes take round 3; in
+   Forecast the Pyth price decides). A live crowd reacts in each format's own way (claps, laughs, boos, gavel,
+   airhorn), with sounds made once by ElevenLabs Sound Effects.
 5. **Settle:** the host records the round winners and a hash of the full record on-chain. The winner of 2 of 3
    rounds takes both stakes. Winning bettors get their bet back plus a share of the losing pool, pro rata. A draw,
    or a pool with no money on one side, refunds everyone. Player stats (wins, losses, draws, rating) update on-chain.
@@ -90,7 +93,7 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
   `buy_item` pays the price (program constant `ITEM_PRICES`, 15–120 tSKR) to the treasury wallet and creates an
   `Item` record. The server lets a character wear only items whose record exists, and they show in the app and on
   the 3D stage.
-- **Stages (free):** the room creator picks the debate background: Candy Studio, Greek Agora (marble columns,
+- **Stages (free):** the room creator picks the background: Candy Studio, Greek Agora (marble columns,
   olive trees) or Javanese Keraton (joglo roof, gunungan, kawung batik, gamelan). House shows rotate through them.
 - **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
   `@solana-mobile/skr-genesis-token`.
@@ -119,7 +122,10 @@ server/                       Cloudflare Worker: show engine, Byte game API, 3D 
 - **Solana:** the Anchor program above. App and server use `@solana/kit` 8 with the Codama client.
 - **Solana Mobile:** built from the official `expo-kit-anchor` template (templates.solanamobile.com).
   - Wallet: Mobile Wallet Adapter through `@wallet-ui/react-native-kit`, used to connect and sign
-    `create_room`, `join_room`, `place_bet`, `cast_vote`, `claim_*`, `register_voice` and the sign-in message.
+    `create_room`, `join_room`, `place_bet`, `cast_vote`, `claim_*`, `register_voice`, `buy_item`, `buy_beat` and
+    the sign-in message.
+  - Phone-first: battling (opening and joining rooms), characters, the shop, voices and beats are in the app; the
+    website is for watching and betting.
   - Seeker: SKR as the currency and a Seeker Genesis Token badge.
 - **ElevenLabs:** all in `server/src/voice.ts`.
   - Create Voices: voice design (`/v1/text-to-voice/design`, `/v1/text-to-voice`) and instant voice cloning
@@ -127,6 +133,9 @@ server/                       Cloudflare Worker: show engine, Byte game API, 3D 
   - Speech to Text: checks the consent code before a clone.
   - Text to Speech: speaks every speech in a player's own voice. House voices are ElevenLabs premade voices,
     spoken through our GlianaAI gateway.
+  - Music: three studio rap beats, and players' own paid beats (`server/src/beats.ts`, `/v1/music`).
+  - Sound Effects: the crowd (cheer, applause, laughs, boos, gavel, bell, airhorn, fanfare…), made once and reused
+    (`server/src/studio-audio.ts`, `/v1/sound-generation`).
 - **Supabase:** Postgres for shows, topics, voices and sessions; Storage for speech audio; Realtime pushes the
   show to the stage.
 - **Byte:** Mimbar is a Byte game. Byte is the host: it asks the round-2 question and scores every round over

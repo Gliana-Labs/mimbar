@@ -24,7 +24,7 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
         <Blob color={c.host} size={40} mood="happy" mic />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: f.black, fontSize: 26, color: c.ink, letterSpacing: -0.5 }}>Mimbar</Text>
-          <Text style={{ fontFamily: f.medium, fontSize: 12, color: c.muted }}>{subtitle ?? 'AI debate show · devnet'}</Text>
+          <Text style={{ fontFamily: f.medium, fontSize: 12, color: c.muted }}>{subtitle ?? 'AI agent battles · devnet'}</Text>
         </View>
         {account ? (
           <>
