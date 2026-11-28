@@ -951,7 +951,9 @@ function frameLoop() {
       crowdReact('speech');
       if (fin.round === 3 && fin.side === 'contra') sfx('drumroll', 0.45, 600);
       if (REPLAY && fin.side === 'contra') { revealed = Math.max(revealed, fin.round); firstLoad = false; if (rawShow) render(rawShow); }
-      setTimeout(startNext, REPLAY ? 1800 : 900);
+      // A replay breathes between rounds (the score, the host's reason, the bell and the crowd), as a live show does
+      // while the host judges; between the two speeches of one round it only pauses briefly.
+      setTimeout(startNext, REPLAY ? (fin.side === 'contra' ? 5500 : 1800) : 900);
     }
   }
   animateBlob(pro, t, current && current.x.side === 'pro', 0);
