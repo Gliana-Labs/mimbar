@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { address, createKeyPairSignerFromBytes, createSolanaRpc, generateKeyPairSigner, type Instruction, type KeyPairSigner } from '@solana/kit';
-import { ataOf, faucet, readRoom, send, settle, startShow, createHouseRoom, sha256, STATUS } from '../src/chain.ts';
+import { ataOf, faucet, readRoom, send, settle, startShow, createHouseRoom, houseJoin, sha256, STATUS } from '../src/chain.ts';
 import { syncRoom, tick, type Deps } from '../src/engine.ts';
 import { gatewayLlm } from '../src/llm.ts';
 import { voicesFor } from '../src/voice.ts';
@@ -62,6 +62,7 @@ const deps: Deps = {
     startShow: (r) => startShow(env, r),
     settle: (r, p, c, rounds, h) => settle(env, r, p, c, rounds, h),
     createHouseRoom: (t, p, c) => createHouseRoom(env, t, p, c),
+    houseJoin: (r, s, reason) => houseJoin(env, r, s, reason),
   },
   now: () => Date.now() + offset,
   defer: (p) => void pending.push(p),

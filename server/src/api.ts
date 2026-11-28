@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { address } from '@solana/kit';
 import { betWindowMs } from './env';
-import { addCommunityTopic, ACTIVE_PHASES, checkText, EngineError, ensureDailyTopics, ensureModeTopics, publicShow, syncRoom, type SyncInput } from './engine';
+import { addCommunityTopic, ACTIVE_PHASES, checkText, EngineError, ensureDailyTopics, ensureModeTopics, houseOpponent, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
@@ -107,6 +107,19 @@ api.get('/api/shows/:room', async (c) => {
 api.get('/api/runs/:runId', async (c) => {
   const room = await depsOf(c).store.getKey(`runid:${c.req.param('runId')}`);
   return room ? c.json({ room }) : c.json({ room: null, preparing: true });
+});
+
+// "Battle the house AI": the creator of a FREE room nobody joined asks the house to take the other seat (engine.ts).
+api.post('/api/rooms/:room/house', async (c) => {
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  try {
+    const s = await houseOpponent(depsOf(c), c.req.param('room'), wallet);
+    return c.json(publicShow(s, c.env, Date.now()));
+  } catch (err) {
+    const f = fail(err);
+    return c.json(f.body, f.status as 400);
+  }
 });
 
 api.post('/api/rooms/sync', async (c) => {

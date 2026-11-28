@@ -182,6 +182,8 @@ export interface BeatInfo {
   shared: boolean;
   createdAt: number;
 }
+/** "Battle the house AI": the house takes the open seat of your FREE room (stake 0) when nobody joined. */
+export const houseOpponent = (token: string, room: string) => call<Show>(`/api/rooms/${room}/house`, { method: 'POST', token })
 export const listBeats = (wallet?: string) => call<{ studio: BeatInfo[]; shared: BeatInfo[]; mine: BeatInfo[]; fee: number }>(`/api/beats${wallet ? `?wallet=${wallet}` : ''}`);
 export const makeBeat = (token: string, b: { beatId: string; prompt: string; title: string; share: boolean }) => call<BeatInfo>('/api/beats', { method: 'POST', token, body: JSON.stringify(b) });
 export const shareBeat = (token: string, id: string, share: boolean) => call<BeatInfo>(`/api/beats/${id}/share`, { method: 'POST', token, body: JSON.stringify({ share }) });

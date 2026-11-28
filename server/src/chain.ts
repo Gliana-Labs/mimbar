@@ -296,6 +296,29 @@ export function transferCheckedIx(source: Address, mint: Address, dest: Address,
 }
 
 /**
+ * The house takes the open seat of a player's FREE room (the player asked for an AI opponent because nobody joined).
+ * Stake-0 only, checked on-chain by the caller, so the house never puts tokens at risk; the host pays the fees.
+ */
+export async function houseJoin(env: Env, room: string, side: 'pro' | 'contra', reason: string): Promise<string> {
+  const host = await hostSigner(env);
+  const h = await houseSigner(env, side);
+  const mint = address(env.MINT);
+  const setup: Instruction[] = [];
+  const { value } = await rpcFor(env).getBalance(h.address).send();
+  if (value < 10_000_000n) setup.push(transferSolIx(host, h.address, 30_000_000n));
+  setup.push(createAtaIdempotentIx(host, await ataOf(h.address, mint), h.address, mint));
+  await send(env, host, setup);
+  const join = await getJoinRoomInstructionAsync({
+    joiner: h,
+    room: address(room),
+    vault: (await findVaultPda({ room: address(room) }))[0],
+    joinerToken: await ataOf(h.address, mint),
+    reasonHash: await sha256(reason),
+  });
+  return send(env, host, [join as Instruction]);
+}
+
+/**
  * A stake-0 room between the two house debaters, so Byte has a show to host when no players are waiting. Two
  * transactions (create by house PRO, join by house CONTRA); the host pays the fees and tops the house wallets up.
  */

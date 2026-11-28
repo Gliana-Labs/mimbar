@@ -23,6 +23,8 @@ export interface ChainOps {
   startShow(room: string): Promise<string>;
   settle(room: string, pro: Address, contra: Address, rounds: number[], recordHash: Uint8Array): Promise<string>;
   createHouseRoom(topic: string, proReason: string, contraReason: string): Promise<{ room: string; roomId: bigint }>;
+  /** The house takes the open seat of a free room (houseOpponent). */
+  houseJoin(room: string, side: 'pro' | 'contra', reason: string): Promise<string>;
   /** sha256 of the voice id the wallet registered (and paid for) on-chain, or null. */
   voiceHash(wallet: string): Promise<Uint8Array | null>;
   /** True when the wallet owns this shop item (its on-chain Item record exists). */
@@ -667,6 +669,33 @@ export async function openHouseRoom(deps: Deps): Promise<string> {
   const s = await syncRoom(deps, { room, side: 'contra', reason: reasons.contra, name: `House ${md.sides.contra}`, voiceKind: 'house' });
   await mutate(deps, room, (x) => ((x.house = true), x));
   return s.room;
+}
+
+/**
+ * "Battle the house AI": a player whose FREE room found no opponent asks the house to take the other seat. Only the
+ * room's creator, only while it waits, only with stake 0 on-chain (the house never risks tokens).
+ */
+export async function houseOpponent(deps: Deps, room: string, wallet: string): Promise<Show> {
+  const s = await deps.store.getShow(room);
+  if (!s) throw new EngineError('not_found', 'No such room.', 404);
+  const chainRoom = await deps.chain.readRoom(room);
+  if (!chainRoom) throw new EngineError('not_found', 'The room is not on-chain yet.', 404);
+  if (chainRoom.creator !== wallet) throw new EngineError('not_creator', 'Only the player who opened the room can call in the house AI.', 403);
+  if (s.phase !== 'waiting' || (s.pro && s.contra)) throw new EngineError('not_waiting', 'This room already has two players.', 409);
+  if (chainRoom.stake !== 0n) throw new EngineError('not_free', 'The house AI only battles in free rooms (stake 0).', 409);
+  const side: Side = s.pro ? 'contra' : 'pro';
+  const md = modeOf(s.mode);
+  let reason = side === 'pro' ? 'The benefits clearly outweigh the costs.' : 'The risks are bigger than people admit.';
+  try {
+    const p = houseReasonsPrompt(s.topic, md.id);
+    const out = parseJson<{ pro?: string; contra?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 150 }));
+    if (out[side]) reason = String(out[side]).slice(0, 280);
+  } catch {
+    /* keep the default */
+  }
+  if (!(await deps.store.claimKey(`house-join:${room}`, '1', 120))) throw new EngineError('busy', 'The house AI is already on its way.', 409);
+  await deps.chain.houseJoin(room, side, reason);
+  return syncRoom(deps, { room, side, reason, name: `House AI · ${md.sides[side]}`, voiceKind: 'house' });
 }
 
 /** The mode a stored topic belongs to: non-debate daily prompts have ids "t_<day>_<mode>_<n>". */

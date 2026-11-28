@@ -4,7 +4,7 @@ import type { Deps } from './engine';
 import { gatewayLlm } from './llm';
 import { storeFor } from './store';
 import { voicesFor } from './voice';
-import { createHouseRoom, ownsItem, readRoom, readVoiceHash, settle, startShow } from './chain';
+import { createHouseRoom, houseJoin, ownsItem, readRoom, readVoiceHash, settle, startShow } from './chain';
 
 export type App = { Bindings: Env };
 
@@ -20,6 +20,7 @@ export function depsFor(env: Env, origin: string, waitUntil: (p: Promise<unknown
       startShow: (room) => startShow(env, room),
       settle: (room, pro, contra, rounds, hash) => settle(env, room, pro, contra, rounds, hash),
       createHouseRoom: (topic, p, c) => createHouseRoom(env, topic, p, c),
+      houseJoin: (room, side, reason) => houseJoin(env, room, side, reason),
       voiceHash: (wallet) => readVoiceHash(env, wallet),
       owns: (wallet, itemId) => ownsItem(env, wallet, itemId),
     },

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { address, type Address } from '@solana/kit';
-import { askQuestion, hostOptions, mutate, scoreRound, syncRoom, tick, type ChainOps, type Deps, EngineError } from '../src/engine';
+import { askQuestion, hostOptions, houseOpponent, mutate, scoreRound, syncRoom, tick, type ChainOps, type Deps, EngineError } from '../src/engine';
 import { MemoryStore } from '../src/store';
 import { sha256, STATUS } from '../src/chain';
 import type { Env } from '../src/env';
@@ -76,6 +76,10 @@ const chain: ChainOps = {
     return 'settleSig';
   },
   createHouseRoom: async () => ({ room: ROOM, roomId: 1n }),
+  houseJoin: async (_r, _side, reason) => {
+    room = { ...room, contra: B, contraReason: await sha256(reason), status: STATUS.READY, readyAt: BigInt(clock / 1000) };
+    return 'sig-house-join';
+  },
       voiceHash: async () => null,
       owns: async (_w: string, itemId: number) => itemId === 15,
 };
@@ -237,5 +241,20 @@ describe('concurrency', () => {
     const b = { ...structuredClone(s), version: s.version + 1, moves: 2 };
     expect(await d.store.putShow(a)).toBe(true);
     expect(await d.store.putShow(b)).toBe(false);
+  });
+});
+
+describe('house AI opponent', () => {
+  it('takes the open seat of a FREE room, only for its creator, only while it waits', async () => {
+    const d = deps();
+    await syncRoom(d, { room: ROOM, topic: TOPIC, side: 'pro', reason: R_PRO, name: 'Ana' });
+    await expect(houseOpponent(d, ROOM, A)).rejects.toThrow(/free rooms/); // stake 10: the house never risks tokens
+    room = { ...room, stake: 0n };
+    await expect(houseOpponent(d, ROOM, B)).rejects.toThrow(/Only the player who opened/);
+    const s = await houseOpponent(d, ROOM, A);
+    expect(s.contra?.name).toMatch(/^House AI/);
+    expect(s.contra?.wallet).toBe(B);
+    expect(s.phase).toBe('betting');
+    await expect(houseOpponent(d, ROOM, A)).rejects.toThrow(/already has two players/);
   });
 });

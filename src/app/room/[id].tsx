@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { friendlyError, fromBase } from '../../features/mimbar/data-access/mimbar-chain'
-import { useMode, useMyRoomState, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMode, useMyRoomState, useSession, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Confetti } from '../../features/mimbar/ui/confetti'
@@ -59,6 +59,8 @@ export default function RoomScreen() {
   const betWon = refundAll || (!!myBet && myBet.side === show?.winner)
   const speeches = useMemo(() => (show?.speeches ?? []).slice().sort((a, b) => a.round - b.round || (a.side === 'pro' ? -1 : 1)), [show])
 
+  // Sign-in for the house AI opponent (one signed message, kept for the session).
+  const { token, signIn } = useSession()
   const act = async (label: string, fn: () => Promise<unknown>, done: string, celebrate = false) => {
     if (!account) return void connect().catch(() => undefined)
     setBusy(label)
@@ -178,6 +180,17 @@ export default function RoomScreen() {
           <Card style={{ alignItems: 'center', gap: 10 }}>
             <Blob color={c.line} size={60} mood="sleep" />
             <Body style={{ textAlign: 'center' }}>Waiting for someone to take the other side…</Body>
+            {stake === 0 ? (
+              <GameButton
+                label="🤖 Battle the house AI"
+                busy={busy === 'house'}
+                color={c.host}
+                deep={c.hostDeep}
+                onPress={() => act('house', async () => api.houseOpponent(token ?? (await signIn.mutateAsync()), id), 'The house AI took the other side. Bets open, then the show starts!')}
+              />
+            ) : (
+              <Small style={{ textAlign: 'center' }}>Free rooms can call in the house AI as an opponent.</Small>
+            )}
             <GameButton small label="Cancel & refund" color="#fff" deep={c.line} textColor={c.red} busy={busy === 'cancel'} onPress={() => act('cancel', () => program.cancelRoom.mutateAsync(id), 'Cancelled. Claim your refund below.')} />
           </Card>
         ) : null}
