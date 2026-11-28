@@ -14,7 +14,7 @@ import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useLookOptions, useMyLook, useOwnedItems, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useLookOptions, useMyLook, useMyProfile, useOwnedItems, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Blob, type HatKind } from '../features/mimbar/ui/blob'
 import { Confetti } from '../features/mimbar/ui/confetti'
 import { HueBar } from '../features/mimbar/ui/hue-bar'
@@ -46,6 +46,9 @@ export default function CharacterScreen() {
   const [color, setColor] = useState<string | null>(null)
   const [hat, setHat] = useState<HatKind>('none')
   const [voice, setVoice] = useState('professor')
+  // A paid voice of the player's own (on-chain) is what speaks in shows; the house voice is only its backup.
+  const profile = useMyProfile()
+  const own = profile.data?.voice ?? null
   const [skin, setSkin] = useState('none')
   const [eyes, setEyes] = useState('none')
   const [effect, setEffect] = useState('none')
@@ -137,7 +140,7 @@ export default function CharacterScreen() {
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 22, backgroundColor: c.hostSoft, borderColor: c.host }}>
           <Blob color={blobColor} size={128} mood={playing ? 'talk' : 'happy'} hat={hat} skin={skin} eyes={eyes} effect={effect} />
           <Text style={{ fontFamily: f.black, fontSize: 26, color: c.ink }}>{name.trim() || 'Your name'}</Text>
-          <Small>{options.data?.voices.find((v) => v.id === voice)?.name ?? ''}</Small>
+          <Small>{own ? `${own.name} · your own voice` : (options.data?.voices.find((v) => v.id === voice)?.name ?? '')}</Small>
         </Card>
 
         {!account ? (
@@ -233,12 +236,25 @@ export default function CharacterScreen() {
           </Card>
         </Pressable>
 
-        <Label>Voice · free</Label>
+        <Label>{own ? 'Voice' : 'Voice · free'}</Label>
+        {own ? (
+          <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderColor: c.host, backgroundColor: c.hostSoft }}>
+              <Text style={{ fontSize: 22 }}>🎙</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink }}>{own.name}</Text>
+                <Small>{`Your own voice (${own.kind === 'clone' ? 'AI clone' : 'designed'}) · used in every show`}</Small>
+              </View>
+              <Text style={{ fontFamily: f.black, color: c.host, fontSize: 15 }}>✓ Manage ›</Text>
+            </Card>
+          </Pressable>
+        ) : null}
+        {own ? <Small>House voices (free) are a backup: one speaks only if you remove your own voice.</Small> : null}
         {options.isLoading ? <ActivityIndicator color={c.host} /> : null}
         {(options.data?.voices ?? []).map((v) => {
           const on = v.id === voice
           return (
-            <Pressable key={v.id} onPress={() => void preview(v.id, v.preview)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+            <Pressable key={v.id} style={{ opacity: own ? 0.6 : 1 }} onPress={() => void preview(v.id, v.preview)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderColor: on ? c.host : c.line, backgroundColor: on ? c.hostSoft : '#fff' }}>
                 <Text style={{ fontSize: 22 }}>{playing === v.id ? '🔊' : '▶️'}</Text>
                 <View style={{ flex: 1 }}>
@@ -251,6 +267,7 @@ export default function CharacterScreen() {
           )
         })}
 
+        {own ? null : (
         <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderStyle: 'dashed' }}>
             <Text style={{ fontSize: 28 }}>✨</Text>
@@ -261,6 +278,7 @@ export default function CharacterScreen() {
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
           </Card>
         </Pressable>
+        )}
 
         <GameButton label={token ? 'Save my character' : 'Sign in & save'} busy={busy} onPress={save} />
         <Small style={{ textAlign: 'center' }}>Saving signs one message with your wallet: no transaction, no fee.</Small>
