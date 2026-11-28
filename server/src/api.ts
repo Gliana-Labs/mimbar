@@ -246,7 +246,7 @@ api.post('/api/beats', async (c) => {
   if (!/^[0-9a-f]{32}$/.test(b.beatId ?? '')) return c.json({ error: 'bad_input', detail: 'beatId is 16 bytes in hex' }, 400);
   const prompt = String(b.prompt ?? '').trim().slice(0, 200);
   if (prompt.length < 4) return c.json({ error: 'bad_input', detail: 'Describe the beat in a few words.' }, 400);
-  const ok = await checkText(deps, 'topic', prompt).then((r) => r.ok).catch(() => true);
+  const ok = await checkText(deps, 'reason', prompt).then((r) => r.ok).catch(() => true);
   if (!ok) return c.json({ error: 'not_allowed', detail: 'That description did not pass the content check.' }, 422);
   const idBytes = Uint8Array.from(b.beatId!.match(/../g)!.map((h) => parseInt(h, 16)));
   if (!(await ownsBeat(c.env, wallet, idBytes).catch(() => false))) return c.json({ error: 'not_paid', detail: 'Pay for the beat first (0.50 USDC on Solana).' }, 402);
