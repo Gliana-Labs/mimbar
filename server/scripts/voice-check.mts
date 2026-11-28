@@ -4,12 +4,14 @@
  * PRO speeches must come from ElevenLabs directly with the designed voice (audio stored in our Supabase bucket), the
  * CONTRA ones from the gateway's house voice. The voice is deleted at ElevenLabs when the show is over.
  *
- *   npx tsx scripts/voice-check.mts [--base https://mimbar.glianalabs.com]
+ *   npx tsx scripts/voice-check.mts [--base https://mimbar.glianalabs.com] [--ana key.json --budi key.json]
+ * With --ana/--budi (already funded keypair files) it skips the faucet, which allows five uses a day per connection.
  *
  * Costs: two faucet uses (of five a day per connection), ElevenLabs credits for one design and three speeches, and
  * the speeches' text through the server's own GlianaAI key.
  */
-import { address, createSolanaRpc, generateKeyPairSigner, getUtf8Encoder, signBytes, type Instruction, type KeyPairSigner } from '@solana/kit'
+import { readFileSync } from 'node:fs'
+import { address, createKeyPairSignerFromBytes, createSolanaRpc, generateKeyPairSigner, getUtf8Encoder, signBytes, type Instruction, type KeyPairSigner } from '@solana/kit'
 import { ataOf, send, sha256 } from '../src/chain.ts'
 import {
   findRoomPda,
@@ -53,8 +55,10 @@ async function signIn(p: KeyPairSigner) {
   return token as string
 }
 
-const [ana, budi] = await Promise.all([generateKeyPairSigner(), generateKeyPairSigner()])
-for (const p of [ana, budi]) log(`faucet ${p.address.slice(0, 6)}: ${JSON.stringify(await call('/api/faucet', { body: { wallet: p.address } }))}`)
+const keyArg = (n: string) => (process.argv.includes(`--${n}`) ? process.argv[process.argv.indexOf(`--${n}`) + 1] : null)
+const load = async (n: string) => (keyArg(n) ? createKeyPairSignerFromBytes(new Uint8Array(JSON.parse(readFileSync(keyArg(n)!, 'utf8')))) : generateKeyPairSigner())
+const [ana, budi] = await Promise.all([load('ana'), load('budi')])
+if (!keyArg('ana')) for (const p of [ana, budi]) log(`faucet ${p.address.slice(0, 6)}: ${JSON.stringify(await call('/api/faucet', { body: { wallet: p.address } }))}`)
 await new Promise((r) => setTimeout(r, 6000))
 log(`ana USDC ${await usdcOf(ana.address)}`)
 

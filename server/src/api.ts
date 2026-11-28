@@ -247,7 +247,9 @@ api.post('/api/voices/design', async (c) => {
   if (d.length < 12 || d.length > 400) return c.json({ error: 'bad_input', detail: 'Describe the voice in 12 to 400 characters.' }, 400);
   if (!(await allow(deps.store, `design:${wallet}`, 10))) return c.json({ error: 'limit', detail: 'Ten voice designs a day.' }, 429);
   try {
-    return c.json({ previews: await deps.voices.design(d, SAMPLE), sample: SAMPLE });
+    const previews = await deps.voices.design(d, SAMPLE);
+    await deps.store.putKey(PLAN_KEY, '', 1).catch(() => undefined); // it works again (plan upgraded): voices back on
+    return c.json({ previews, sample: SAMPLE });
   } catch (err) {
     console.error('design', err);
     if (await planBlocked(deps.store, err)) return c.json(PLAN_OFF, 503);
