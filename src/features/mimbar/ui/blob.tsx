@@ -129,10 +129,11 @@ function HatSvg({ kind }: { kind: string }) {
     case 'chef':
       return (
         <G>
-          <Rect x="34" y="8" width="32" height="10" rx="3" fill="#fff" stroke="#E5E7EB" strokeWidth="1.5" />
-          <Circle cx="38" cy="2" r="9" fill="#fff" />
-          <Circle cx="50" cy="-3" r="10" fill="#fff" />
-          <Circle cx="62" cy="2" r="9" fill="#fff" />
+          {/* Outlined, so the white hat still reads on white cards. */}
+          <Circle cx="38" cy="2" r="9" fill="#fff" stroke="#C9C2DE" strokeWidth="2" />
+          <Circle cx="62" cy="2" r="9" fill="#fff" stroke="#C9C2DE" strokeWidth="2" />
+          <Circle cx="50" cy="-3" r="10" fill="#fff" stroke="#C9C2DE" strokeWidth="2" />
+          <Rect x="34" y="6" width="32" height="12" rx="3" fill="#fff" stroke="#C9C2DE" strokeWidth="2" />
         </G>
       )
     case 'cap':

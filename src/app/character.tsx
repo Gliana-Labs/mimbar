@@ -178,7 +178,10 @@ export default function CharacterScreen() {
                 accessibilityLabel={`Hat: ${HAT_LABEL[h] ?? h}`}
                 style={{ width: '22%', alignItems: 'center', paddingVertical: 8, borderRadius: 20, borderWidth: 3, borderColor: on ? c.host : c.line, backgroundColor: on ? c.hostSoft : '#fff' }}
               >
-                <Blob color={blobColor} size={44} hat={h} bounce={false} />
+                {/* Fixed height, bottom-aligned: tall hats grow the blob's canvas upwards, so rows stay level. */}
+                <View style={{ height: 52, justifyContent: 'flex-end' }}>
+                  <Blob color={blobColor} size={44} hat={h} bounce={false} />
+                </View>
                 <Text style={{ fontFamily: f.bold, fontSize: 12, color: on ? c.hostDeep : c.ink2 }}>{HAT_LABEL[h] ?? h}</Text>
               </Pressable>
             )
