@@ -39,8 +39,10 @@ h1 { font-size:clamp(28px,5vw,40px); margin:20px 0 6px; } h2 { margin:8px 0; } h
 #onair .oa { padding:clamp(20px,3vw,40px); color:var(--fi,#fff); display:flex; flex-direction:column; justify-content:center; gap:12px; }
 #onair .oa b { font-size:clamp(24px,2.4vw,38px); line-height:1.1; } #onair .oa .go { align-self:flex-start; background:#fff; color:var(--ink); border-radius:999px; padding:12px 20px; font-weight:700; box-shadow:0 5px 0 rgba(0,0,0,.18); }
 #onair:hover img { transform:scale(1.03); } #onair img { transition:transform 4s ease-out; }
-.rooms2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr)); gap:12px; }
-.rooms2 .room { margin:0; border-left:10px solid var(--fc, var(--host)); }
+/* Lists, not cards: one white panel, rows on alternating tints, the row under the pointer highlighted. */
+.rooms2 { background:#fff; border-radius:24px; overflow:hidden; }
+.rooms2 .room { margin:0; border:0; border-radius:0; border-left:8px solid var(--fc, var(--host)); padding:14px 20px; transition:background .15s; }
+.rooms2 .room:nth-child(even) { background:#FBF8FF; } .rooms2 .room:hover { background:var(--line); }
 .pill.win { background:var(--fc, var(--host)); color:var(--fi,#fff); }
 .split { display:flex; height:16px; border-radius:999px; overflow:hidden; background:var(--line); margin:10px 0 6px; } .split i { display:block; } .split .p { background:var(--pro); } .split .c { background:var(--con); }
 .roomlinks { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }

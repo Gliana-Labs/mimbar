@@ -94,9 +94,10 @@ a { color:inherit; }
 
 /* Shows on now: the live list. */
 .shows { padding:clamp(72px,9vw,150px) var(--m); background:#FFE4EC; }
-.rooms { display:grid; gap:12px; }
-.room { display:flex; align-items:center; gap:14px; background:#fff; border-radius:22px; padding:16px 20px; text-decoration:none; color:var(--ink); box-shadow:0 5px 0 #F7C6D6; transition:transform .1s, box-shadow .1s; }
-.room:hover { transform:translateY(-2px); box-shadow:0 7px 0 #F7C6D6; }
+/* Lists, not cards: one white panel, rows on alternating tints, the row under the pointer highlighted. */
+.rooms, .adrow { background:#fff; border-radius:24px; overflow:hidden; }
+.room { display:flex; align-items:center; gap:14px; padding:16px 22px; text-decoration:none; color:var(--ink); transition:background .15s; }
+.room:nth-child(even) { background:#FFF5F8; } .room:hover { background:#FFE4EC; }
 .room { flex-wrap:wrap; } .room .t { flex:1 1 220px; min-width:0; font-weight:600; font-size:19px; line-height:1.3; }
 .pill { font-size:16px; font-weight:700; padding:5px 12px; border-radius:999px; background:var(--line); color:var(--ink2); white-space:nowrap; }
 .pill.live { background:#F43F5E; color:#fff; } .pill.pro { background:var(--pro); color:#fff; } .pill.con { background:var(--con); color:#fff; } .pill.star { background:var(--gold); color:var(--ink); }
@@ -105,11 +106,11 @@ a { color:inherit; }
 /* Sponsors: the ads running on every stage. */
 .spons { padding:clamp(72px,9vw,150px) var(--m); background:var(--gold); }
 .spons .lead { font-size:clamp(21px,1.6vw,24px); margin:-12px 0 32px; max-width:34em; }
-.adrow { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
-.ad { background:#fff; border-radius:22px; padding:18px 20px; text-decoration:none; color:var(--ink); box-shadow:0 5px 0 var(--goldD); transition:transform .1s; display:block; }
-.ad:hover { transform:translateY(-3px); }
-.ad small { display:block; font-weight:700; font-size:16px; color:var(--ink2); }
-.ad p { margin:6px 0 4px; font-size:19px; font-weight:600; }
+.ad { display:grid; grid-template-columns:minmax(140px,220px) 1fr auto; gap:16px; align-items:baseline; padding:16px 22px; text-decoration:none; color:var(--ink); transition:background .15s; }
+.ad:nth-child(even) { background:#FFFBEA; } .ad:hover { background:#FFF3CC; }
+.ad small { font-weight:700; font-size:16px; color:var(--ink2); }
+.ad p { margin:0; font-size:19px; font-weight:600; }
+@media (max-width:700px) { .ad { grid-template-columns:1fr; gap:4px; } }
 .ad u { font-weight:700; color:var(--hostD); }
 
 /* For judges: what is built on what, as poster lines: big names left, the facts right. */

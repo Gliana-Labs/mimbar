@@ -27,7 +27,12 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
 :root { --bg:#FFF6E9; --ink:#2D2150; --ink2:#5B4F7E; --muted:#8C82A8; --line:#EDE4FF; --host:#8B5CF6; --hostD:#6D28D9; --gold:#FFC93C; --goldD:#E0A20E; }
 * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; }
 main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:clamp(30px,6vw,46px); margin:10px 0 6px; }
-.lead { color:var(--ink2); font-size:18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:18px; }
+.lead { color:var(--ink2); font-size:18px; } /* Lists, not cards: one white panel, rows on alternating tints, the row under the pointer highlighted. */
+.grid { background:#fff; border-radius:24px; overflow:hidden; margin-top:18px; }
+.grid .card { border:0; border-radius:0; display:grid; grid-template-columns:minmax(160px,240px) 1fr auto; gap:16px; align-items:baseline; padding:16px 22px; box-shadow:none; }
+.grid .card:nth-child(even) { background:#FFFBEA; } .grid .card.star { background:#FFF3CC; }
+.grid .card p { margin:0; }
+@media (max-width:700px) { .grid .card { grid-template-columns:1fr; gap:4px; } }
 .card.star { border-color:var(--gold); box-shadow:0 5px 0 var(--goldD); } .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
 .card p { font-size:18px; font-weight:600; margin:8px 0; } .card a { color:var(--hostD); font-weight:700; }
 .note { background:#FFF3CC; border:3px solid var(--gold); border-radius:18px; padding:12px 16px; color:var(--ink2); margin-top:24px; }
