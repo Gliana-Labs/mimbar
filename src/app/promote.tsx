@@ -1,0 +1,145 @@
+/**
+ * Promote (from Me, or "Boost this room" on a room you opened): paid promotion in USDC, on Solana, to the Mimbar
+ * treasury (program: buy_promo).
+ *  - Boost a room: pinned first in every room list with a ⭐ Featured badge for an hour.
+ *  - Stage ad: a short message (and an optional https link) on every stage and on mimbar.glianalabs.com/sponsors
+ *    for 24 hours.
+ * The payment goes first; if the server cannot apply it right away (content check, network), the paid id is kept on
+ * screen and "Send again" retries without paying twice.
+ */
+import { useState } from 'react'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as api from '../features/mimbar/data-access/mimbar-api'
+import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
+import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
+import { useMimbarConfig, useMyLook, useRooms, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
+import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
+import { c, f } from '../features/mimbar/ui/theme'
+
+const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+const ACTIVE = ['waiting', 'betting', 'opening', 'question', 'answers', 'closing']
+
+export default function PromoteScreen() {
+  const insets = useSafeAreaInsets()
+  const params = useLocalSearchParams<{ room?: string }>()
+  const { account, connect } = useMobileWallet()
+  const config = useMimbarConfig()
+  const usdc = useUsdc()
+  const look = useMyLook()
+  const program = useMimbarProgram()
+  const { token, signIn } = useSession()
+  const qc = useQueryClient()
+  const promos = useQuery({ queryKey: ['mimbar', 'promos'], queryFn: api.listPromos })
+  const mine = useRooms('all', account?.address)
+  const myRooms = (mine.data ?? []).filter((r) => ACTIVE.includes(r.phase))
+  const [room, setRoom] = useState<string | null>(params.room ?? null)
+  const [text, setText] = useState('')
+  const [link, setLink] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // A payment the server has not applied yet: retried with "Send again", never paid twice.
+  const [pending, setPending] = useState<{ kind: 'boost' | 'ad'; id: string } | null>(null)
+  // For the "hours left" labels; read once (render must stay pure).
+  const [now] = useState(() => Date.now())
+  const fees = promos.data?.fees ?? { boost: 0.5, ad: 2 }
+  const balance = usdc.data ?? 0
+
+  const withToken = async () => token ?? (await signIn.mutateAsync())
+  const run = async (kind: 'boost' | 'ad') => {
+    if (!account) return void connect().catch(() => undefined)
+    if (!config.data) return
+    setBusy(kind)
+    setMsg(null)
+    const id = pending?.kind === kind ? pending.id : randomHex()
+    try {
+      if (pending?.kind !== kind) {
+        await program.buyPromo.mutateAsync({ kind: kind === 'boost' ? 0 : 1, promoIdHex: id, usdcMint: config.data.usdcMint })
+        setPending({ kind, id })
+      }
+      const t = await withToken()
+      if (kind === 'boost') {
+        await api.applyPromo(t, { kind, promoId: id, room: room! })
+        setMsg({ ok: true, text: 'Boosted! Your room is first in every list for the next hour ⭐' })
+      } else {
+        await api.applyPromo(t, { kind, promoId: id, text: text.trim(), link: link.trim() || undefined, name: look.data?.name })
+        setMsg({ ok: true, text: 'Your ad is live on every stage for 24 hours 📣' })
+        setText('')
+        setLink('')
+      }
+      setPending(null)
+      void qc.invalidateQueries({ queryKey: ['mimbar', 'rooms'] })
+      void qc.invalidateQueries({ queryKey: ['mimbar', 'promos'] })
+      void qc.invalidateQueries({ queryKey: ['mimbar', 'usdc'] })
+    } catch (e) {
+      setMsg({ ok: false, text: friendlyError(e) })
+    } finally {
+      setBusy(null)
+    }
+  }
+  const label = (kind: 'boost' | 'ad', price: number) =>
+    busy === kind ? 'Working…' : pending?.kind === kind ? 'Send again (already paid)' : `Pay ${price.toFixed(2)} USDC`
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }}>
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
+          <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
+        </Pressable>
+        <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>📣 Promote</Text>
+        <Small>Paid in USDC on Solana. You have {balance.toFixed(2)} USDC{balance < fees.boost ? ' (tap the coin at the top of Today for 1 free devnet USDC)' : ''}.</Small>
+
+        <Card style={{ gap: 10, borderColor: c.gold, backgroundColor: c.goldSoft }}>
+          <Label>{`⭐ Boost a room · ${fees.boost.toFixed(2)} USDC`}</Label>
+          <Body>Pinned first in every room list, in the app and on the web, with a Featured badge, for an hour. More eyes, faster opponents, more bets.</Body>
+          {mine.isLoading ? <ActivityIndicator color={c.host} /> : null}
+          {myRooms.length ? (
+            myRooms.map((r) => {
+              const on = room === r.room
+              return (
+                <Pressable key={r.room} onPress={() => setRoom(r.room)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                  <View style={{ padding: 10, borderRadius: 14, borderWidth: 3, borderColor: on ? c.host : c.line, backgroundColor: '#fff' }}>
+                    <Text style={{ fontFamily: f.bold, color: c.ink }}>{`${(r.featuredUntil ?? 0) > 0 ? '⭐ ' : ''}${r.topic}`}</Text>
+                  </View>
+                </Pressable>
+              )
+            })
+          ) : !mine.isLoading ? (
+            <Small>You have no open or live room. Open one from Today first.</Small>
+          ) : null}
+          <GameButton label={label('boost', fees.boost)} busy={busy === 'boost'} disabled={!room || (balance < fees.boost && pending?.kind !== 'boost')} color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => void run('boost')} />
+        </Card>
+
+        <Card style={{ gap: 10 }}>
+          <Label>{`📣 Ad on every stage · ${fees.ad.toFixed(2)} USDC`}</Label>
+          <Body>Your message on every Mimbar stage and on the Sponsors page for 24 hours. Promote your project, product or channel.</Body>
+          <TextInput value={text} onChangeText={setText} maxLength={80} placeholder="Your message (up to 80 characters)" placeholderTextColor={c.muted} style={s.input} />
+          <TextInput value={link} onChangeText={setLink} maxLength={200} autoCapitalize="none" keyboardType="url" placeholder="https://your-link (optional)" placeholderTextColor={c.muted} style={s.input} />
+          {text.trim() ? (
+            <View style={{ padding: 10, borderRadius: 14, borderWidth: 3, borderColor: c.gold, backgroundColor: '#fff' }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 10, color: c.muted, letterSpacing: 1 }}>{`📣 SPONSORED · ${look.data?.name ?? 'you'}`}</Text>
+              <Text style={{ fontFamily: f.bold, color: c.ink }}>{text.trim()}</Text>
+            </View>
+          ) : null}
+          <Small>Ads pass a content check. Links must start with https://.</Small>
+          <GameButton label={label('ad', fees.ad)} busy={busy === 'ad'} disabled={text.trim().length < 4 || (balance < fees.ad && pending?.kind !== 'ad')} color={c.host} deep={c.hostDeep} onPress={() => void run('ad')} />
+        </Card>
+
+        {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
+
+        {promos.data?.ads.length ? <Label>Running now</Label> : null}
+        {promos.data?.ads.map((a) => (
+          <Card key={a.id} style={{ gap: 4 }}>
+            <Small style={{ fontFamily: f.bold }}>{`📣 ${a.by} · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left`}</Small>
+            <Body>{a.text}</Body>
+            {a.link ? <Small style={{ color: c.hostDeep }}>{a.link.replace(/^https:\/\//, '')}</Small> : null}
+          </Card>
+        ))}
+      </KeyboardAwareScrollView>
+    </View>
+  )
+}

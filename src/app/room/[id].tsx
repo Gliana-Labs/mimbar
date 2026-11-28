@@ -191,6 +191,7 @@ export default function RoomScreen() {
             ) : (
               <Small style={{ textAlign: 'center' }}>Free rooms can call in the house AI as an opponent.</Small>
             )}
+            <GameButton small label="⭐ Boost this room" color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => router.push({ pathname: '/promote', params: { room: id } })} />
             <GameButton small label="Cancel & refund" color="#fff" deep={c.line} textColor={c.red} busy={busy === 'cancel'} onPress={() => act('cancel', () => program.cancelRoom.mutateAsync(id), 'Cancelled. Claim your refund below.')} />
           </Card>
         ) : null}

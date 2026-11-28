@@ -34,6 +34,7 @@ export function RoomCard({ show }: { show: Show }) {
           <Chip label={ph.label} color={ph.color} bg={ph.bg} />
           {show.mode && show.mode !== 'debate' ? <Chip label={`${md.emoji} ${md.name.toUpperCase()}`} color={c.hostDeep} bg={c.hostSoft} /> : null}
           {show.house ? <Chip label="HOUSE" /> : null}
+          {(show.featuredUntil ?? 0) > 0 ? <Chip label="⭐ FEATURED" color={c.ink} bg={c.gold} /> : null}
           <View style={{ flex: 1 }} />
           <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 14 }}>🪙 {fromBase(show.stake) || 'Free'}</Text>
         </View>

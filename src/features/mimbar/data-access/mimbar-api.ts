@@ -30,6 +30,8 @@ export interface Speech {
   at: number;
 }
 export interface Show {
+  /** Boosted (paid promotion): the room is pinned first until then (ms), 0 if not. */
+  featuredUntil?: number
   /** Show format (server modes.ts); missing = debate. */
   mode?: string;
   /** Forecast shows: the asset and the line in micro-dollars (old shows: `cents`, SOL), and the outcome time and price once known. */
@@ -184,6 +186,17 @@ export interface BeatInfo {
 }
 /** "Battle the house AI": the house takes the open seat of your FREE room (stake 0) when nobody joined. */
 export const houseOpponent = (token: string, room: string) => call<Show>(`/api/rooms/${room}/house`, { method: 'POST', token })
+// ── paid promotion (server promos.ts) ──
+export interface Ad {
+  id: string
+  text: string
+  by: string
+  link?: string
+  until: number
+}
+export const listPromos = () => call<{ ads: Ad[]; fees: { boost: number; ad: number }; hours: { boost: number; ad: number } }>('/api/promos')
+export const applyPromo = (token: string, b: { kind: 'boost' | 'ad'; promoId: string; room?: string; text?: string; name?: string; link?: string }) =>
+  call<{ featuredUntil?: number } & Partial<Ad>>('/api/promos', { method: 'POST', token, body: JSON.stringify(b) })
 export const listBeats = (wallet?: string) => call<{ studio: BeatInfo[]; shared: BeatInfo[]; mine: BeatInfo[]; fee: number }>(`/api/beats${wallet ? `?wallet=${wallet}` : ''}`);
 export const makeBeat = (token: string, b: { beatId: string; prompt: string; title: string; share: boolean }) => call<BeatInfo>('/api/beats', { method: 'POST', token, body: JSON.stringify(b) });
 export const shareBeat = (token: string, id: string, share: boolean) => call<BeatInfo>(`/api/beats/${id}/share`, { method: 'POST', token, body: JSON.stringify({ share }) });

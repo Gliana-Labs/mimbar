@@ -77,6 +77,16 @@ export default function Me() {
           </Card>
         </Pressable>
 
+        <Pressable onPress={() => router.push('/promote')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.hostSoft, borderColor: c.host }}>
+            <Text style={{ fontSize: 34 }}>📣</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>Promote</Text>
+              <Small>Boost your room to the top, or run an ad on every stage (USDC)</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.hostDeep, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
         <Pressable onPress={() => router.push('/shop')} accessibilityRole="button">
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.goldSoft, borderColor: c.gold }}>
             <Text style={{ fontSize: 34 }}>🛍</Text>
