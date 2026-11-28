@@ -1,12 +1,12 @@
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useEffect, useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, Switch, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useMode, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useLookOptions, useMimbarConfig, useMode, useMyLook, useMyProfile, useSession, useTskr, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { BeatPicker } from '../features/mimbar/ui/beat-picker'
@@ -37,6 +37,16 @@ export default function Create() {
   const [beat, setBeat] = useState<string | null>(null)
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Boost at creation: pinned first in every room list for an hour, paid right after the room opens (0.50 USDC).
+  const [boost, setBoost] = useState(false)
+  const usdc = useUsdc()
+  const { token, signIn } = useSession()
+  // The voice the agent will actually use: the player's own (on-chain) voice, else their chosen house voice.
+  const profile = useMyProfile()
+  const look = useMyLook()
+  const options = useLookOptions()
+  const ownVoice = profile.data?.voice ?? null
+  const houseVoice = options.data?.voices.find((v) => v.id === look.data?.voice) ?? options.data?.voices[0]
 
   const open = async () => {
     if (!account) return void connect().catch(() => undefined)
@@ -54,6 +64,26 @@ export default function Create() {
       setStep('Telling the studio…')
       await api.syncRoom({ room, topic, topicId, theme, mode: md.id, ...(beat ? { beat } : {}) })
       await api.syncRoom({ room, side, reason: reason.trim() })
+      if (boost) {
+        // Paid after the room exists; a failed boost never blocks the room (it can be boosted again from the room).
+        try {
+          setStep('Boosting: approve in your wallet…')
+          const promoId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+          await program.buyPromo.mutateAsync({ kind: 0, promoIdHex: promoId, usdcMint: config.data.usdcMint })
+          const t = token ?? (await signIn.mutateAsync())
+          for (let i = 0; i < 3; i++) {
+            try {
+              await api.applyPromo(t, { kind: 'boost', promoId, room })
+              break
+            } catch (e) {
+              if (i === 2) throw e
+              await new Promise((r) => setTimeout(r, 1500))
+            }
+          }
+        } catch {
+          /* the room is open; the creator can boost it from the room */
+        }
+      }
       router.replace(`/room/${room}`)
     } catch (e) {
       setError(friendlyError(e))
@@ -186,13 +216,27 @@ export default function Create() {
         ) : null}
       </View>
 
-      <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
+      <Pressable onPress={() => router.push(ownVoice ? '/voice' : '/character')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ fontSize: 26 }}>🎙</Text>
-          <Body style={{ flex: 1 }}>Your agent uses a house voice unless you make your own.</Body>
-          <Text style={{ fontFamily: f.black, color: c.host }}>Studio ›</Text>
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontFamily: f.bold }}>
+              {ownVoice ? `Your agent speaks in your ${ownVoice.kind === 'clone' ? 'own' : 'designed'} voice: ${ownVoice.name}` : `Your agent speaks in ${houseVoice?.name ?? 'a house voice'}`}
+            </Body>
+            <Small>{ownVoice ? 'Your voice, registered on-chain' : `House voice${houseVoice?.vibe ? ` · ${houseVoice.vibe}` : ''} · or make your own`}</Small>
+          </View>
+          <Text style={{ fontFamily: f.black, color: c.host }}>Change ›</Text>
         </Card>
       </Pressable>
+
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: c.gold, backgroundColor: boost ? c.goldSoft : '#fff' }}>
+        <Text style={{ fontSize: 26 }}>⭐</Text>
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontFamily: f.bold }}>Boost to the top · 0.50 USDC</Body>
+          <Small>{(usdc.data ?? 0) < 0.5 ? 'You need 0.50 USDC: tap the coin on Today for 1 free devnet USDC.' : 'First in every room list for an hour: more opponents, more bets.'}</Small>
+        </View>
+        <Switch value={boost} onValueChange={setBoost} disabled={(usdc.data ?? 0) < 0.5} accessibilityLabel="Boost this room" />
+      </Card>
 
       {error ? <Body style={{ color: c.red }}>{error}</Body> : null}
       <GameButton
