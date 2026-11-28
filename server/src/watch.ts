@@ -12,7 +12,11 @@ import { publicModes } from './modes';
  * audio (mouths and subtitles follow the speech clock even when the browser blocks sound), polls without checking
  * document.hidden, served as text/html with frame-ancestors for the arena.
  */
-export function watchPage(env: Env, target: { room?: string; runId?: string }, rapBeats: string[] = []): Response {
+export function watchPage(
+  env: Env,
+  target: { room?: string; runId?: string },
+  audio: { rapBeats: string[]; sounds: Record<string, string>; beds: Record<string, string> } = { rapBeats: [], sounds: {}, beds: {} },
+): Response {
   const cfg = {
     room: target.room ?? null,
     runId: target.runId ?? null,
@@ -22,7 +26,10 @@ export function watchPage(env: Env, target: { room?: string; runId?: string }, r
     // Show formats: side and round names per mode (modes.ts).
     modes: Object.fromEntries(publicModes().map((m) => [m.id, m])),
     // Ready-made rap beats (made once with ElevenLabs Music); empty means the synthesized drum beat.
-    rapBeats,
+    rapBeats: audio.rapBeats,
+    // Crowd sounds (ElevenLabs Sound Effects) and a quiet bed per format (ElevenLabs Music), studio-audio.ts.
+    sounds: audio.sounds,
+    beds: audio.beds,
   };
   const html = PAGE.replace('__CONFIG__', JSON.stringify(cfg).replace(/</g, '\\u003c'));
   return new Response(html, {
@@ -533,7 +540,7 @@ function render(raw) {
   const s = viewOf(raw);
   // The beat runs through the verse rounds, live or in a replay (viewOf gives a replay the phase it has reached; a
   // finished show read raw is 'over', which kept replays silent until 2026-11-28).
-  rapBeat(MD.id === 'rap' && ['opening', 'question', 'answers', 'closing'].includes(s && s.phase));
+  rapBeat(['opening', 'question', 'answers', 'closing'].includes(s && s.phase));
   const prevPhase = show && show.phase; show = s;
   $('motion').textContent = s.topic;
   const live = ['opening', 'question', 'answers', 'closing', 'verdict'].includes(s.phase);
@@ -560,13 +567,15 @@ function render(raw) {
     if (w && seenScores[i] !== w) {
       seenScores[i] = w;
       if (!firstLoad) { judgePulse = 1; paddle.visible = true; board.material.color.setHex(w === 1 ? PRO : CONTRA); (w === 1 ? pro : con).jump = 1; (w === 1 ? con : pro).sad = 1; cheer = 1; burst(50, [w === 1 ? PRO : CONTRA, GOLD]); shot = 'judge'; shotUntil = performance.now() + 2600; }
+      if (!firstLoad) { if (MD.id === 'court') { sfx('gavel', 0.6); sfx('cheer', 0.4, 700); } else if (MD.id === 'pitch') { sfx('cash', 0.5); sfx('cheer', 0.4, 500); } else sfx('cheer', 0.45); }
       if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
-  if (s.question && prevPhase === 'question') toast(hostName + ' asks', s.question);
+  if (s.question && prevPhase === 'question') { toast(hostName + ' asks', s.question); sfx('ooh', 0.4); }
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
+    if (!seenOver && !firstLoad) sfx('applause', 0.55);
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
@@ -830,11 +839,21 @@ applyTheme('candy');
 // A simple boom-bap beat under rap battles (WebAudio, no files): kick, snare, hat at 90 bpm, quiet under the voices.
 let beatCtx = null, beatTimer = null, beatOn = false;
 const beatTrack = new Audio(); beatTrack.loop = true; beatTrack.volume = 0.22; beatTrack.crossOrigin = 'anonymous';
+// Crowd effects made once with ElevenLabs Sound Effects (studio-audio.ts); silent until made, or while sound is off.
+const sfxCache = {};
+function sfx(name, vol = 0.5, delay = 0) {
+  const url = CFG.sounds && CFG.sounds[name];
+  if (!url || !soundOn) return;
+  setTimeout(() => { const a = (sfxCache[name] = sfxCache[name] || new Audio(url)).cloneNode(); a.volume = vol; a.play().catch(() => {}); }, delay);
+}
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
   if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }
   // A ready-made beat when the studio has one (room picks it by its address, so a show keeps the same track).
   // The room's own beat when its creator picked one, else a studio beat picked by the room's address.
+  // Other formats: their quiet bed (studio-audio.ts), far under the voices; nothing until it has been made.
+  if (MD.id !== 'rap') { const bed = CFG.beds && CFG.beds[MD.id]; if (bed) { beatTrack.volume = 0.08; beatTrack.src = bed; beatTrack.play().catch(() => {}); } return; }
+  beatTrack.volume = 0.22;
   if (ROOM_BEAT) { beatTrack.src = ROOM_BEAT; beatTrack.play().catch(() => {}); return; }
   const beats = CFG.rapBeats || [];
   if (beats.length) { let h = 0; for (const ch of String(room || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; beatTrack.src = beats[h % beats.length]; beatTrack.play().catch(() => {}); return; }
@@ -878,6 +897,10 @@ function frameLoop() {
     words.forEach((w, i) => w.classList.toggle('on', i < n));
     if (p >= 1) {
       const fin = current.x; current = null; $('cardPro').classList.remove('speaking'); $('cardContra').classList.remove('speaking'); shot = 'wide';
+      // The crowd reacts to each speech: laughs (and the odd playful boo) for roasts, a cheer for rap verses; a drum
+      // roll after the very last speech, before the result.
+      if (MD.id === 'roast') sfx(Math.random() < 0.3 ? 'boo' : 'laugh', 0.4); else if (MD.id === 'rap') sfx('cheer', 0.35);
+      if (fin.round === 3 && fin.side === 'contra') sfx('drumroll', 0.45, 600);
       if (REPLAY && fin.side === 'contra') { revealed = Math.max(revealed, fin.round); firstLoad = false; if (rawShow) render(rawShow); }
       setTimeout(startNext, REPLAY ? 1800 : 900);
     }
