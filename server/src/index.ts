@@ -4,10 +4,11 @@ import type { Env } from './env';
 import { api } from './api';
 import { byte } from './byte';
 import { watchPage } from './watch';
-import { depsFor, type App } from './deps';
+import { depsFor, depsOf, type App } from './deps';
 import { ACTIVE_PHASES, ensureDailyTopics, tick } from './engine';
 import { BYTE_DOC } from './byte-doc';
 import { landingPage } from './landing';
+import { ensureRapBeats, rapBeats } from './beats';
 import { PLAY_PAGE } from './play-page';
 
 /**
@@ -23,8 +24,9 @@ app.get('/', (c) => c.html(landingPage(c.env)));
 // Play in the browser (logic in public/play.js, a static asset built from web/play.ts).
 app.get('/play', (c) => c.html(PLAY_PAGE));
 app.get('/health', (c) => c.json({ ok: true, cluster: c.env.CLUSTER }));
-app.get('/watch/run/:runId', (c) => watchPage(c.env, { runId: c.req.param('runId') }));
-app.get('/watch/:room', (c) => watchPage(c.env, { room: c.req.param('room') }));
+// The stage gets the ready-made rap beats (beats.ts) in its config.
+app.get('/watch/run/:runId', async (c) => watchPage(c.env, { runId: c.req.param('runId') }, await rapBeats(depsOf(c)).catch(() => [])));
+app.get('/watch/:room', async (c) => watchPage(c.env, { room: c.req.param('room') }, await rapBeats(depsOf(c)).catch(() => [])));
 app.get('/byte/mimbar.md', (c) => c.text(BYTE_DOC.replace(/__BASE__/g, c.env.PUBLIC_URL), 200, { 'content-type': 'text/markdown; charset=utf-8' }));
 app.route('/', api);
 app.route('/', byte);
@@ -37,6 +39,8 @@ app.route('/', byte);
 async function scheduled(env: Env, ctx: ExecutionContext) {
   const deps = depsFor(env, env.PUBLIC_URL, (p) => ctx.waitUntil(p));
   await ensureDailyTopics(deps).catch((err) => console.error('topics', err));
+  // Ready-made rap beats: one per minute until all exist (a cheap key read once they do).
+  deps.defer(ensureRapBeats(deps).catch((err) => console.error('beats', err)));
   const end = Date.now() + 50_000;
   while (Date.now() < end) {
     const shows = await deps.store.listShows(ACTIVE_PHASES, 30).catch(() => []);

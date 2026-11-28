@@ -12,7 +12,7 @@ import { publicModes } from './modes';
  * audio (mouths and subtitles follow the speech clock even when the browser blocks sound), polls without checking
  * document.hidden, served as text/html with frame-ancestors for the arena.
  */
-export function watchPage(env: Env, target: { room?: string; runId?: string }): Response {
+export function watchPage(env: Env, target: { room?: string; runId?: string }, rapBeats: string[] = []): Response {
   const cfg = {
     room: target.room ?? null,
     runId: target.runId ?? null,
@@ -21,6 +21,8 @@ export function watchPage(env: Env, target: { room?: string; runId?: string }): 
     supabaseAnon: env.SUPABASE_ANON_KEY ?? null,
     // Show formats: side and round names per mode (modes.ts).
     modes: Object.fromEntries(publicModes().map((m) => [m.id, m])),
+    // Ready-made rap beats (made once with ElevenLabs Music); empty means the synthesized drum beat.
+    rapBeats,
   };
   const html = PAGE.replace('__CONFIG__', JSON.stringify(cfg).replace(/</g, '\\u003c'));
   return new Response(html, {
@@ -444,7 +446,7 @@ const portrait = () => innerHeight > innerWidth;
 let show = null, room = CFG.room, soundOn = false, firstLoad = true, lastToast = '', seenScores = [0, 0, 0], seenOver = false;
 const played = new Set(); const queue = []; let current = null;
 const audio = new Audio(); audio.preload = 'auto';
-$('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); beatCtx.resume(); } catch {} };
+$('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); beatCtx.resume(); } catch {} if (beatOn && beatTrack.src) beatTrack.play().catch(() => {}); };
 // Inside the app the WebView may autoplay: try sound at once and hide the button if it works.
 if (document.body.classList.contains('app')) { soundOn = true; $('sound').classList.add('hide'); }
 
@@ -803,9 +805,13 @@ applyTheme('candy');
 
 // A simple boom-bap beat under rap battles (WebAudio, no files): kick, snare, hat at 90 bpm, quiet under the voices.
 let beatCtx = null, beatTimer = null, beatOn = false;
+const beatTrack = new Audio(); beatTrack.loop = true; beatTrack.volume = 0.22; beatTrack.crossOrigin = 'anonymous';
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
-  if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; return; }
+  if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }
+  // A ready-made beat when the studio has one (room picks it by its address, so a show keeps the same track).
+  const beats = CFG.rapBeats || [];
+  if (beats.length) { let h = 0; for (const ch of String(room || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; beatTrack.src = beats[h % beats.length]; beatTrack.play().catch(() => {}); return; }
   try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   const ctx = beatCtx, gain = ctx.createGain(); gain.gain.value = 0.16; gain.connect(ctx.destination);
   const hit = (type, t) => {

@@ -7,6 +7,7 @@ import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
 import { FORECAST_MS, forecastOutcome, parseForecast } from './forecast';
+import { ensureRapBeats } from './beats';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -414,6 +415,8 @@ async function makeQuestions(deps: Deps, room: string) {
  * speech. Runs deferred; if it dies, the tick sees a stale `pending` and runs it again.
  */
 export async function generate(deps: Deps, room: string, what: 'opening' | 'answers' | 'closing'): Promise<void> {
+  // Rap battles: make sure the stage has its ready-made beats (made once, then reused).
+  if (what === 'opening') deps.defer(deps.store.getShow(room).then((x) => (x && x.mode === 'rap' ? ensureRapBeats(deps) : undefined)));
   const s = await deps.store.getShow(room);
   if (!s || s.phase !== what) return;
   const round = ROUND_OF[what];
