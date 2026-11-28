@@ -2,6 +2,8 @@
  * /play: Mimbar in the browser. The page is static HTML; the logic is public/play.js (built from web/play.ts), served
  * as a static asset. Same look as the landing page and the app: cream, candy colours, Fredoka.
  */
+import { NAV_CSS, navHtml } from './site-nav';
+
 export const PLAY_PAGE = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,14 +51,15 @@ textarea { width:100%; border:3px solid var(--line); border-radius:16px; padding
 .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:16px; font-weight:600; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
 .toast.show { opacity:1; } .toast.bad { background:#E11D48; }
 .note { background:#FFF3CC; border:3px solid var(--gold); border-radius:18px; padding:10px 14px; color:var(--ink2); margin-top:12px; }
+${NAV_CSS}
 @media (max-width:760px) { .roomgrid { grid-template-columns:1fr; } }
 /* Wide and 2K+ screens: more columns, larger type, the stage gets the room. */
 @media (min-width:1700px) { body { font-size:18px; } .grid { grid-template-columns:repeat(3,1fr); } h1 { font-size:46px; } .topic .t { font-size:22px; } }
 @media (min-width:2400px) { main { max-width:min(2000px, 92vw); } body { font-size:20px; } .roomgrid { grid-template-columns:480px 1fr; } }
 </style></head>
-<body><main>
+<body>${navHtml('play')}<main>
 <header>
-  <a class="brand" href="/"><svg width="44" height="44" viewBox="0 0 100 100"><path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="#8B5CF6"/><ellipse cx="36" cy="46" rx="7" ry="9" fill="#2D2150"/><ellipse cx="64" cy="46" rx="7" ry="9" fill="#2D2150"/><path d="M42 62 Q50 70 58 62" stroke="#2D2150" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><b>Mimbar</b><small>Watch &amp; bet in your browser · devnet</small></div></a>
+  <span class="muted">Watch &amp; bet in your browser · devnet</span>
   <div id="wallet"></div>
 </header>
 <div id="home">

@@ -9,7 +9,7 @@ import { ACTIVE_PHASES, ensureDailyTopics, tick } from './engine';
 import { BYTE_DOC } from './byte-doc';
 import { landingPage } from './landing';
 import { sponsorsPage } from './sponsors-page';
-import { activeAds } from './promos';
+import { shownAds } from './promos';
 import { PROMO_AD_FEE } from './generated';
 import { ensureRapBeats, rapBeats } from './beats';
 import { ensureStudioAudio, stageSounds } from './studio-audio';
@@ -36,7 +36,7 @@ const stageAudio = async (c: Context<App>) => {
 };
 app.get('/watch/run/:runId', async (c) => watchPage(c.env, { runId: c.req.param('runId') }, await stageAudio(c)));
 app.get('/watch/:room', async (c) => watchPage(c.env, { room: c.req.param('room') }, await stageAudio(c)));
-app.get('/sponsors', async (c) => c.html(sponsorsPage(await activeAds(depsOf(c)).catch(() => []), Number(PROMO_AD_FEE) / 1e6)));
+app.get('/sponsors', async (c) => c.html(sponsorsPage(await shownAds(depsOf(c)).catch(() => []), Number(PROMO_AD_FEE) / 1e6)));
 app.get('/byte/mimbar.md', (c) => c.text(BYTE_DOC.replace(/__BASE__/g, c.env.PUBLIC_URL), 200, { 'content-type': 'text/markdown; charset=utf-8' }));
 app.route('/', api);
 app.route('/', byte);

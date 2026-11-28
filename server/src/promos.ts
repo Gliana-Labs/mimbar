@@ -63,6 +63,19 @@ export async function applyBoost(deps: Deps, wallet: string, idHex: string, room
   return until;
 }
 
+/**
+ * House sponsors: Gliana Labs' own products, always listed AFTER the paid ads (a paying sponsor always comes first),
+ * labelled as ours so nobody mistakes them for a third party.
+ */
+export const HOUSE_ADS: Ad[] = [
+  { id: 'house-glianaai', text: 'GlianaAI: one API, 150+ AI models, pay per call. Powers the voices and words on this stage.', by: 'From Gliana Labs', link: 'https://ai.glianalabs.com/', until: 0 },
+  { id: 'house-motion', text: 'GlianaMotion: upload once, get edited short videos for every platform.', by: 'From Gliana Labs', link: 'https://motion.glianalabs.com/', until: 0 },
+];
+/** What viewers see: the paid ads (boosted first), then the house sponsors. */
+export async function shownAds(deps: Deps): Promise<Ad[]> {
+  return [...(await activeAds(deps)), ...HOUSE_ADS];
+}
+
 /** Records a paid boost on one of the wallet's own running ads. Returns when the boost ends. */
 export async function applyAdBoost(deps: Deps, wallet: string, idHex: string, adId: string): Promise<number> {
   const p = await readPromo(deps.env, wallet, idHex);

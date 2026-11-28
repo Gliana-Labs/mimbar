@@ -6,7 +6,7 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
-import { activeAds, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
+import { activeAds, shownAds, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
 import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
@@ -254,7 +254,7 @@ api.post('/api/profile', async (c) => {
 });
 
 // ── paid promotion (promos.ts): boost a room, or run an ad on every stage; paid on-chain with buy_promo ──
-api.get('/api/promos', async (c) => c.json({ ads: await activeAds(depsOf(c)), fees: { boost: Number(PROMO_BOOST_FEE) / 1e6, ad: Number(PROMO_AD_FEE) / 1e6 }, hours: { boost: BOOST_MS / 3.6e6, ad: AD_MS / 3.6e6 } }));
+api.get('/api/promos', async (c) => c.json({ ads: await shownAds(depsOf(c)), fees: { boost: Number(PROMO_BOOST_FEE) / 1e6, ad: Number(PROMO_AD_FEE) / 1e6 }, hours: { boost: BOOST_MS / 3.6e6, ad: AD_MS / 3.6e6 } }));
 api.post('/api/promos', async (c) => {
   const deps = depsOf(c);
   const wallet = await walletOf(c.env, c.req.header('authorization'));

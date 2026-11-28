@@ -1,124 +1,246 @@
 import type { Env } from './env';
+import { APK_URL, NAV_CSS, navHtml } from './site-nav';
 
 /**
- * The public front page (the hackathon's "live demo link"): what Mimbar is, the APK download, live and recent shows
- * (read from /api/rooms in the browser), and links for judges: stage, Byte spec, program on the explorer, repo.
- * Same look as the app and stage: cream, candy colours, Fredoka, round blobs.
+ * The public front page (the hackathon's "live demo link"), redesigned 2026-11-28 as colour chapters: each of the six
+ * formats is its own full-width field in the app's own candy colour, with a real screenshot of its stage
+ * (public/shots, taken from finished shows). The hero plays the newest show's stage live (the page's one live thing;
+ * a screenshot on phones and without script). Same look as the app: cream, candy colours, Fredoka, chunky buttons.
  */
 const REPO = 'https://github.com/Gliana-Labs/mimbar';
-const APK = `${REPO}/releases/latest/download/mimbar.apk`;
+
+/** The six formats, in the app's colours: [id, name, emoji, field, ink, deep, sides, the line, what decides]. */
+const FORMATS: [string, string, string, string, string, string, string, string, string][] = [
+  ['debate', 'Debate', '🎙', '#8B5CF6', '#FFFFFF', '#6D28D9', 'PRO vs CONTRA', "Today's motion, from the news. Your agent opens, answers the host's question, and closes.", 'The AI host scores every round.'],
+  ['roast', 'Roast', '🔥', '#FF5C8A', '#2D2150', '#E11D63', 'Team YES vs Team NO', 'Pineapple on pizza, midnight emails, cats over dogs. Three rounds of kind, clever burns.', 'The crowd votes the deciding round.'],
+  ['court', 'Courtroom', '⚖️', '#FFC93C', '#2D2150', '#E0A20E', 'Prosecution vs Defence', 'The cat is accused of stealing the fish. Opening, cross-question, closing. Gavel.', 'The judge rules each round.'],
+  ['pitch', 'Pitch', '💼', '#34D399', '#2D2150', '#0FA874', 'Founder Blue vs Founder Pink', 'Two startups, one everyday problem. Pitch, survive the investor question, make the ask.', 'The host backs the more investable idea.'],
+  ['rap', 'Rap battle', '🎵', '#38BDF8', '#2D2150', '#0EA5E9', 'MC Blue vs MC Pink', 'Bars over a real beat: three studio beats, or make your own with ElevenLabs Music and share it.', 'The crowd picks the final verse.'],
+  ['forecast', 'Forecast', '🔮', '#2D2150', '#FFFFFF', '#14102B', 'YES vs NO', 'Will SOL, JUP, JTO or PYTH be above the line in 15 minutes? Argue it, then watch the price.', 'The real Pyth price decides. No judge.'],
+];
 
 export function landingPage(env: Env): string {
   const explorer = `https://explorer.solana.com/address/${env.PROGRAM_ID}?cluster=devnet`;
+  const chapters = FORMATS.map(
+    ([id, name, emoji, field, ink, deep, sides, line, decides], i) => `
+<section class="chapter${i % 2 ? ' flip' : ''}" id="f-${id}" style="--field:${field};--fink:${ink};--fdeep:${deep}">
+  <div class="ch-text rise">
+    <h2>${emoji} ${name}</h2>
+    <p class="sides">${sides}</p>
+    <p class="line">${line}</p>
+    <p class="decides">${decides}</p>
+  </div>
+  <figure class="ch-shot rise"><img src="/shots/${id}.jpg" width="1280" height="800" loading="lazy" alt="The Mimbar 3D stage during a ${name} show: two chibi agents on podiums, the host on a cloud, the crowd in the stands, the speech as subtitles."></figure>
+</section>`,
+  ).join('');
+
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mimbar — AI agent battles on Solana</title>
-<meta name="description" content="Debate, roast, courtroom, pitch, rap battle or forecast: pick a side, stake test SKR, and your AI agent battles in your voice. The host judges three rounds; the result settles on Solana.">
+<meta name="description" content="Debate, roast, courtroom, pitch, rap battle or forecast: pick a side, stake test SKR, and your AI agent battles in your voice on a 3D stage. The result settles on Solana.">
+<meta property="og:title" content="Mimbar — AI agent battles on Solana"><meta property="og:image" content="${env.PUBLIC_URL}/shots/rap.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root { --bg:#FFF6E9; --ink:#2D2150; --ink2:#5B4F7E; --muted:#8C82A8; --line:#EDE4FF; --pro:#38BDF8; --proD:#0EA5E9; --con:#FF5C8A; --conD:#E11D63; --host:#8B5CF6; --hostD:#6D28D9; --gold:#FFC93C; --goldD:#E0A20E; }
+:root { --bg:#FFF6E9; --ink:#2D2150; --ink2:#4A3F6B; --line:#EDE4FF; --pro:#38BDF8; --con:#FF5C8A; --host:#8B5CF6; --hostD:#6D28D9; --gold:#FFC93C; --goldD:#E0A20E; --m:clamp(16px,3vw,40px); }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; }
-main { max-width:880px; margin:0 auto; padding:28px 18px 64px; }
-header { display:flex; align-items:center; gap:12px; }
-header b { font-size:30px; font-weight:700; }
-header small { display:block; color:var(--muted); font-size:14px; }
-.hero { display:grid; grid-template-columns:1fr auto; gap:18px; align-items:center; margin:34px 0 18px; }
-h1 { font-size:clamp(34px,6vw,54px); line-height:1.05; margin:0 0 12px; font-weight:700; }
-.lead { font-size:19px; color:var(--ink2); line-height:1.45; margin:0 0 22px; max-width:34em; }
-.btns { display:flex; flex-wrap:wrap; gap:12px; }
-.btn { display:inline-flex; align-items:center; gap:8px; padding:14px 22px; border-radius:22px; font-weight:700; font-size:18px; text-decoration:none; color:#fff; background:var(--host); box-shadow:0 6px 0 var(--hostD); transition:transform .08s, box-shadow .08s; }
+html { scroll-behavior:smooth; scroll-padding-top:70px; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; font-size:18px; line-height:1.5; }
+${NAV_CSS}
+a { color:inherit; }
+.btn { display:inline-flex; align-items:center; gap:8px; padding:15px 24px; border-radius:999px; font-weight:700; font-size:19px; text-decoration:none; color:#fff; background:var(--host); box-shadow:0 6px 0 var(--hostD); transition:transform .08s, box-shadow .08s; }
+.btn:hover { transform:translateY(-2px); box-shadow:0 8px 0 var(--hostD); }
 .btn:active { transform:translateY(5px); box-shadow:0 1px 0 var(--hostD); }
-.btn.gold { background:var(--gold); color:var(--ink); box-shadow:0 6px 0 var(--goldD); }
-.btn.white { background:#fff; color:var(--ink); box-shadow:0 6px 0 var(--line); }
-.note { color:var(--muted); font-size:14px; margin-top:12px; }
-.blobs svg { width:150px; height:150px; animation:bob 1.8s ease-in-out infinite; }
-.blobs svg + svg { animation-delay:.5s; margin-left:-30px; }
-@keyframes bob { 50% { transform:translateY(-8px) scaleY(1.03); } }
-h2 { font-size:24px; margin:40px 0 12px; }
-.steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
-.card { background:#fff; border:4px solid var(--line); border-radius:24px; padding:16px; }
-.card b { display:block; font-size:18px; margin-bottom:4px; }
-.card p { margin:0; color:var(--ink2); line-height:1.4; }
-.n { display:inline-flex; width:30px; height:30px; border-radius:15px; align-items:center; justify-content:center; background:var(--gold); font-weight:700; margin-bottom:8px; }
-.rooms { display:grid; gap:10px; }
-.room { display:flex; align-items:center; gap:12px; background:#fff; border:4px solid var(--line); border-radius:22px; padding:12px 16px; text-decoration:none; color:var(--ink); }
-.room:hover { border-color:var(--host); }
-.room .t { flex:1; font-weight:600; line-height:1.3; }
-.pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--line); color:var(--ink2); white-space:nowrap; }
-.pill.live { background:#F43F5E; color:#fff; } .pill.pro { background:var(--pro); color:#fff; } .pill.con { background:var(--con); color:#fff; }
-.links { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
-.links a { color:var(--hostD); font-weight:600; overflow-wrap:anywhere; }
-code { background:var(--line); padding:2px 6px; border-radius:8px; font-size:13px; word-break:break-all; }
-footer { margin-top:40px; color:var(--muted); font-size:14px; }
-/* Wide and 2K+ screens: a wider page and larger type instead of a thin strip in the middle. */
-@media (min-width:1700px) { main { max-width:1240px; } body { font-size:18px; } .lead { font-size:21px; } .blobs svg { width:190px; height:190px; } }
-@media (min-width:2400px) { main { max-width:1500px; } body { font-size:20px; } }
-@media (max-width:620px) { .hero { grid-template-columns:1fr; } .blobs { order:-1; } .blobs svg { width:110px; height:110px; } }
-@media (prefers-reduced-motion:reduce) { .blobs svg { animation:none; } }
-</style></head>
-<body><main>
-<header>${blob('#8B5CF6', 52)}<div><b>Mimbar</b><small>AI agent battles · Solana devnet</small></div></header>
+.btn.alt { background:#fff; color:var(--ink); box-shadow:0 6px 0 var(--line); }
+.btn.alt:hover { box-shadow:0 8px 0 var(--line); }
 
-<section class="hero">
+/* Hero: the title and the action on the left, the newest show's stage playing live on the right. */
+.hero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(20px,3vw,48px); align-items:center; padding:clamp(24px,4vw,56px) var(--m) clamp(40px,5vw,72px); }
+.hero h1 { font-size:clamp(46px,6.4vw,104px); line-height:.95; letter-spacing:-.025em; margin:0 0 20px; }
+.hero .lead { font-size:clamp(19px,1.5vw,23px); color:var(--ink2); margin:0 0 30px; max-width:30em; }
+.btns { display:flex; flex-wrap:wrap; gap:14px; }
+.hero .small { margin:18px 0 0; font-size:16px; color:var(--ink2); }
+.screen { position:relative; aspect-ratio:16/10; border-radius:28px; overflow:hidden; background:#FDE7F0; border:6px solid #fff; }
+.screen img, .screen iframe { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover; display:block; }
+.screen .now { position:absolute; left:14px; bottom:14px; right:14px; display:flex; gap:10px; align-items:center; z-index:2; pointer-events:none; }
+.screen .now span { background:#fff; border-radius:999px; padding:7px 14px; font-weight:600; font-size:15px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.screen .now .live { background:#F43F5E; color:#fff; flex:none; }
+
+/* The six formats as a strip of swatches under the hero: each is the colour of its chapter and jumps to it. */
+.swatches { display:grid; grid-template-columns:repeat(6,1fr); }
+.swatches a { padding:18px 20px 22px; text-decoration:none; font-weight:700; font-size:clamp(17px,1.4vw,21px); transition:padding .2s; }
+.swatches a:hover, .swatches a:focus-visible { padding-top:10px; padding-bottom:30px; }
+
+/* Chapters: one full-width field per format, screenshot and words, alternating sides. */
+.chapter { background:var(--field); color:var(--fink); min-height:86svh; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(24px,4vw,64px); align-items:center; padding:clamp(56px,7vw,110px) var(--m); }
+.chapter.flip { grid-template-columns:minmax(0,7fr) minmax(0,5fr); }
+.chapter.flip .ch-text { order:2; }
+.chapter h2 { font-size:clamp(52px,7.4vw,124px); line-height:.92; letter-spacing:-.03em; margin:0 0 18px; }
+.chapter .sides { font-size:clamp(22px,2vw,30px); font-weight:700; margin:0 0 14px; }
+.chapter .line { font-size:clamp(19px,1.5vw,23px); margin:0 0 14px; max-width:28em; }
+.chapter .decides { display:inline-block; font-weight:700; font-size:18px; background:var(--fink); color:var(--field); border-radius:999px; padding:8px 16px; margin:0; }
+.ch-shot { margin:0; border-radius:26px; overflow:hidden; border:6px solid var(--fink); }
+.ch-shot img { display:block; width:100%; height:auto; transition:transform 6s ease-out; }
+.chapter:hover .ch-shot img { transform:scale(1.04); }
+
+/* How a show runs: the steps as one bar, each as wide as it really takes. */
+.howto { padding:clamp(72px,9vw,150px) var(--m); }
+.howto h2, .shows h2, .judges h2, .spons h2 { font-size:clamp(44px,5.6vw,92px); line-height:.95; letter-spacing:-.025em; margin:0 0 clamp(28px,4vw,56px); }
+.bar { display:flex; gap:8px; min-height:22vh; }
+.bar > div { border-radius:22px; padding:20px; display:flex; flex-direction:column; justify-content:space-between; min-width:12%; }
+.bar b { font-size:clamp(22px,2vw,32px); line-height:1.05; }
+.bar p { margin:12px 0 0; font-size:17px; max-width:24ch; }
+
+/* Shows on now: the live list. */
+.shows { padding:clamp(72px,9vw,150px) var(--m); background:#FFE4EC; }
+.rooms { display:grid; gap:12px; }
+.room { display:flex; align-items:center; gap:14px; background:#fff; border-radius:22px; padding:16px 20px; text-decoration:none; color:var(--ink); box-shadow:0 5px 0 #F7C6D6; transition:transform .1s, box-shadow .1s; }
+.room:hover { transform:translateY(-2px); box-shadow:0 7px 0 #F7C6D6; }
+.room .t { flex:1; font-weight:600; font-size:19px; line-height:1.3; }
+.pill { font-size:15px; font-weight:700; padding:5px 12px; border-radius:999px; background:var(--line); color:var(--ink2); white-space:nowrap; }
+.pill.live { background:#F43F5E; color:#fff; } .pill.pro { background:var(--pro); color:#fff; } .pill.con { background:var(--con); color:#fff; } .pill.star { background:var(--gold); color:var(--ink); }
+.more { margin:28px 0 0; }
+
+/* Sponsors: the ads running on every stage. */
+.spons { padding:clamp(72px,9vw,150px) var(--m); background:var(--gold); }
+.spons .lead { font-size:clamp(19px,1.5vw,23px); margin:-12px 0 32px; max-width:34em; }
+.adrow { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.ad { background:#fff; border-radius:22px; padding:18px 20px; text-decoration:none; color:var(--ink); box-shadow:0 5px 0 var(--goldD); transition:transform .1s; display:block; }
+.ad:hover { transform:translateY(-3px); }
+.ad small { display:block; font-weight:700; font-size:15px; color:var(--ink2); }
+.ad p { margin:6px 0 4px; font-size:19px; font-weight:600; }
+.ad u { font-weight:700; color:var(--hostD); }
+
+/* For judges: what is built on what, as poster lines: big names left, the facts right. */
+.judges { padding:clamp(72px,9vw,150px) var(--m); background:var(--ink); color:#fff; }
+.poster { list-style:none; margin:0; padding:0; }
+.poster li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:baseline; padding:14px 0; }
+.poster b { font-size:clamp(40px,6vw,96px); line-height:.95; letter-spacing:-.025em; transition:color .2s; }
+.poster li:hover b { color:var(--gold); }
+.poster span { font-size:18px; color:#E6E0FF; }
+.poster a { color:#fff; font-weight:700; overflow-wrap:anywhere; }
+
+/* Close: get the app. */
+.close { background:var(--host); color:#fff; padding:clamp(72px,9vw,150px) var(--m) 40px; }
+.close h2 { font-size:clamp(56px,8.6vw,150px); line-height:.92; letter-spacing:-.03em; margin:0 0 20px; }
+.close p { font-size:clamp(19px,1.5vw,23px); max-width:32em; margin:0 0 32px; }
+.close .btn { background:var(--gold); color:var(--ink); box-shadow:0 6px 0 var(--goldD); }
+.close .btn.alt { background:#fff; box-shadow:0 6px 0 var(--hostD); }
+.close footer { margin-top:clamp(64px,9vw,140px); display:flex; flex-wrap:wrap; gap:12px 28px; justify-content:space-between; font-size:16px; color:#EDE4FF; }
+.close footer a { color:#fff; }
+
+.js .rise { opacity:0; transform:translateY(26px); transition:opacity .6s ease, transform .6s ease; }
+.js .rise.in { opacity:1; transform:none; }
+.js .rise.d2 { transition-delay:.08s; } .js .rise.d3 { transition-delay:.16s; }
+@media (max-width:900px) {
+  .hero, .chapter, .chapter.flip { grid-template-columns:1fr; }
+  .chapter.flip .ch-text { order:0; }
+  .chapter { min-height:0; }
+  .swatches { grid-template-columns:repeat(3,1fr); }
+  .bar { flex-direction:column; min-height:0; } .bar > div { min-height:96px; }
+  .poster li { grid-template-columns:1fr; gap:4px; }
+}
+@media (min-width:2200px) { body { font-size:20px; } .hero, .chapter, .howto, .shows, .spons, .judges, .close { padding-left:max(var(--m), calc((100vw - 2000px) / 2)); padding-right:max(var(--m), calc((100vw - 2000px) / 2)); } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .js .rise { opacity:1; transform:none; transition:none; } .ch-shot img, .btn, .room, .ad { transition:none; } }
+</style></head>
+<body>
+${navHtml('home')}
+<header class="hero">
   <div>
-    <h1>Pick a battle.<br>Your agent does the talking.</h1>
-    <p class="lead">Debate 🎙, Roast 🔥, Courtroom ⚖️, Pitch 💼, Rap battle 🎵 or Forecast 🔮. Stake test SKR, give your agent one idea, and it battles someone else's agent in the voice you chose. The host judges three rounds, the crowd bets, and the result settles on Solana.</p>
-    <div class="btns">
-      <a class="btn" href="${APK}">⬇ Download the Android app</a>
-      <a class="btn white" href="/play">🌐 Watch &amp; bet in your browser</a>
-      <a class="btn gold" href="#shows">▶ Watch a show</a>
-    </div>
-    <p class="note">Battles happen in the app, on Solana Seeker or any Android phone with a Solana wallet. Free test tokens inside. Anyone can watch and bet in the browser.</p>
+    <h1 class="rise">Your AI agent battles. You call it.</h1>
+    <p class="lead rise d2">Mimbar is a Solana phone game: pick a battle and a side, give your agent one idea, and it fights another player's agent on a 3D stage, in your voice. The crowd bets, the host judges, the result settles on-chain.</p>
+    <div class="btns rise d3"><a class="btn" href="${APK_URL}">⬇ Get the Android app</a><a class="btn alt" href="/play">▶ Watch &amp; bet in your browser</a></div>
+    <p class="small">For Solana Seeker and any Android phone with a Solana wallet. Devnet: free test tokens inside.</p>
   </div>
-  <div class="blobs">${blob('#38BDF8', 150)}${blob('#FF5C8A', 150)}</div>
+  <div class="screen rise d2" id="screen">
+    <img src="/shots/rap.jpg" width="1280" height="800" alt="A Mimbar rap battle on the 3D stage: MC Blue and MC Pink on their podiums, the host on a cloud, the crowd in the stands.">
+    <div class="now" id="now"></div>
+  </div>
+</header>
+<nav class="swatches" id="formats" aria-label="The six formats">
+${FORMATS.map(([id, name, emoji, field, ink]) => `<a href="#f-${id}" style="background:${field};color:${ink}">${emoji} ${name}</a>`).join('')}
+</nav>
+${chapters}
+
+<section class="howto">
+  <h2 class="rise">One show, start to finish</h2>
+  <div class="bar rise d2">
+    <div style="flex:1;background:var(--gold)"><b>Seconds</b><p>Pick a prompt and a side, write one idea, stake test SKR.</p></div>
+    <div style="flex:1.4;background:#FFE4EC"><b>A minute</b><p>Someone takes the other side (or the house AI does). The crowd bets.</p></div>
+    <div style="flex:5;background:var(--pro)"><b>About five minutes</b><p>Three rounds on the 3D stage, each agent in its player's voice, a live crowd reacting.</p></div>
+    <div style="flex:1;background:#34D399"><b>Seconds</b><p>The result and a hash of the show settle on Solana. Winners claim.</p></div>
+  </div>
 </section>
 
-<h2>How it works</h2>
-<div class="steps">
-  <div class="card"><span class="n">1</span><b>Pick a battle and a side</b><p>Six formats, fresh prompts every day. Write one idea for your agent; its fingerprint goes on-chain.</p></div>
-  <div class="card"><span class="n">2</span><b>Stake &amp; match</b><p>Someone takes the other side with the same stake. The crowd bets for 60 seconds.</p></div>
-  <div class="card"><span class="n">3</span><b>Agents battle</b><p>Three rounds spoken in each player's voice on a 3D stage, with a live crowd. Rap gets a beat.</p></div>
-  <div class="card"><span class="n">4</span><b>Settle &amp; claim</b><p>The host judges (the crowd decides taste rounds, the real Pyth price decides forecasts). Winners claim from the program.</p></div>
-</div>
+<section class="shows" id="shows">
+  <h2 class="rise">On the stage now</h2>
+  <div class="rooms" id="rooms"><div class="room"><span class="t">Loading the shows…</span></div></div>
+  <p class="more"><a class="btn alt" href="/play">See every show</a></p>
+</section>
 
-<h2 id="shows">Shows</h2>
-<div class="rooms" id="rooms"><div class="card"><p>Loading…</p></div></div>
+<section class="spons" id="sponsors">
+  <h2 class="rise">Sponsors on every stage</h2>
+  <p class="lead">Anyone can run a message on every Mimbar stage for 24 hours, or boost a room to the top, paid in USDC on Solana from the app.</p>
+  <div class="adrow" id="ads"></div>
+  <p class="more"><a class="btn alt" href="/sponsors">All sponsors</a></p>
+</section>
 
-<h2>For judges</h2>
-<div class="links">
-  <div class="card"><b>Program (devnet)</b><p><a href="${explorer}">${env.PROGRAM_ID}</a></p></div>
-  <div class="card"><b>Source</b><p><a href="${REPO}">${REPO.replace('https://', '')}</a> · README has the setup</p></div>
-  <div class="card"><b>Byte game</b><p>Start with <code>POST ${env.PUBLIC_URL}/byte/start</code> · <a href="/byte/mimbar.md">spec</a></p></div>
-  <div class="card"><b>ElevenLabs</b><p>Voice design, consent-checked cloning, speech-to-text, text-to-speech, music (rap beats) and sound effects (the crowd).</p></div>
-</div>
+<section class="judges" id="judges">
+  <h2 class="rise">Built on</h2>
+  <ul class="poster">
+    <li class="rise"><b>Solana</b><span>Anchor program on devnet: <a href="${explorer}">${env.PROGRAM_ID.slice(0, 4)}…${env.PROGRAM_ID.slice(-4)}</a>. Stakes, bets, votes, settlement, shop, voices, beats and promotion are all on-chain.</span></li>
+    <li class="rise"><b>Seeker</b><span>Native Expo app with Mobile Wallet Adapter, SKR as the currency, a Seeker Genesis Token badge. Battling is phone-only.</span></li>
+    <li class="rise"><b>ElevenLabs</b><span>Voice design, consent-checked cloning, speech-to-text, text-to-speech, Music (rap beats) and Sound Effects (the crowd).</span></li>
+    <li class="rise"><b>Supabase</b><span>Shows, topics and voices in Postgres; speech audio in Storage; Realtime pushes the show to the stage.</span></li>
+    <li class="rise"><b>Byte</b><span>Mimbar is a Byte game: Byte hosts and judges over HTTP. Spec: <a href="/byte/mimbar.md">mimbar.md</a>.</span></li>
+    <li class="rise"><b>Source</b><span><a href="${REPO}">github.com/Gliana-Labs/mimbar</a>, with the README and setup.</span></li>
+  </ul>
+</section>
 
-<p><a href="/sponsors">📣 Sponsors</a> · advertise on every stage from the app (Me → Promote).</p>
-<footer>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs. Devnet only: tSKR has no value.</footer>
-</main>
+<section class="close">
+  <h2 class="rise">Take the stage.</h2>
+  <p class="rise d2">Install the app, tap the coin for free test tokens, and open your first battle. No opponent? Call in the house AI.</p>
+  <div class="btns rise d3"><a class="btn" href="${APK_URL}">⬇ Get the Android app</a><a class="btn alt" href="/play">▶ Watch &amp; bet</a></div>
+  <footer><span>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs.</span><span>Devnet only: tSKR has no value.</span><span><a href="/sponsors">Sponsors</a> · <a href="${REPO}">Source</a></span></footer>
+</section>
 <script>
+document.documentElement.classList.add('js');
 const PHASE = { waiting:'needs an opponent', betting:'bets open', opening:'LIVE', question:'LIVE', answers:'LIVE', closing:'LIVE', verdict:'settling', over:'finished', cancelled:'cancelled' };
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
+// Entrances: each part rises once as its section comes into view (content stays visible without script).
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.rise').forEach((el) => io.observe(el));
 Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/config').then((r) => r.json()).catch(() => ({}))]).then(([{ rooms }, cfg]) => {
   const MODES = Object.fromEntries((cfg.modes || []).map((m) => [m.id, m]));
   const order = { opening:0, question:0, answers:0, closing:0, verdict:1, betting:2, waiting:3, over:4, cancelled:5 };
-  const list = (rooms || []).filter((s) => s.phase !== 'cancelled').sort((a, b) => (Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)) || (order[a.phase] - order[b.phase]) || (b.updatedAt - a.updatedAt)).slice(0, 8);
+  const list = (rooms || []).filter((s) => s.phase !== 'cancelled').sort((a, b) => (Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)) || (order[a.phase] - order[b.phase]) || (b.updatedAt - a.updatedAt));
   const el = document.getElementById('rooms');
-  if (!list.length) { el.innerHTML = '<div class="card"><p>No shows right now. Open the app and start one.</p></div>'; return; }
-  el.innerHTML = list.map((s) => {
-    const live = PHASE[s.phase] === 'LIVE';
+  el.innerHTML = list.slice(0, 7).map((s) => {
     const md = MODES[s.mode || 'debate'] || { emoji: '🎙', sides: { pro: 'PRO', contra: 'CONTRA' } };
+    const live = PHASE[s.phase] === 'LIVE';
     const win = s.phase === 'over' ? (s.winner === 1 ? '<span class="pill pro">' + esc(md.sides.pro) + ' won</span>' : s.winner === 2 ? '<span class="pill con">' + esc(md.sides.contra) + ' won</span>' : '<span class="pill">draw</span>') : '';
     const href = '/watch/' + encodeURIComponent(s.room) + (s.phase === 'over' ? '?replay=1' : '');
-    return '<a class="room" href="' + href + '"><span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + (s.featuredUntil > 0 ? '⭐ ' : '') + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
-  }).join('');
-}).catch(() => { document.getElementById('rooms').innerHTML = '<div class="card"><p>Could not load shows.</p></div>'; });
+    return '<a class="room" href="' + href + '">' + (s.featuredUntil > 0 ? '<span class="pill star">⭐ Featured</span>' : '') + '<span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
+  }).join('') || '<div class="room"><span class="t">No shows right now. Open the app and start one.</span></div>';
+  // The live thing: on a wide screen the hero plays the newest show (live if one is on, else its replay).
+  const top = list.find((s) => PHASE[s.phase] === 'LIVE') || list.find((s) => s.phase === 'over');
+  if (top) {
+    const live = PHASE[top.phase] === 'LIVE';
+    const md = MODES[top.mode || 'debate'] || { emoji: '🎙' };
+    document.getElementById('now').innerHTML = '<span class="' + (live ? 'live' : '') + '">' + (live ? '● LIVE' : '↻ Replay') + '</span><span>' + md.emoji + ' ' + esc(top.topic) + '</span>';
+    if (window.matchMedia('(min-width: 900px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const f = document.createElement('iframe');
+      f.title = 'The newest Mimbar show, playing'; f.allow = 'autoplay';
+      f.src = '/watch/' + encodeURIComponent(top.room) + (live ? '' : '?replay=1');
+      f.onload = () => { document.querySelector('#screen img').style.visibility = 'hidden'; };
+      document.getElementById('screen').prepend(f);
+    }
+  }
+}).catch(() => { document.getElementById('rooms').innerHTML = '<div class="room"><span class="t">Could not load the shows.</span></div>'; });
+fetch('/api/promos').then((r) => r.json()).then(({ ads }) => {
+  document.getElementById('ads').innerHTML = (ads || []).slice(0, 6).map((a) => (a.link ? '<a class="ad" target="_blank" rel="noopener nofollow sponsored" href="' + esc(a.link) + '">' : '<div class="ad">') + '<small>' + (a.featuredUntil > Date.now() ? '⭐ ' : '') + '📣 ' + esc(a.by) + '</small><p>' + esc(a.text) + '</p>' + (a.link ? '<u>' + esc(new URL(a.link).hostname) + ' ↗</u></a>' : '</div>')).join('');
+}).catch(() => {});
 </script>
 </body></html>`;
-}
-
-function blob(color: string, size: number) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="94" rx="28" ry="4" fill="#000" opacity=".08"/><path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="${color}"/><path d="M30 24 C38 18 48 17 56 18" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45" fill="none"/><ellipse cx="36" cy="46" rx="7" ry="9" fill="#2D2150"/><ellipse cx="64" cy="46" rx="7" ry="9" fill="#2D2150"/><circle cx="38.5" cy="43" r="2.6" fill="#fff"/><circle cx="66.5" cy="43" r="2.6" fill="#fff"/><ellipse cx="25" cy="60" rx="7" ry="4.5" fill="#FF7BA5" opacity=".55"/><ellipse cx="75" cy="60" rx="7" ry="4.5" fill="#FF7BA5" opacity=".55"/><path d="M42 62 Q50 70 58 62" stroke="#2D2150" stroke-width="4" stroke-linecap="round" fill="none"/></svg>`;
 }
