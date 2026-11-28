@@ -3,8 +3,8 @@
  * sponsors are ordered by how much was boosted, so a bigger boost sits higher. Above BOOST_CONFIRM the app asks first.
  */
 import { useState } from 'react'
-import { Alert, Pressable, Text, TextInput, View } from 'react-native'
-import { s } from './kit'
+import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native'
+import { GameButton, s } from './kit'
 import { c, f } from './theme'
 
 export const BOOST_MIN = 0.5
@@ -55,5 +55,51 @@ export function BoostAmount({ value, onChange }: { value: number; onChange: (v: 
         accessibilityLabel="Your own boost amount in USDC"
       />
     </View>
+  )
+}
+
+/**
+ * The boost sheet: opened from a ⚡ Boost button next to what is being boosted (a room, a sponsor listing), so the
+ * amount is chosen right there. Big amounts are confirmed by the caller (confirmBoost) before the wallet opens.
+ */
+export function BoostSheet({
+  title,
+  balance,
+  busy,
+  retry,
+  onClose,
+  onBoost,
+}: {
+  /** What is being boosted, e.g. the room's topic or the sponsor's message; null hides the sheet. */
+  title: string | null
+  balance: number
+  busy: boolean
+  /** A paid boost the server has not applied yet: the button retries it instead of paying again. */
+  retry: boolean
+  onClose: () => void
+  onBoost: (amount: number) => void
+}) {
+  const [amount, setAmount] = useState(0.5)
+  return (
+    <Modal visible={title !== null} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(45,33,80,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <View style={{ backgroundColor: c.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 36, gap: 12 }}>
+        <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>⚡ Boost</Text>
+        <Text style={{ fontFamily: f.bold, color: c.ink2 }} numberOfLines={2}>{title ?? ''}</Text>
+        <BoostAmount value={amount} onChange={setAmount} />
+        <Text style={{ fontFamily: f.medium, fontSize: 13, color: c.muted }}>
+          On top for an hour, the biggest boost first. You have {balance.toFixed(2)} USDC.
+        </Text>
+        <GameButton
+          label={busy ? 'Working…' : retry ? 'Send again (already paid)' : `Boost · ${amount.toFixed(2)} USDC`}
+          busy={busy}
+          disabled={!retry && balance < amount}
+          color={c.gold}
+          deep={c.goldDeep}
+          textColor={c.ink}
+          onPress={() => onBoost(amount)}
+        />
+      </View>
+    </Modal>
   )
 }

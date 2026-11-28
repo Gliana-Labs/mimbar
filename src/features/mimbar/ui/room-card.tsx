@@ -33,12 +33,12 @@ function RoomRow({ show, even }: { show: Show; even: boolean }) {
   return (
     <Pressable onPress={() => router.push(`/room/${show.room}`)} accessibilityRole="button" accessibilityLabel={`${ph.label}: ${show.topic}`}>
       {({ pressed }) => (
-        <View style={{ flexDirection: 'row', backgroundColor: pressed ? c.line : even ? '#FBF8FF' : '#fff' }}>
-          <View style={{ width: 8, backgroundColor: FORMAT_COLOR[show.mode ?? 'debate'] ?? c.host }} />
+        <View style={{ flexDirection: 'row', backgroundColor: pressed ? c.line : (show.featuredUntil ?? 0) > 0 ? c.goldSoft : even ? '#FBF8FF' : '#fff' }}>
+          <View style={{ width: 8, backgroundColor: (show.featuredUntil ?? 0) > 0 ? c.gold : (FORMAT_COLOR[show.mode ?? 'debate'] ?? c.host) }} />
           <View style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 14, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <Chip label={ph.label} color={ph.color} bg={ph.bg} />
-              {(show.featuredUntil ?? 0) > 0 ? <Chip label={`⚡ ${((show.boostAmount ?? 0) / 1e6).toFixed(2)}`} color={c.ink} bg={c.gold} /> : null}
+              {(show.featuredUntil ?? 0) > 0 ? <Chip label={`⚡ ${((show.boostAmount ?? 0) / 1e6).toFixed(2)} boosted`} color={c.ink} bg={c.gold} /> : null}
               {show.house ? <Chip label="HOUSE" /> : null}
               <View style={{ flex: 1 }} />
               <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 14 }}>🪙 {fromBase(show.stake) || 'Free'}</Text>

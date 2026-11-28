@@ -8,7 +8,7 @@ import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import * as api from '../features/mimbar/data-access/mimbar-api'
-import { Body, GameButton, Small } from '../features/mimbar/ui/kit'
+import { Body, Chip, GameButton, Small } from '../features/mimbar/ui/kit'
 import { c, f } from '../features/mimbar/ui/theme'
 import { RankBadge } from '../features/mimbar/ui/rank'
 
@@ -37,11 +37,12 @@ export default function SponsorsScreen() {
               return (
                 <Pressable key={a.id} onPress={() => router.push(`/sponsor/${a.id}`)} accessibilityRole="button">
                   {({ pressed }) => (
-                    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
+                    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff', borderLeftWidth: featured ? 6 : 0, borderLeftColor: c.gold }}>
                     <View style={{ width: 40, alignItems: 'center' }}><RankBadge rank={a.rank} /></View>
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Small style={{ fontFamily: f.bold }}>{`${featured ? `⚡ ${((a.boost ?? 0) / 1e6).toFixed(2)} boost · ` : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
+                      <Small style={{ fontFamily: f.bold }}>{a.by}</Small>
                       <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>
+                      {featured ? <Chip label={`⚡ ${((a.boost ?? 0) / 1e6).toFixed(2)} boosted`} color={c.ink} bg={c.gold} /> : null}
                       {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{a.link.replace(/^https:\/\//, '').replace(/\/$/, '')}</Small> : null}
                     </View>
                     <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 18 }}>›</Text>

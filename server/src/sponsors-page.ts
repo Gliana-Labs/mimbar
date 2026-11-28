@@ -12,13 +12,12 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
     ? ads
         .map((a) => {
           const host = a.link ? new URL(a.link).hostname : '';
-          const status = !a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ' · listed';
           const star = (a.featuredUntil ?? 0) > Date.now() ? `⚡ ${((a.boost ?? 0) / 1e6).toFixed(2)} BOOST · ` : '';
           // Rank badge (by total paid) and the row opens the sponsor's detail page.
           const r = (a as Ad & { rank?: number }).rank ?? 0;
           const badge = r ? `<span class="coin c${Math.min(r, 4)}">${r}</span>` : '';
           const paid = a.paid ? ` · ${(a.paid / 1e6).toFixed(2)} USDC` : '';
-          const inner = `<span class="rk">${badge}</span><small>${star}📣 ${esc(a.by)}${status}${paid}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)}</u>` : ''}`;
+          const inner = `<span class="rk">${badge}</span><small>${star}📣 ${esc(a.by)}${paid}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)}</u>` : ''}`;
           return `<a class="card${star ? ' star' : ''}${r && r <= 3 ? ' top' : ''}" href="/sponsors/${encodeURIComponent(a.id)}">${inner}</a>`;
         })
         .join('')
@@ -36,7 +35,7 @@ main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:
 .grid { background:#fff; border-radius:24px; overflow:hidden; margin-top:18px; }
 .grid .card { border:0; border-radius:0; display:grid; grid-template-columns:minmax(160px,240px) 1fr auto; gap:16px; align-items:baseline; padding:16px 22px; box-shadow:none; }
 .grid .card:nth-child(even) { background:#FFFBEA; } .grid .card.star { background:#FFF3CC; }
-.grid .card p { margin:0; } .grid .card { grid-template-columns:56px minmax(160px,240px) 1fr auto; } /* Rank coins, drawn (medal emoji look different everywhere): gold, silver, bronze, then lavender. */ .coin { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; font-weight:700; font-size:19px; border-bottom:4px solid; } .coin.c1 { background:#FFC93C; border-color:#E0A20E; color:#5A3B00; } .coin.c2 { background:#E3E6EE; border-color:#B8BECC; color:#3D4357; } .coin.c3 { background:#F2B48A; border-color:#C77E4E; color:#4A2410; } .coin.c4 { background:#EDE4FF; border-color:#D6C8FF; color:#5B21B6; } .coin.big { width:58px; height:58px; font-size:26px; } .rankrow { display:flex; align-items:center; gap:12px; } .rankrow b { color:var(--ink2); }  .rk { text-align:center; } .grid .card.top { background:#FFF7DA; }
+.grid .card p { margin:0; } .grid .card { grid-template-columns:56px minmax(160px,240px) 1fr auto; } /* Rank coins, drawn (medal emoji look different everywhere): gold, silver, bronze, then lavender. */ .coin { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; font-weight:700; font-size:19px; border-bottom:4px solid; } .coin.c1 { background:#FFC93C; border-color:#E0A20E; color:#5A3B00; } .coin.c2 { background:#E3E6EE; border-color:#B8BECC; color:#3D4357; } .coin.c3 { background:#F2B48A; border-color:#C77E4E; color:#4A2410; } .coin.c4 { background:#EDE4FF; border-color:#D6C8FF; color:#5B21B6; } .coin.big { width:58px; height:58px; font-size:26px; } .rankrow { display:flex; align-items:center; gap:12px; } .rankrow b { color:var(--ink2); }  .rk { text-align:center; } .grid .card.top { background:#FFF7DA; } .grid .card.star { border-left:8px solid var(--gold); }
 @media (max-width:700px) { .rk { text-align:left; } }
 @media (max-width:700px) { .grid .card { grid-template-columns:1fr; gap:4px; } }
 .card.star { border-color:var(--gold); box-shadow:0 5px 0 var(--goldD); } .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
@@ -88,7 +87,7 @@ ${badge ? `<div class="rankrow">${badge}<b>of ${d.sponsors} sponsors</b></div>` 
 <p class="msg">${esc(d.text)}</p>
 ${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
 ${d.link ? `<a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener nofollow sponsored">Visit ${esc(host)} ↗</a>` : ''}
-<div class="facts">${d.paid ? `<span>💰 ${(d.paid / 1e6).toFixed(2)} USDC paid</span>` : ''}${d.owner !== undefined || d.quota !== undefined ? `<span>📺 ${d.quota ?? 0} shows left</span><span>🎬 ${d.shown ?? 0} shows so far</span>` : ''}</div>
+<div class="facts">${d.paid ? `<span>💰 ${(d.paid / 1e6).toFixed(2)} USDC paid</span>` : ''}${d.shown ? `<span>🎬 on ${d.shown} show${d.shown === 1 ? '' : 's'} so far</span>` : ''}</div>
 <h2>Rooms its banner was in</h2>
 <div class="list">${rooms}</div>
 <p class="note">The ranking is by total paid (listing, top-ups and boosts). Climb it from the app: <b>Me → Promote</b>. <a href="/sponsors">← All sponsors</a></p>
