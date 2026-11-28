@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useLookOptions, useMimbarConfig, useMode, useMyLook, useMyProfile, useSession, useTskr, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useMode, useSession, useTskr, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { BeatPicker } from '../features/mimbar/ui/beat-picker'
@@ -43,12 +43,6 @@ export default function Create() {
   const [wait, setWait] = useState(60)
   const usdc = useUsdc()
   const { token, signIn } = useSession()
-  // The voice the agent will actually use: the player's own (on-chain) voice, else their chosen house voice.
-  const profile = useMyProfile()
-  const look = useMyLook()
-  const options = useLookOptions()
-  const ownVoice = profile.data?.voice && !look.data?.useHouse ? profile.data.voice : null
-  const houseVoice = options.data?.voices.find((v) => v.id === look.data?.voice) ?? options.data?.voices[0]
 
   const open = async () => {
     if (!account) return void connect().catch(() => undefined)
@@ -233,18 +227,6 @@ export default function Create() {
         ) : null}
       </View>
 
-      <Pressable onPress={() => router.push('/character')} accessibilityRole="button">
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text style={{ fontSize: 26 }}>🎙</Text>
-          <View style={{ flex: 1 }}>
-            <Body style={{ fontFamily: f.bold }}>
-              {ownVoice ? `Your agent speaks in your ${ownVoice.kind === 'clone' ? 'own' : 'designed'} voice: ${ownVoice.name}` : `Your agent speaks in ${houseVoice?.name ?? 'a house voice'}`}
-            </Body>
-            <Small>{ownVoice ? 'Your voice, registered on-chain' : `House voice${houseVoice?.vibe ? ` · ${houseVoice.vibe}` : ''} · or make your own`}</Small>
-          </View>
-          <Text style={{ fontFamily: f.black, color: c.host }}>Change ›</Text>
-        </Card>
-      </Pressable>
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: c.gold, backgroundColor: boost ? c.goldSoft : '#fff' }}>
         <Text style={{ fontSize: 26 }}>⭐</Text>
