@@ -203,7 +203,7 @@ ${chapters}
   <h2 class="rise">Take the stage.</h2>
   <p class="rise d2">Install the app, tap the coin for free test tokens, and open your first battle. No opponent? Call in the house AI.</p>
   <div class="btns rise d3"><a class="btn" href="${APK_URL}">⬇ Get the Android app</a><a class="btn alt" href="/play">▶ Watch &amp; bet</a></div>
-  <footer><span>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs.</span><span>Devnet only: tSKR has no value.</span><span><a href="/sponsors">Sponsors</a> · <a href="${REPO}">Source</a></span></footer>
+  <footer><span>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs.</span><span>Devnet only: tSKR has no value.</span><span><a href="/sponsors">Sponsors</a> · <a href="${REPO}">Source</a> · <a href="https://discord.gg/uZVBYsEww">Discord</a> · <a href="https://t.me/glianalabs">Telegram</a> · <a href="mailto:contact@glianalabs.com">Email</a></span></footer>
 </section>
 <script>
 document.documentElement.classList.add('js');

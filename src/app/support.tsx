@@ -17,8 +17,12 @@ import { c, f } from '../features/mimbar/ui/theme'
 
 const RELAY = 'https://api.glianalabs.com/v1/contact'
 const KEY = 'mimbar:support:conv'
-/** Where else to reach the team. Community links are added here once they exist. */
-const LINKS: { label: string; url: string }[] = [{ label: '✉️ contact@glianalabs.com', url: 'mailto:contact@glianalabs.com?subject=Mimbar' }]
+/** Where else to reach the team and the community. */
+const LINKS: { label: string; url: string }[] = [
+  { label: '💬 Discord: Gliana Labs server', url: 'https://discord.gg/uZVBYsEww' },
+  { label: '✈️ Telegram: Gliana Labs group', url: 'https://t.me/glianalabs' },
+  { label: '✉️ contact@glianalabs.com', url: 'mailto:contact@glianalabs.com?subject=Mimbar' },
+]
 
 type Msg = { from: 'visitor' | 'team'; text: string; at: number }
 
