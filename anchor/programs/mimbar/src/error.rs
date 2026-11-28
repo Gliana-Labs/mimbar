@@ -56,4 +56,6 @@ pub enum MimbarError {
     NotUsdc,
     #[msg("No such shop item")]
     NoSuchItem,
+    #[msg("No such promotion")]
+    NoSuchPromo,
 }

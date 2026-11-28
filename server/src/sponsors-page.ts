@@ -1,0 +1,41 @@
+import type { Ad } from './promos';
+
+/**
+ * /sponsors: who is advertising on Mimbar right now (paid stage ads, promos.ts), with their links. Links carry
+ * rel="sponsored nofollow" and show their domain, so nobody mistakes an ad for Mimbar itself.
+ */
+const esc = (t: string) => t.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+
+export function sponsorsPage(ads: Ad[], fee: number): string {
+  const cards = ads.length
+    ? ads
+        .map((a) => {
+          const host = a.link ? new URL(a.link).hostname : '';
+          const left = Math.max(0, Math.round((a.until - Date.now()) / 3.6e6));
+          return `<div class="card"><small>📣 ${esc(a.by)} · ${left}h left</small><p>${esc(a.text)}</p>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${esc(host)} ↗</a>` : ''}</div>`;
+        })
+        .join('')
+    : '<div class="card"><p>No sponsors right now. Yours could be the first.</p></div>';
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mimbar sponsors</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#FFF6E9; --ink:#2D2150; --ink2:#5B4F7E; --muted:#8C82A8; --line:#EDE4FF; --host:#8B5CF6; --hostD:#6D28D9; --gold:#FFC93C; --goldD:#E0A20E; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; }
+main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:clamp(30px,6vw,46px); margin:10px 0 6px; }
+.lead { color:var(--ink2); font-size:18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:18px; }
+.card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
+.card p { font-size:18px; font-weight:600; margin:8px 0; } .card a { color:var(--hostD); font-weight:700; }
+.note { background:#FFF3CC; border:3px solid var(--gold); border-radius:18px; padding:12px 16px; color:var(--ink2); margin-top:24px; }
+a.back { color:var(--hostD); font-weight:600; text-decoration:none; }
+@media (min-width:1700px) { main { max-width:1240px; } body { font-size:18px; } }
+</style></head><body><main>
+<a class="back" href="/">← Mimbar</a>
+<h1>📣 Sponsors</h1>
+<p class="lead">Projects and people advertising on every Mimbar stage right now.</p>
+<div class="grid">${cards}</div>
+<div class="note">Advertise here: in the Mimbar app, open <b>Me → Promote</b>. A stage ad costs <b>${fee.toFixed(2)} USDC</b> on Solana and runs for 24 hours on every stage and on this page. Ads pass a content check; links must be https.</div>
+</main></body></html>`;
+}

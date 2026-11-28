@@ -57,6 +57,11 @@ pub mod mimbar {
         instructions::shop::handle_buy_item(ctx, item_id)
     }
 
+    /// Paid promotion in USDC to TREASURY_WALLET: a room boost (kind 0) or a stage ad (kind 1).
+    pub fn buy_promo(ctx: Context<BuyPromo>, kind: u8, promo_id: [u8; 16]) -> Result<()> {
+        instructions::promote::handle_buy_promo(ctx, kind, promo_id)
+    }
+
     /// Pays for a new rap beat (BEAT_FEE in USDC to TREASURY_WALLET); the server then makes it once for this id.
     pub fn buy_beat(ctx: Context<BuyBeat>, beat_id: [u8; 16]) -> Result<()> {
         instructions::music::handle_buy_beat(ctx, beat_id)

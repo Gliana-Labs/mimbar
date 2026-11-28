@@ -93,6 +93,10 @@ const PAGE = /* html */ `<!doctype html>
   .betline { display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--muted); margin-top:4px; gap:6px; flex-wrap:wrap; }
   .sound { pointer-events:auto; position:fixed; right:12px; top:50%; transform:translateY(-50%); background:var(--gold); color:var(--ink); border:0; border-bottom:5px solid var(--goldD); border-radius:999px; padding:10px 16px; font-weight:700; font-family:inherit; font-size:15px; cursor:pointer; }
   .sound.hide { display:none; }
+  /* Paid stage ads (promos.ts): a slim sponsored pill under the score, rotating. */
+  .ad { pointer-events:auto; text-decoration:none; display:block; position:fixed; right:12px; top:calc(max(12px,env(safe-area-inset-top)) + 52px); max-width:min(360px,70vw); background:rgba(255,255,255,.94); border:3px solid var(--gold); border-radius:16px; padding:6px 12px; font-size:13px; font-weight:600; color:var(--ink); box-shadow:0 4px 0 var(--goldD); transition:opacity .4s; z-index:4; }
+  .ad small { display:block; color:var(--muted); font-size:10px; letter-spacing:.12em; font-weight:700; }
+  .ad.hide { opacity:0; }
   /* Website only (not the app, not inside /play): back and watch-again buttons, top left. */
   .nav { pointer-events:auto; position:fixed; left:12px; top:max(12px,env(safe-area-inset-top)); display:flex; gap:8px; z-index:5; }
   .nav a { background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:7px 14px; font-weight:700; font-size:15px; text-decoration:none; }
@@ -121,6 +125,7 @@ const PAGE = /* html */ `<!doctype html>
 <div class="score"><span class="p" id="sp">0</span><span>–</span><span class="c" id="sc">0</span></div>
 <div class="toast" id="toast"></div>
 <button class="sound" id="sound">🔊 Sound on</button>
+<a class="ad hide" id="ad" target="_blank" rel="noopener nofollow sponsored"></a>
 <nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 <script type="module">
@@ -902,6 +907,18 @@ function crowdReact(moment) {
   const draw = (w) => { let r = Math.random(); for (const [k, p] of Object.entries(w)) { if ((r -= p) <= 0) return k; } return Object.keys(w)[0]; };
   for (const [name, vol, delay, w] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name === 'pick' ? draw(w) : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
 }
+// Paid stage ads (promos.ts): fetched every minute, one shown at a time for 9 seconds each.
+let ads = [], adIdx = 0;
+async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) ads = (await r.json()).ads || []; } catch {} }
+function rotateAd() {
+  const el = $('ad');
+  if (!ads.length) { el.classList.add('hide'); return; }
+  const a = ads[adIdx++ % ads.length];
+  el.innerHTML = '<small>📣 SPONSORED · ' + esc(a.by) + '</small>' + esc(a.text) + (a.link ? ' <u>' + esc(new URL(a.link).hostname) + ' ↗</u>' : '');
+  if (a.link) el.setAttribute('href', a.link); else el.removeAttribute('href');
+  el.classList.remove('hide');
+}
+void loadAds().then(rotateAd); setInterval(loadAds, 60000); setInterval(rotateAd, 9000);
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
   if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }

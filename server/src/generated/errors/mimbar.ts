@@ -69,6 +69,8 @@ export const MIMBAR_ERROR__NOT_TREASURY = 0x1788 // 6024
 export const MIMBAR_ERROR__NOT_USDC = 0x1789 // 6025
 /** NoSuchItem: No such shop item */
 export const MIMBAR_ERROR__NO_SUCH_ITEM = 0x178a // 6026
+/** NoSuchPromo: No such promotion */
+export const MIMBAR_ERROR__NO_SUCH_PROMO = 0x178b // 6027
 
 export type MimbarError =
   | typeof MIMBAR_ERROR__ALREADY_CLAIMED
@@ -81,6 +83,7 @@ export type MimbarError =
   | typeof MIMBAR_ERROR__EXPIRED
   | typeof MIMBAR_ERROR__MINT_NOT_ALLOWED
   | typeof MIMBAR_ERROR__NO_SUCH_ITEM
+  | typeof MIMBAR_ERROR__NO_SUCH_PROMO
   | typeof MIMBAR_ERROR__NOT_A_DEBATER
   | typeof MIMBAR_ERROR__NOT_ADMIN
   | typeof MIMBAR_ERROR__NOT_FINISHED
@@ -112,6 +115,7 @@ if (process.env['NODE_ENV'] !== 'production') {
     [MIMBAR_ERROR__EXPIRED]: `The room expired`,
     [MIMBAR_ERROR__MINT_NOT_ALLOWED]: `This token is not accepted`,
     [MIMBAR_ERROR__NO_SUCH_ITEM]: `No such shop item`,
+    [MIMBAR_ERROR__NO_SUCH_PROMO]: `No such promotion`,
     [MIMBAR_ERROR__NOT_A_DEBATER]: `Only the debaters claim stakes`,
     [MIMBAR_ERROR__NOT_ADMIN]: `Only the admin can do this`,
     [MIMBAR_ERROR__NOT_FINISHED]: `The room has not finished`,

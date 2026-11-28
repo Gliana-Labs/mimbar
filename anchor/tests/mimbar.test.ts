@@ -34,6 +34,8 @@ import {
   findItemPda,
   findBeatPda,
   getBuyBeatInstructionAsync,
+  findPromoPda,
+  getBuyPromoInstructionAsync,
   getBuyItemInstructionAsync,
   getItemDecoder,
   USDC_MINT,
@@ -492,5 +494,25 @@ describe('beats', () => {
     await expect(buy(new Uint8Array(16).fill(8), mint, p.ata, await putTokenAccount(TREASURY_WALLET, 0n))).rejects.toThrow(/NotUsdc/)
     await expect(buy(new Uint8Array(16).fill(9), usdc, pUsdc, await putTokenAccount(admin.address, 0n, usdc))).rejects.toThrow(/NotTreasury/)
     expect(balance(pUsdc)).toBe(1_500_000n)
+  })
+})
+
+describe('promotions', () => {
+  it('a boost is 0.50 USDC and an ad 2 USDC, to TREASURY_WALLET, once per id; unknown kinds fail', async () => {
+    const usdc = await putMint(admin.address, USDC_MINT)
+    const p = await player()
+    const pUsdc = await putTokenAccount(p.kp.address, 5_000_000n, usdc)
+    const treasury = await putTokenAccount(TREASURY_WALLET, 0n, usdc)
+    const buy = async (kind: number, fill: number) => {
+      const promoId = new Uint8Array(16).fill(fill)
+      return send(p.kp, [await getBuyPromoInstructionAsync({ buyer: p.kp, mint: usdc, promo: (await findPromoPda({ buyer: p.kp.address, promoId }))[0], buyerToken: pUsdc, treasury, kind, promoId })])
+    }
+    await buy(0, 1)
+    expect(balance(treasury)).toBe(500_000n)
+    await buy(1, 2)
+    expect(balance(treasury)).toBe(2_500_000n)
+    await expect(buy(0, 1)).rejects.toThrow(/already in use/)
+    await expect(buy(7, 3)).rejects.toThrow(/NoSuchPromo/)
+    expect(balance(pUsdc)).toBe(2_500_000n)
   })
 })

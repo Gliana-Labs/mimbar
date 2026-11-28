@@ -95,6 +95,7 @@ footer { margin-top:40px; color:var(--muted); font-size:14px; }
   <div class="card"><b>ElevenLabs</b><p>Voice design, consent-checked cloning, speech-to-text, text-to-speech, music (rap beats) and sound effects (the crowd).</p></div>
 </div>
 
+<p><a href="/sponsors">📣 Sponsors</a> · advertise on every stage from the app (Me → Promote).</p>
 <footer>Built for the Dev3pack Global Hackathon (27–29 Nov 2026) by Gliana Labs. Devnet only: tSKR has no value.</footer>
 </main>
 <script>
@@ -103,7 +104,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&':'&amp;', '<
 Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/config').then((r) => r.json()).catch(() => ({}))]).then(([{ rooms }, cfg]) => {
   const MODES = Object.fromEntries((cfg.modes || []).map((m) => [m.id, m]));
   const order = { opening:0, question:0, answers:0, closing:0, verdict:1, betting:2, waiting:3, over:4, cancelled:5 };
-  const list = (rooms || []).filter((s) => s.phase !== 'cancelled').sort((a, b) => (order[a.phase] - order[b.phase]) || (b.updatedAt - a.updatedAt)).slice(0, 8);
+  const list = (rooms || []).filter((s) => s.phase !== 'cancelled').sort((a, b) => (Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)) || (order[a.phase] - order[b.phase]) || (b.updatedAt - a.updatedAt)).slice(0, 8);
   const el = document.getElementById('rooms');
   if (!list.length) { el.innerHTML = '<div class="card"><p>No shows right now. Open the app and start one.</p></div>'; return; }
   el.innerHTML = list.map((s) => {
@@ -111,7 +112,7 @@ Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/co
     const md = MODES[s.mode || 'debate'] || { emoji: '🎙', sides: { pro: 'PRO', contra: 'CONTRA' } };
     const win = s.phase === 'over' ? (s.winner === 1 ? '<span class="pill pro">' + esc(md.sides.pro) + ' won</span>' : s.winner === 2 ? '<span class="pill con">' + esc(md.sides.contra) + ' won</span>' : '<span class="pill">draw</span>') : '';
     const href = '/watch/' + encodeURIComponent(s.room) + (s.phase === 'over' ? '?replay=1' : '');
-    return '<a class="room" href="' + href + '"><span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
+    return '<a class="room" href="' + href + '"><span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + (s.featuredUntil > 0 ? '⭐ ' : '') + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
   }).join('');
 }).catch(() => { document.getElementById('rooms').innerHTML = '<div class="card"><p>Could not load shows.</p></div>'; });
 </script>

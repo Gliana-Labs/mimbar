@@ -113,3 +113,15 @@ pub struct Beat {
     pub bought_at: i64,
     pub bump: u8,
 }
+
+/// A paid promotion (promote.rs): a room boost or a stage ad; the server shows it only while this record exists.
+#[account]
+#[derive(InitSpace)]
+pub struct Promo {
+    pub owner: Pubkey,
+    pub kind: u8,
+    pub promo_id: [u8; 16],
+    pub price: u64,
+    pub bought_at: i64,
+    pub bump: u8,
+}

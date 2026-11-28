@@ -18,6 +18,16 @@ export const CONFIG_SEED: ReadonlyUint8Array = new Uint8Array([99, 111, 110, 102
 
 export const ITEM_SEED: ReadonlyUint8Array = new Uint8Array([105, 116, 101, 109])
 
+export const PROMO_AD: number = 1
+
+export const PROMO_AD_FEE: bigint = 2000000n
+
+export const PROMO_BOOST: number = 0
+
+export const PROMO_BOOST_FEE: bigint = 500000n
+
+export const PROMO_SEED: ReadonlyUint8Array = new Uint8Array([112, 114, 111, 109, 111])
+
 export const ROOM_SEED: ReadonlyUint8Array = new Uint8Array([114, 111, 111, 109])
 
 export const STATS_SEED: ReadonlyUint8Array = new Uint8Array([115, 116, 97, 116, 115])

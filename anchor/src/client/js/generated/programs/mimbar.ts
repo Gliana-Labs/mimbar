@@ -39,6 +39,7 @@ import {
   getBetCodec,
   getConfigCodec,
   getItemCodec,
+  getPromoCodec,
   getRoomCodec,
   getStatsCodec,
   getVoiceCodec,
@@ -51,6 +52,8 @@ import {
   type ConfigArgs,
   type Item,
   type ItemArgs,
+  type Promo,
+  type PromoArgs,
   type Room,
   type RoomArgs,
   type Stats,
@@ -63,6 +66,7 @@ import {
 import {
   getBuyBeatInstructionAsync,
   getBuyItemInstructionAsync,
+  getBuyPromoInstructionAsync,
   getCancelRoomInstruction,
   getCastVoteInstructionAsync,
   getClaimBetInstructionAsync,
@@ -78,6 +82,7 @@ import {
   getStartShowInstructionAsync,
   parseBuyBeatInstruction,
   parseBuyItemInstruction,
+  parseBuyPromoInstruction,
   parseCancelRoomInstruction,
   parseCastVoteInstruction,
   parseClaimBetInstruction,
@@ -93,6 +98,7 @@ import {
   parseStartShowInstruction,
   type BuyBeatAsyncInput,
   type BuyItemAsyncInput,
+  type BuyPromoAsyncInput,
   type CancelRoomInput,
   type CastVoteAsyncInput,
   type ClaimBetAsyncInput,
@@ -103,6 +109,7 @@ import {
   type JoinRoomAsyncInput,
   type ParsedBuyBeatInstruction,
   type ParsedBuyItemInstruction,
+  type ParsedBuyPromoInstruction,
   type ParsedCancelRoomInstruction,
   type ParsedCastVoteInstruction,
   type ParsedClaimBetInstruction,
@@ -128,6 +135,7 @@ import {
   findConfigPda,
   findItemPda,
   findPlaceBetBetPda,
+  findPromoPda,
   findRoomPda,
   findVaultPda,
   findVoicePda,
@@ -142,6 +150,7 @@ export enum MimbarAccount {
   Bet,
   Config,
   Item,
+  Promo,
   Room,
   Stats,
   Voice,
@@ -189,6 +198,15 @@ export function identifyMimbarAccount(account: { data: ReadonlyUint8Array } | Re
   if (
     containsBytes(
       data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([56, 91, 197, 41, 229, 168, 221, 54])),
+      0,
+    )
+  ) {
+    return MimbarAccount.Promo
+  }
+  if (
+    containsBytes(
+      data,
       fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([156, 199, 67, 27, 222, 23, 185, 94])),
       0,
     )
@@ -231,6 +249,7 @@ export function identifyMimbarAccount(account: { data: ReadonlyUint8Array } | Re
 export enum MimbarInstruction {
   BuyBeat,
   BuyItem,
+  BuyPromo,
   CancelRoom,
   CastVote,
   ClaimBet,
@@ -267,6 +286,15 @@ export function identifyMimbarInstruction(
     )
   ) {
     return MimbarInstruction.BuyItem
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([22, 84, 34, 227, 95, 195, 219, 139])),
+      0,
+    )
+  ) {
+    return MimbarInstruction.BuyPromo
   }
   if (
     containsBytes(
@@ -394,6 +422,7 @@ export function identifyMimbarInstruction(
 export type ParsedMimbarInstruction<TProgram extends string = 'EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo'> =
   | ({ instructionType: MimbarInstruction.BuyBeat } & ParsedBuyBeatInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.BuyItem } & ParsedBuyItemInstruction<TProgram>)
+  | ({ instructionType: MimbarInstruction.BuyPromo } & ParsedBuyPromoInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.CancelRoom } & ParsedCancelRoomInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.CastVote } & ParsedCastVoteInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.ClaimBet } & ParsedClaimBetInstruction<TProgram>)
@@ -420,6 +449,10 @@ export function parseMimbarInstruction<TProgram extends string>(
     case MimbarInstruction.BuyItem: {
       assertIsInstructionWithAccounts(instruction)
       return { instructionType: MimbarInstruction.BuyItem, ...parseBuyItemInstruction(instruction) }
+    }
+    case MimbarInstruction.BuyPromo: {
+      assertIsInstructionWithAccounts(instruction)
+      return { instructionType: MimbarInstruction.BuyPromo, ...parseBuyPromoInstruction(instruction) }
     }
     case MimbarInstruction.CancelRoom: {
       assertIsInstructionWithAccounts(instruction)
@@ -495,6 +528,7 @@ export type MimbarPluginAccounts = {
   bet: ReturnType<typeof getBetCodec> & SelfFetchFunctions<BetArgs, Bet>
   config: ReturnType<typeof getConfigCodec> & SelfFetchFunctions<ConfigArgs, Config>
   item: ReturnType<typeof getItemCodec> & SelfFetchFunctions<ItemArgs, Item>
+  promo: ReturnType<typeof getPromoCodec> & SelfFetchFunctions<PromoArgs, Promo>
   room: ReturnType<typeof getRoomCodec> & SelfFetchFunctions<RoomArgs, Room>
   stats: ReturnType<typeof getStatsCodec> & SelfFetchFunctions<StatsArgs, Stats>
   voice: ReturnType<typeof getVoiceCodec> & SelfFetchFunctions<VoiceArgs, Voice>
@@ -510,6 +544,10 @@ export type MimbarPluginInstructions = {
     input: BuyItemAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getBuyItemInstructionAsync> & SelfPlanAndSendFunctions
+  buyPromo: (
+    input: BuyPromoAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getBuyPromoInstructionAsync> & SelfPlanAndSendFunctions
   cancelRoom: (
     input: CancelRoomInput,
     config?: { programAddress?: Address | HasAddress },
@@ -568,6 +606,7 @@ export type MimbarPluginPdas = {
   beat: typeof findBeatPda
   config: typeof findConfigPda
   item: typeof findItemPda
+  promo: typeof findPromoPda
   vote: typeof findVotePda
   bet: typeof findBetPda
   vault: typeof findVaultPda
@@ -589,6 +628,7 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
           bet: addSelfFetchFunctions(client, getBetCodec()),
           config: addSelfFetchFunctions(client, getConfigCodec()),
           item: addSelfFetchFunctions(client, getItemCodec()),
+          promo: addSelfFetchFunctions(client, getPromoCodec()),
           room: addSelfFetchFunctions(client, getRoomCodec()),
           stats: addSelfFetchFunctions(client, getStatsCodec()),
           voice: addSelfFetchFunctions(client, getVoiceCodec()),
@@ -606,6 +646,13 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
             addSelfPlanAndSendFunctions(
               client,
               getBuyItemInstructionAsync(input, {
+                programAddress: instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          buyPromo: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getBuyPromoInstructionAsync(input, {
                 programAddress: instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
@@ -707,6 +754,8 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
           config: (pdaConfig) => findConfigPda({ programAddress: pdaConfig?.programAddress ?? config.programAddress }),
           item: (seeds, pdaConfig) =>
             findItemPda(seeds, { programAddress: pdaConfig?.programAddress ?? config.programAddress }),
+          promo: (seeds, pdaConfig) =>
+            findPromoPda(seeds, { programAddress: pdaConfig?.programAddress ?? config.programAddress }),
           vote: (seeds, pdaConfig) =>
             findVotePda(seeds, { programAddress: pdaConfig?.programAddress ?? config.programAddress }),
           bet: (seeds, pdaConfig) =>

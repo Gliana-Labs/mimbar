@@ -43,7 +43,7 @@ type Side = 'pro' | 'contra';
 interface ModeInfo { id: string; name: string; emoji: string; noun: string; sides: Record<Side, string>; rounds: string[]; reasonHint: string }
 interface Topic { id: string; text: string }
 interface Debater { wallet: string; name: string; reason: string }
-interface Show { room: string; mode?: string; theme?: string; topic: string; phase: string; stake: string; mint: string; pro: Debater | null; contra: Debater | null; winner: number; pools: { pro: string; contra: string; bettors: number }; readyAt: number | null; updatedAt: number }
+interface Show { room: string; featuredUntil?: number; mode?: string; theme?: string; topic: string; phase: string; stake: string; mint: string; pro: Debater | null; contra: Debater | null; winner: number; pools: { pro: string; contra: string; bettors: number }; readyAt: number | null; updatedAt: number }
 
 const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const ATA_PROGRAM = address('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
@@ -190,12 +190,12 @@ async function renderRooms() {
   const order: Record<string, number> = { opening: 0, question: 0, answers: 0, closing: 0, betting: 1, verdict: 2, waiting: 3, over: 4, cancelled: 5 };
   const md0 = modeOf(mode);
   $('roomsTitle').textContent = `${md0.name} rooms`;
-  const list = rooms.filter((r) => r.phase !== 'cancelled' && (r.mode ?? 'debate') === mode).sort((a, b) => order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, 14);
+  const list = rooms.filter((r) => r.phase !== 'cancelled' && (r.mode ?? 'debate') === mode).sort((a, b) => Number((b.featuredUntil ?? 0) > 0) - Number((a.featuredUntil ?? 0) > 0) || order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, 14);
   $('rooms').innerHTML = list.map((r) => {
     const md = modeOf(r.mode);
     const live = ['opening', 'question', 'answers', 'closing'].includes(r.phase);
     const label = r.phase === 'waiting' ? 'needs an opponent' : r.phase === 'betting' ? 'bets open' : live ? '● LIVE' : r.phase === 'over' ? (r.winner === 1 ? md.sides.pro + ' won' : r.winner === 2 ? md.sides.contra + ' won' : 'draw') : r.phase;
-    return `<a class="card room" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : ''}">${esc(label)}</span><span class="t">${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
+    return `<a class="card room" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : ''}">${esc(label)}</span><span class="t">${(r.featuredUntil ?? 0) > 0 ? '⭐ ' : ''}${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
   }).join('') || `<div class="card muted">No ${esc(md0.name.toLowerCase())} rooms right now. Pick another format above, or open one in the app.</div>`;
 }
 

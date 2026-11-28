@@ -8,6 +8,7 @@
 
 export * from './buyBeat'
 export * from './buyItem'
+export * from './buyPromo'
 export * from './cancelRoom'
 export * from './castVote'
 export * from './claimBet'

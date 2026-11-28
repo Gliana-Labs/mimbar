@@ -6,7 +6,8 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
-import { BEAT_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
+import { activeAds, AD_MS, applyAd, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
+import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
 import { newForecasts } from './forecast';
@@ -88,12 +89,18 @@ api.get('/api/rooms', async (c) => {
   const wallet = c.req.query('wallet');
   const now = Date.now();
   return c.json({
-    rooms: shows
-      .filter((s) => !wallet || s.creator === wallet || s.pro?.wallet === wallet || s.contra?.wallet === wallet)
-      .map((s) => {
-        const p = publicShow(s, c.env, now);
-        return { ...p, speeches: undefined, speechCount: s.speeches.length };
-      }),
+    // Boosted rooms (promos.ts, paid on-chain) come first, with featuredUntil for the badge.
+    rooms: (
+      await Promise.all(
+        shows
+          .filter((s) => !wallet || s.creator === wallet || s.pro?.wallet === wallet || s.contra?.wallet === wallet)
+          .map(async (s) => {
+            const p = publicShow(s, c.env, now);
+            const until = ACTIVE_PHASES.includes(s.phase) ? await boostedUntil(deps, s.room) : 0;
+            return { ...p, speeches: undefined, speechCount: s.speeches.length, featuredUntil: until > now ? until : 0 };
+          }),
+      )
+    ).sort((a, b) => Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)),
   });
 });
 
@@ -244,6 +251,36 @@ api.post('/api/profile', async (c) => {
   const look = wearOnlyOwned(wanted, owned);
   await putLook(deps.store, wallet, look);
   return c.json(look);
+});
+
+// ── paid promotion (promos.ts): boost a room, or run an ad on every stage; paid on-chain with buy_promo ──
+api.get('/api/promos', async (c) => c.json({ ads: await activeAds(depsOf(c)), fees: { boost: Number(PROMO_BOOST_FEE) / 1e6, ad: Number(PROMO_AD_FEE) / 1e6 }, hours: { boost: BOOST_MS / 3.6e6, ad: AD_MS / 3.6e6 } }));
+api.post('/api/promos', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const b = (await c.req.json().catch(() => ({}))) as { kind?: string; promoId?: string; room?: string; text?: string; name?: string; link?: string };
+  if (!/^[0-9a-f]{32}$/.test(b.promoId ?? '')) return c.json({ error: 'bad_input', detail: 'promoId is 16 bytes in hex' }, 400);
+  try {
+    if (b.kind === 'boost') {
+      address(String(b.room));
+      return c.json({ room: b.room, featuredUntil: await applyBoost(deps, wallet, b.promoId!, b.room!) }, 201);
+    }
+    if (b.kind === 'ad') {
+      const text = String(b.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (text.length < 4) return c.json({ error: 'bad_input', detail: 'Write the ad (4 to 80 characters).' }, 400);
+      const link = cleanLink(b.link);
+      if (b.link && !link) return c.json({ error: 'bad_input', detail: 'The link must be a plain https:// address.' }, 400);
+      const ok = await checkText(deps, 'reason', link ? `${text} (${new URL(link).hostname})` : text).then((r) => r.ok).catch(() => false);
+      if (!ok) return c.json({ error: 'not_allowed', detail: 'That ad did not pass the content check. Your payment is kept: edit the text and send it again.' }, 422);
+      const by = String(b.name ?? '').replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 24) || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
+      return c.json(await applyAd(deps, wallet, b.promoId!, text, by, link), 201);
+    }
+    return c.json({ error: 'bad_input', detail: 'kind is boost or ad' }, 400);
+  } catch (err) {
+    if (err instanceof PromoError) return c.json({ error: err.code, detail: err.detail }, err.status as 400);
+    throw err;
+  }
 });
 
 // ── rap beats: the studio's, the shared library, your own; new ones paid on-chain (buy_beat) ──

@@ -67,3 +67,17 @@ pub const BEAT_SEED: &[u8] = b"beat";
 /// A new rap beat made with ElevenLabs Music: 0.50 USDC (6 decimals), to TREASURY_WALLET.
 #[constant]
 pub const BEAT_FEE: u64 = 500_000;
+
+#[constant]
+pub const PROMO_SEED: &[u8] = b"promo";
+/// Promotion kinds and their USDC prices (6 decimals), to TREASURY_WALLET.
+#[constant]
+pub const PROMO_BOOST: u8 = 0;
+#[constant]
+pub const PROMO_AD: u8 = 1;
+/// Boost a room: pinned at the top of every room list for an hour. 0.50 USDC.
+#[constant]
+pub const PROMO_BOOST_FEE: u64 = 500_000;
+/// A sponsored message on every stage for a day. 2 USDC.
+#[constant]
+pub const PROMO_AD_FEE: u64 = 2_000_000;
