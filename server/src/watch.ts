@@ -417,11 +417,49 @@ for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
   for (let i = 0; i < 5; i++) {
     const b = makeBlob(AVATAR[(row * 5 + i * 3 + (side > 0 ? 2 : 0)) % AVATAR.length], 0.42);
     b.g.position.set(side * (9.2 + row * 1.6), row * 0.5 + 0.5, -2.8 + i * 1.15); b.g.lookAt(0, 2, 2);
-    b.g.userData = { phase: Math.random() * 6, base: row * 0.5 + 0.5 };
+    b.g.userData = { phase: Math.random() * 6, base: row * 0.5 + 0.5, z: -2.8 + i * 1.15 };
     scene.add(b.g); crowd.push(b);
   }
 }
 let cheer = 0;
+// What the crowd is doing (set by crowd() from the sound it plays) and until when; each blob joins a beat apart.
+let crowdMood = 'idle', crowdMoodUntil = 0, crowdMoodAt = 0;
+const MOOD_OF = { clap: 'clap', applause: 'clap', cheer: 'cheer', hype: 'cheer', airhorn: 'cheer', fanfare: 'cheer', laugh: 'laugh', boo: 'boo', ooh: 'ooh' };
+const MOOD_MS = { clap: 2200, cheer: 3200, laugh: 2800, boo: 2000, ooh: 1800 };
+function setCrowdMood(sound, delay) {
+  const m = MOOD_OF[sound]; if (!m) return;
+  setTimeout(() => { crowdMood = m; crowdMoodAt = performance.now(); crowdMoodUntil = crowdMoodAt + (sound === 'applause' ? 5000 : MOOD_MS[m]); if (m === 'cheer') cheer = Math.max(cheer, 1); }, delay || 0);
+}
+// ?debug=1 lets a test (or a curious judge in the console) fire a crowd reaction: __crowd('cheer').
+if (QS.get('debug') === '1') window.__crowd = (m) => setCrowdMood(m);
+function animateCrowd(t, now) {
+  const mood = now < crowdMoodUntil ? crowdMood : 'idle';
+  crowd.forEach((b, k) => {
+    const ph = b.g.userData.phase;
+    // A beat apart so the bleachers ripple instead of moving as one.
+    const on = mood !== 'idle' && now - crowdMoodAt > (k % 7) * 70 ? mood : 'idle';
+    let y = Math.abs(Math.sin(t * 2 + ph)) * 0.05, mouthX = 1.2, mouthY = 0.25, eyeY = 1, eyeS = 1, shake = 0;
+    let armX = 0.98, armY = 0.9, armZ = 0.15, armRot = 0.3;
+    if (on === 'clap') {
+      const c = (Math.sin(t * 16 + ph) + 1) / 2; // hands meet in front of the body, fast
+      armX = 0.32 + c * 0.38; armY = 1.0; armZ = 0.62; armRot = 1.2; mouthY = 0.42; eyeY = 0.45; y = Math.abs(Math.sin(t * 4 + ph)) * 0.06;
+    } else if (on === 'cheer') {
+      y = Math.abs(Math.sin(t * 8 + ph)) * 0.45; armX = 0.9; armY = 1.65 + Math.sin(t * 12 + ph) * 0.1; armZ = 0.1; armRot = 0.35 + Math.sin(t * 12 + ph) * 0.25;
+      mouthX = 0.9; mouthY = 0.9; eyeY = 0.4;
+    } else if (on === 'laugh') {
+      shake = Math.sin(t * 22 + ph) * 0.06; y = Math.abs(Math.sin(t * 10 + ph)) * 0.08; mouthX = 1.0; mouthY = 0.45 + Math.abs(Math.sin(t * 14 + ph)) * 0.55; eyeY = 0.2;
+      armX = 0.7; armY = 0.75; armZ = 0.45; armRot = 0.9; // holding the belly
+    } else if (on === 'boo') {
+      mouthX = 0.6; mouthY = 0.85; eyeY = 0.55; armY = 1.0 + Math.abs(Math.sin(t * 6 + ph)) * 0.35; armRot = 0.6; y = 0.02;
+    } else if (on === 'ooh') {
+      mouthX = 0.5; mouthY = 0.7; eyeS = 1.3; armX = 0.75; armY = 1.15; armZ = 0.5; armRot = 0.8;
+    } else if (Math.sin(t * 1.1 + ph * 3) > 0.985) eyeY = 0.1; // idle: an occasional blink
+    b.g.position.y = b.g.userData.base + y; b.g.position.z = b.g.userData.z + shake;
+    b.mouth.scale.x += (mouthX - b.mouth.scale.x) * 0.3; b.mouth.scale.y += (mouthY - b.mouth.scale.y) * 0.3;
+    b.eyes.forEach((e) => { e.scale.y += (eyeY * eyeS - e.scale.y) * 0.4; e.scale.x += (eyeS - e.scale.x) * 0.3; });
+    b.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.position.x += (sd * armX - a.position.x) * 0.35; a.position.y += (armY - a.position.y) * 0.35; a.position.z += (armZ - a.position.z) * 0.35; a.rotation.z += (sd * armRot - a.rotation.z) * 0.35; });
+  });
+}
 
 // Confetti, for the verdict and round wins.
 const confetti = [];
@@ -570,7 +608,7 @@ function render(raw) {
       if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
-  if (s.question && prevPhase === 'question') { toast(hostName + ' asks', s.question); sfx('ooh', 0.4); }
+  if (s.question && prevPhase === 'question') { toast(hostName + ' asks', s.question); sfx('ooh', 0.4); setCrowdMood('ooh'); }
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
@@ -856,7 +894,7 @@ const CROWD = {
   forecast: { speech: [['clap', 0.25]], round: [], end: [['cash', 0.5], ['applause', 0.5, 700]] },
 };
 function crowd(moment) {
-  for (const [name, vol, delay] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) sfx(name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name, vol, delay || 0);
+  for (const [name, vol, delay] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
 }
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
@@ -924,7 +962,7 @@ function frameLoop() {
   judgePulse *= 0.97; judgeCloud.position.y = STAGE_Y + 2.6 + Math.sin(t * 1.4) * 0.15; judge.g.scale.setScalar(0.7 * (1 + judgePulse * 0.25));
   paddle.rotation.z = Math.sin(t * 5) * 0.15; if (judgePulse < 0.05) paddle.visible = false;
   cheer *= 0.985;
-  crowd.forEach((b) => { const ph = b.g.userData.phase; b.g.position.y = b.g.userData.base + Math.abs(Math.sin(t * (2 + cheer * 6) + ph)) * (0.06 + cheer * 0.5); b.arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (0.3 + cheer * 1.8 * Math.abs(Math.sin(t * 7 + ph))))); });
+  animateCrowd(t, now);
   // Balloons right in front of the lens (when the viewer swings the camera to the side) are hidden.
   balloons.forEach((b) => { b.position.y += Math.sin(t * 0.8 + b.userData.phase) * 0.004; b.rotation.z = Math.sin(t * 0.7 + b.userData.phase) * 0.08; b.visible = b.userData.themeOn !== false && !(Math.abs(camera.position.x) > 5 && b.position.x * camera.position.x > 0); });
   banners.forEach((bn, i) => { bn.rotation.y = Math.sin(t * 1.3 + i) * 0.35; });
