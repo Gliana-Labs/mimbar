@@ -566,9 +566,7 @@ function render(raw) {
     if (w && seenScores[i] !== w) {
       seenScores[i] = w;
       if (!firstLoad) { judgePulse = 1; paddle.visible = true; board.material.color.setHex(w === 1 ? PRO : CONTRA); (w === 1 ? pro : con).jump = 1; (w === 1 ? con : pro).sad = 1; cheer = 1; burst(50, [w === 1 ? PRO : CONTRA, GOLD]); shot = 'judge'; shotUntil = performance.now() + 2600; }
-      // Round over: the ring bell, then the format's reaction.
-      if (!firstLoad) sfx('bell', 0.45);
-      if (!firstLoad) { if (MD.id === 'court') { sfx('gavel', 0.6, 800); sfx('cheer', 0.4, 1500); } else if (MD.id === 'pitch') { sfx('cash', 0.5, 800); sfx('cheer', 0.4, 1300); } else sfx('cheer', 0.45, 800); }
+      if (!firstLoad) crowd('round');
       if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
@@ -576,7 +574,7 @@ function render(raw) {
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
-    if (!seenOver && !firstLoad) { sfx('fanfare', 0.5); sfx('applause', 0.5, 900); } // the winner is announced
+    if (!seenOver && !firstLoad) crowd('end'); // the winner is announced
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
@@ -847,6 +845,19 @@ function sfx(name, vol = 0.5, delay = 0) {
   if (!url || !soundOn) return;
   setTimeout(() => { const a = (sfxCache[name] = sfxCache[name] || new Audio(url)).cloneNode(); a.volume = vol; a.play().catch(() => {}); }, delay);
 }
+// Each format has its own crowd (2026-11-28): a debate claps politely, a rap crowd shouts, a court hears the gavel.
+// [sound, volume, delay ms]; 'laughOrBoo' picks a playful boo about one time in three.
+const CROWD = {
+  debate: { speech: [['clap', 0.25]], round: [['bell', 0.45], ['clap', 0.45, 800]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
+  roast: { speech: [['laughOrBoo', 0.4]], round: [['bell', 0.45], ['laugh', 0.4, 700], ['cheer', 0.35, 1400]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
+  court: { speech: [['clap', 0.25]], round: [['gavel', 0.6], ['clap', 0.4, 900]], end: [['gavel', 0.6], ['applause', 0.5, 900]] },
+  pitch: { speech: [['clap', 0.25]], round: [['bell', 0.45], ['cash', 0.5, 800], ['clap', 0.4, 1300]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
+  rap: { speech: [['hype', 0.4]], round: [['airhorn', 0.4], ['hype', 0.45, 600]], end: [['airhorn', 0.45], ['hype', 0.5, 600], ['applause', 0.4, 1800]] },
+  forecast: { speech: [['clap', 0.25]], round: [], end: [['cash', 0.5], ['applause', 0.5, 700]] },
+};
+function crowd(moment) {
+  for (const [name, vol, delay] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) sfx(name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name, vol, delay || 0);
+}
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
   if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }
@@ -899,7 +910,7 @@ function frameLoop() {
       const fin = current.x; current = null; $('cardPro').classList.remove('speaking'); $('cardContra').classList.remove('speaking'); shot = 'wide';
       // The crowd reacts to each speech: laughs (and the odd playful boo) for roasts, a cheer for rap verses; a drum
       // roll after the very last speech, before the result.
-      if (MD.id === 'roast') sfx(Math.random() < 0.3 ? 'boo' : 'laugh', 0.4); else if (MD.id === 'rap') sfx('cheer', 0.35);
+      crowd('speech');
       if (fin.round === 3 && fin.side === 'contra') sfx('drumroll', 0.45, 600);
       if (REPLAY && fin.side === 'contra') { revealed = Math.max(revealed, fin.round); firstLoad = false; if (rawShow) render(rawShow); }
       setTimeout(startNext, REPLAY ? 1800 : 900);

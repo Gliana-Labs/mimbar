@@ -19,6 +19,9 @@ export const SOUND_PROMPTS = {
   drumroll: { text: 'Snare drum roll building suspense, ending with a cymbal crash', s: 4 },
   cash: { text: 'Cash register cha-ching with a coin sparkle', s: 2 },
   bell: { text: 'Boxing ring bell ringing twice, ding ding, end of the round', s: 2 },
+  clap: { text: 'Polite studio audience clapping, short, like after a good point in a debate', s: 2 },
+  hype: { text: 'Hyped hip hop battle crowd shouting "ooohhh!" and cheering wildly after a great punchline', s: 3 },
+  airhorn: { text: 'Hip hop airhorn blast, three quick honks', s: 2 },
   fanfare: { text: 'Short bright cartoon victory fanfare with trumpets, game show winner', s: 3 },
 } as const;
 export type SoundId = keyof typeof SOUND_PROMPTS;
