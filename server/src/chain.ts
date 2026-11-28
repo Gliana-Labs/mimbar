@@ -266,6 +266,13 @@ export async function ownedItems(env: Env, wallet: string, count: number): Promi
   return new Set(value.map((a, i) => (a ? i : -1)).filter((i) => i >= 0));
 }
 
+/** True when the wallet has the Item record for this shop item (bought it). */
+export async function ownsItem(env: Env, wallet: string, itemId: number): Promise<boolean> {
+  const [pda] = await findItemPda({ buyer: address(wallet), itemId });
+  const { value } = await rpcFor(env).getAccountInfo(pda, { encoding: 'base64' }).send();
+  return value !== null;
+}
+
 /** SPL Token TransferChecked (instruction 12). */
 export function transferCheckedIx(source: Address, mint: Address, dest: Address, authority: KeyPairSigner, amount: bigint, decimals: number): Instruction {
   return {

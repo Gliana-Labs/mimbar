@@ -53,10 +53,12 @@ pub const VOICE_FEE_CLONE: u64 = 1_000_000;
 pub const ITEM_SEED: &[u8] = b"item";
 /// Shop prices in SKR base units (6 decimals), by item id. The order is the shop's catalog in server/src/look.ts
 /// (SHOP): skins glitter, rainbow, galaxy, gold; eyes sparkle, heart, star, anime; effects sparkles, hearts, notes,
-/// raincloud; headwear halo, tiara. A new item is appended, never inserted, so old receipts keep their meaning.
-pub const ITEM_PRICES: [u64; 14] = [
+/// raincloud; headwear halo, tiara; stages (debate backgrounds a room creator can pick) agora, keraton. A new item is
+/// appended, never inserted, so old receipts keep their meaning.
+pub const ITEM_PRICES: [u64; 16] = [
     40_000_000, 60_000_000, 120_000_000, 80_000_000,
     15_000_000, 20_000_000, 20_000_000, 25_000_000,
     30_000_000, 30_000_000, 25_000_000, 20_000_000,
     50_000_000, 60_000_000,
+    50_000_000, 70_000_000,
 ];

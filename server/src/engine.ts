@@ -4,7 +4,7 @@ import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, houseReas
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
 import type { Voices } from './voice';
-import { getLook, houseVoiceId, type Look } from './look';
+import { getLook, houseVoiceId, SHOP, THEMES, type Look, type Theme } from './look';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -22,6 +22,8 @@ export interface ChainOps {
   createHouseRoom(topic: string, proReason: string, contraReason: string): Promise<{ room: string; roomId: bigint }>;
   /** sha256 of the voice id the wallet registered (and paid for) on-chain, or null. */
   voiceHash(wallet: string): Promise<Uint8Array | null>;
+  /** True when the wallet owns this shop item (its on-chain Item record exists). */
+  owns(wallet: string, itemId: number): Promise<boolean>;
 }
 
 export interface Deps {
@@ -70,6 +72,17 @@ async function paidVoice(deps: Deps, wallet: string) {
   if (!v) return null;
   const onChain = await deps.chain.voiceHash(wallet).catch(() => null);
   return onChain && sameBytes(onChain, await sha256(v.voiceId)) ? v : null;
+}
+
+/**
+ * The stage a room is shown on: 'candy' is free; a paid stage only when the creator owns it on-chain (otherwise, or if
+ * the chain cannot be read, candy).
+ */
+async function themeFor(deps: Deps, creator: string, wanted: string | undefined): Promise<Theme> {
+  if (!wanted || wanted === 'candy' || !THEMES.includes(wanted as Theme)) return 'candy';
+  const itemId = SHOP.findIndex((x) => x.slot === 'stage' && x.id === wanted);
+  if (itemId < 0) return 'candy';
+  return (await deps.chain.owns(creator, itemId).catch(() => false)) ? (wanted as Theme) : 'candy';
 }
 
 export async function mutate(deps: Deps, room: string, fn: (s: Show) => Show | null | Promise<Show | null>): Promise<Show | null> {
@@ -126,6 +139,8 @@ export interface SyncInput {
   reason?: string;
   name?: string;
   voiceKind?: Debater['voiceKind'];
+  /** The stage background, chosen by the creator on the first sync (look.ts THEMES). */
+  theme?: string;
 }
 
 /**
@@ -142,7 +157,9 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     if (!input.topic) throw new EngineError('topic_required', 'The first sync of a room must include its topic text.', 400);
     if (!sameBytes(await sha256(input.topic), room.topicHash)) throw new EngineError('topic_mismatch', 'The topic text does not match the room on-chain.', 400);
     const now = deps.now();
+    const theme = await themeFor(deps, room.creator, input.theme);
     show = {
+      theme,
       room: input.room,
       roomId: room.roomId.toString(),
       creator: room.creator,
@@ -552,7 +569,8 @@ export async function openHouseRoom(deps: Deps): Promise<string> {
     /* keep the defaults */
   }
   const { room } = await deps.chain.createHouseRoom(topic.text, reasons.pro, reasons.contra);
-  await syncRoom(deps, { room, topic: topic.text, topicId: topic.id });
+  // House shows rotate through every stage (they are ours), so viewers see them all.
+  await syncRoom(deps, { room, topic: topic.text, topicId: topic.id, theme: THEMES[Math.floor(Math.random() * THEMES.length)] });
   await syncRoom(deps, { room, side: 'pro', reason: reasons.pro, name: 'House Pro', voiceKind: 'house' });
   const s = await syncRoom(deps, { room, side: 'contra', reason: reasons.contra, name: 'House Contra', voiceKind: 'house' });
   await mutate(deps, room, (x) => ((x.house = true), x));

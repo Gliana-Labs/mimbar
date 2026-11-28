@@ -38,7 +38,12 @@ export const SHOP = [
   { id: 'raincloud', slot: 'effect', name: 'Little rain cloud', price: 20 },
   { id: 'halo', slot: 'hat', name: 'Halo', price: 50 },
   { id: 'tiara', slot: 'hat', name: 'Tiara', price: 60 },
+  { id: 'agora', slot: 'stage', name: 'Greek Agora', price: 50 },
+  { id: 'keraton', slot: 'stage', name: 'Javanese Keraton', price: 70 },
 ] as const;
+/** Debate backgrounds. 'candy' is free; the others are SHOP items of slot 'stage' a room creator must own. */
+export const THEMES = ['candy', 'agora', 'keraton'] as const;
+export type Theme = (typeof THEMES)[number];
 export type ShopSlot = (typeof SHOP)[number]['slot'];
 export const shopIndex = (slot: ShopSlot, id: string) => SHOP.findIndex((x) => x.slot === slot && x.id === id);
 export type Hat = (typeof HATS)[number];

@@ -77,6 +77,7 @@ const chain: ChainOps = {
   },
   createHouseRoom: async () => ({ room: ROOM, roomId: 1n }),
       voiceHash: async () => null,
+      owns: async (_w: string, itemId: number) => itemId === 15,
 };
 
 /** Scripted model: the judge always picks PRO, questions are numbered, speeches echo the side and round. */
@@ -134,6 +135,18 @@ describe('sync', () => {
     const s2 = await syncRoom(d, { room: ROOM, side: 'pro', reason: R_PRO, name: 'Ana<script>' });
     expect(s2.pro?.name).toBe('Anascript');
     expect(s2.pro?.wallet).toBe(A);
+  });
+
+  it('a paid stage only when the creator owns it on-chain, otherwise candy', async () => {
+    // The stub says the creator owns item 15 (keraton) and nothing else.
+    const owned = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'keraton' });
+    expect(owned.theme).toBe('keraton');
+    MemoryStore.reset(); // the theme is fixed when the show is first created
+    const notOwned = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'agora' });
+    expect(notOwned.theme).toBe('candy');
+    MemoryStore.reset();
+    const bogus = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'moon' });
+    expect(bogus.theme).toBe('candy');
   });
 
   it('a filled room is open for bets until the window passes', async () => {
