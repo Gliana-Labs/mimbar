@@ -554,6 +554,12 @@ export async function tick(deps: Deps, room: string): Promise<string> {
     const contra = s.speeches.find((x) => x.round === r && x.side === 'contra')?.text ?? '';
     let winner: Side = Math.random() < 0.5 ? 'pro' : 'contra';
     let reason = 'A close round.';
+    // Taste formats (roast, rap): the crowd's on-chain votes take the deciding round; no votes or a tie, the host judges.
+    const crowdWins = r === 3 && modeOf(s.mode).crowdDecides && s.crowd.pro !== s.crowd.contra ? (s.crowd.pro > s.crowd.contra ? 'pro' : 'contra') : null;
+    if (crowdWins) {
+      await scoreRound(deps, room, crowdWins, `The crowd's favourite, ${Math.max(s.crowd.pro, s.crowd.contra)} votes to ${Math.min(s.crowd.pro, s.crowd.contra)}.`, ai);
+      return 'scored round 3 by the crowd';
+    }
     try {
       const p = judgePrompt({ topic: s.topic, round: r, question: s.question, pro, contra, mode: s.mode });
       const out = parseJson<{ winner?: string; reason?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 120, temperature: 0.2 }));

@@ -208,7 +208,7 @@ function makeBlob(color, scale = 1) {
     const hl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })); hl.position.set(0.05, 0.07, 0.1); eye.add(hl);
     g.add(eye); eyes.push(eye);
   }
-  for (const x of [-0.6, 0.6]) { const blush = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), new THREE.MeshBasicMaterial({ color: 0xFF7BA5, transparent: true, opacity: 0.6 })); blush.position.set(x, 0.86, 0.86); blush.rotation.y = x * 0.6; g.add(blush); }
+  const blushes = []; for (const x of [-0.6, 0.6]) { const blush = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), new THREE.MeshBasicMaterial({ color: 0xFF7BA5, transparent: true, opacity: 0.6 })); blush.position.set(x, 0.86, 0.86); blush.rotation.y = x * 0.6; g.add(blush); blushes.push(blush); }
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), new THREE.MeshBasicMaterial({ color: INK })); mouth.position.set(0, 0.74, 0.88); mouth.scale.set(1.2, 0.25, 0.5); g.add(mouth);
   const feet = []; for (const x of [-0.42, 0.42]) { const ft = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 10), toon(color)); ft.scale.set(1.2, 0.55, 1.3); ft.position.set(x, 0.12, 0.25); ft.castShadow = true; g.add(ft); feet.push(ft); }
   const arms = []; for (const x of [-1, 1]) { const arm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), toon(color)); arm.scale.set(0.9, 1.4, 0.9); arm.position.set(x * 0.98, 0.9, 0.15); g.add(arm); arms.push(arm); }
@@ -230,7 +230,7 @@ function makeBlob(color, scale = 1) {
   crownG.rotation.z = 0.12;
   g.add(crownG);
   g.scale.setScalar(scale);
-  const self = { g, body, bodyMat, eyes, mouth, arms, feet, crownG, hat: null, hatKind: 'none', talking: 0, jump: 0, sad: 0,
+  const self = { g, body, bodyMat, eyes, mouth, arms, feet, crownG, shine, blushes, hat: null, hatKind: 'none', talking: 0, jump: 0, sad: 0,
     setColor(c) { bodyMat.color.setHex(c); feet.forEach((f) => f.material.color.setHex(c)); arms.forEach((a) => a.material.color.setHex(c)); },
     setHat(kind) { if (kind === self.hatKind) return; if (self.hat) g.remove(self.hat); self.hatKind = kind || 'none'; self.hat = self.hatKind === 'none' ? null : makeHat(self.hatKind); if (self.hat) g.add(self.hat); },
     // Shop items. A skin replaces the body material (arms and feet follow for gold); eyes rebuild both eyes; an effect
@@ -824,6 +824,8 @@ function animateBlob(b, t, speaking, phase) {
   const sq = 1 + Math.sin(t * 2.4 + phase) * 0.03 + b.talking * Math.sin(t * 12) * 0.03;
   b.body.scale.set(1 / Math.sqrt(sq), 0.95 * sq, 0.92 / Math.sqrt(sq));
   b.crownG.position.y = 2.08 + bob + hop - b.sad * 0.12; b.crownG.rotation.y = Math.sin(t * 0.9 + phase) * 0.35; b.crownG.rotation.z = 0.12 + Math.sin(t * 1.7 + phase) * 0.05;
+  // The shine and the cheeks ride with the body (they used to stay put while the body bounced under them).
+  b.shine.position.y = 1.62 + bob + hop - b.sad * 0.12; b.blushes.forEach((bl) => (bl.position.y = 0.86 + bob + hop - b.sad * 0.14));
   b.eyes.forEach((e) => { e.position.y = 1.12 + bob + hop - b.sad * 0.14; e.scale.y = Math.sin(t * 1.3 + phase) > 0.985 ? 0.1 : 1; });
   const open = speaking ? 0.25 + Math.abs(Math.sin(t * 14) * Math.sin(t * 5.1)) * 1.3 : b.jump > 0.2 ? 1.2 : 0.25;
   b.mouth.scale.y += (open - b.mouth.scale.y) * 0.35; b.mouth.position.y = 0.74 + bob + hop - b.sad * 0.14;

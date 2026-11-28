@@ -32,6 +32,8 @@ export interface Mode {
   reasonHint: string;
   /** Words per speech (rap verses and quiz answers are shorter). */
   words: [number, number];
+  /** Taste, not facts: the crowd's favourite (on-chain votes) takes the deciding round 3; no votes or a tie, the host decides. */
+  crowdDecides?: boolean;
 }
 
 export type ModeId = 'debate' | 'roast' | 'court' | 'pitch' | 'rap';
@@ -58,7 +60,7 @@ export const MODES: Record<ModeId, Mode> = {
     judge: 'which roast was FUNNIER and more clever in THIS round: wordplay, timing, callbacks. Kind roasting only: mean or hateful jokes lose.',
     topicSpec: 'light, silly "X: yes or no?" roast topics (food, habits, pop culture, tech habits), ending in "?"',
     fallbacks: ['Pineapple on pizza: yes or no?', 'Replying to emails at midnight: yes or no?', 'Cats over dogs: yes or no?'],
-    reasonHint: 'Your best joke idea (your agent builds on it)', words: [45, 75],
+    reasonHint: 'Your best joke idea (your agent builds on it)', words: [45, 75], crowdDecides: true,
   }),
   court: m({
     id: 'court', name: 'Courtroom', emoji: '⚖️', noun: 'case',
@@ -91,7 +93,7 @@ export const MODES: Record<ModeId, Mode> = {
     judge: 'the better verse in THIS round: rhyme, rhythm, wordplay, punchlines. Friendly battle: hateful lines lose.',
     topicSpec: 'fun rap battle themes (two to five words), e.g. "Morning coffee", "Life on Mars"',
     fallbacks: ['Morning coffee', 'Life on Mars', 'The last slice of pizza'],
-    reasonHint: 'A line or word your MC must use', words: [40, 70],
+    reasonHint: 'A line or word your MC must use', words: [40, 70], crowdDecides: true,
   }),
 };
 export const MODE_IDS = Object.keys(MODES) as ModeId[];
@@ -101,5 +103,5 @@ export const modeOf = (id: string | undefined | null): Mode => MODES[(id as Mode
 export const publicModes = () =>
   MODE_IDS.map((id) => {
     const x = MODES[id];
-    return { id, name: x.name, emoji: x.emoji, noun: x.noun, sides: x.sides, rounds: x.rounds, reasonHint: x.reasonHint };
+    return { id, name: x.name, emoji: x.emoji, noun: x.noun, sides: x.sides, rounds: x.rounds, reasonHint: x.reasonHint, crowdDecides: Boolean(x.crowdDecides) };
   });

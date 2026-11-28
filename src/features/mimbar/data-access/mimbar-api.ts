@@ -88,6 +88,8 @@ export interface ModeInfo {
   sides: Record<Side, string>;
   rounds: [string, string, string];
   reasonHint: string;
+  /** Taste formats: the crowd's votes take round 3. */
+  crowdDecides?: boolean;
 }
 export const DEBATE: ModeInfo = { id: 'debate', name: 'Debate', emoji: '🎙', noun: 'motion', sides: { pro: 'PRO', contra: 'CONTRA' }, rounds: ['Opening', 'Host question', 'Closing'], reasonHint: 'One reason, in your own words' };
 export interface VoicePreview {

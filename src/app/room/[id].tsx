@@ -227,6 +227,7 @@ export default function RoomScreen() {
         {(show.phase === 'betting' || live) && mine.data && !mine.data.voted ? (
           <Card style={{ gap: 10 }}>
             <Label>💖 Crowd favourite · free, one vote</Label>
+            {md.crowdDecides ? <Small>In a {md.name.toLowerCase()} the crowd decides: your vote picks who takes round 3.</Small> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(['pro', 'contra'] as Side[]).map((k) => (
                 <GameButton key={k} small label={`${sideName(k)} · ${k === 'pro' ? show.crowd.pro : show.crowd.contra}`} color={sideColor(k)} deep={sideDeep(k)} busy={busy === `vote-${k}`} onPress={() => act(`vote-${k}`, () => program.castVote.mutateAsync({ room: id, side: k }), 'Vote counted 💖')} style={{ flex: 1 }} />
