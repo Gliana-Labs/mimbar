@@ -232,7 +232,8 @@ async function renderRoom(roomId: string) {
   const myBet = me ? await fetchMaybeBet(rpc, (await findBetPda({ room: address(roomId), owner: address(me) }))[0]).catch(() => null) : null;
   const winSide: Side | null = s.winner === 1 ? 'pro' : s.winner === 2 ? 'contra' : null;
   const stakeClaimed = chainRoom?.exists && mySide ? (mySide === 'pro' ? chainRoom.data.proClaimed : chainRoom.data.contraClaimed) : false;
-  const canClaimStake = s.phase === 'over' && mySide && !stakeClaimed && (s.winner === 3 || winSide === mySide);
+  // A free room (stake 0) has nothing to claim.
+  const canClaimStake = Number(s.stake) > 0 && s.phase === 'over' && mySide && !stakeClaimed && (s.winner === 3 || winSide === mySide);
   const betData = myBet?.exists ? myBet.data : null;
   const canClaimBet = s.phase === 'over' && betData && !betData.claimed && (s.winner === 3 || betData.side === s.winner);
   $('roomInfo').innerHTML = `<div class="tag">${md.emoji} ${esc(md.name)} · stake 🪙 ${tok(s.stake)} each</div><h2>${esc(s.topic)}</h2>

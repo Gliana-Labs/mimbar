@@ -280,7 +280,8 @@ export default function RoomScreen() {
               </Pressable>
             ) : null}
             {mySide && stakeClaimed ? <Chip label="✓ Stake claimed" color={c.mintDeep} /> : null}
-            {mySide && !stakeClaimed && stakeWon ? <GameButton label="Claim my stake" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'stake'} onPress={() => act('stake', () => program.claimStake.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
+            {/* A free room (stake 0) has nothing to claim. */}
+            {mySide && !stakeClaimed && stakeWon && Number(show.stake) > 0 ? <GameButton label="Claim my stake" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'stake'} onPress={() => act('stake', () => program.claimStake.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
             {mySide && !stakeClaimed && !stakeWon ? <Body style={{ textAlign: 'center' }}>Your opponent takes the stake this time. Rematch?</Body> : null}
             {myBet?.claimed ? <Chip label="✓ Bet claimed" color={c.mintDeep} /> : null}
             {myBet && !myBet.claimed && betWon ? <GameButton label="Claim my bet" color={c.gold} deep={c.goldDeep} textColor={c.ink} busy={busy === 'betc'} onPress={() => act('betc', () => program.claimBet.mutateAsync({ room: id, mint: show.mint }), 'Claimed! 🎉', true)} style={{ alignSelf: 'stretch' }} /> : null}
