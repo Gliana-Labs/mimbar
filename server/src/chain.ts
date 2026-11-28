@@ -24,6 +24,7 @@ import {
   findVaultPda,
   findVoicePda,
   getVoiceDecoder,
+  USDC_MINT,
   getCreateRoomInstructionAsync,
   getJoinRoomInstructionAsync,
   getRoomDecoder,
@@ -224,19 +225,44 @@ export function transferSolIx(from: KeyPairSigner, to: Address, lamports: bigint
 }
 
 export const FAUCET_TOKENS = 100_000_000n; // 100 tSKR (6 decimals)
+/** 1 devnet USDC per wallet (one clone or two designed voices), sent from the host's own USDC while it lasts. */
+export const FAUCET_USDC = 1_000_000n;
 export const FAUCET_LAMPORTS = 20_000_000n; // 0.02 SOL: enough for a few rooms, bets and votes on devnet
 
-/** 100 tSKR and a little devnet SOL, so a new wallet can play. The host is the test mint's authority. */
-export async function faucet(env: Env, wallet: string): Promise<string> {
+/**
+ * 100 tSKR and a little devnet SOL, so a new wallet can play, plus 1 devnet USDC for a custom voice while the host
+ * has some (it is not the USDC mint authority: the operator tops the host up from Circle's faucet). The host is the
+ * test SKR mint's authority.
+ */
+export async function faucet(env: Env, wallet: string): Promise<{ signature: string; usdc: number }> {
   const host = await hostSigner(env);
   const owner = address(wallet);
   const mint = address(env.MINT);
   const ata = await ataOf(owner, mint);
-  return send(env, host, [
-    createAtaIdempotentIx(host, ata, owner, mint),
-    mintToIx(mint, ata, host, FAUCET_TOKENS),
-    transferSolIx(host, owner, FAUCET_LAMPORTS),
-  ]);
+  const ixs: Instruction[] = [createAtaIdempotentIx(host, ata, owner, mint), mintToIx(mint, ata, host, FAUCET_TOKENS), transferSolIx(host, owner, FAUCET_LAMPORTS)];
+  let usdc = 0;
+  const hostUsdc = await ataOf(host.address, USDC_MINT);
+  const bal = await rpcFor(env).getTokenAccountBalance(hostUsdc).send().catch(() => null);
+  if (bal && BigInt(bal.value.amount) >= FAUCET_USDC) {
+    const dest = await ataOf(owner, USDC_MINT);
+    ixs.push(createAtaIdempotentIx(host, dest, owner, USDC_MINT), transferCheckedIx(hostUsdc, USDC_MINT, dest, host, FAUCET_USDC, 6));
+    usdc = 1;
+  }
+  return { signature: await send(env, host, ixs), usdc };
+}
+
+/** SPL Token TransferChecked (instruction 12). */
+export function transferCheckedIx(source: Address, mint: Address, dest: Address, authority: KeyPairSigner, amount: bigint, decimals: number): Instruction {
+  return {
+    programAddress: TOKEN_PROGRAM,
+    accounts: [
+      { address: source, role: AccountRole.WRITABLE },
+      { address: mint, role: AccountRole.READONLY },
+      { address: dest, role: AccountRole.WRITABLE },
+      { address: authority.address, role: AccountRole.READONLY_SIGNER, signer: authority },
+    ],
+    data: new Uint8Array([12, ...u64le(amount), decimals]),
+  } as Instruction;
 }
 
 /**

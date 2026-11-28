@@ -6,7 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import type { ReadonlyUint8Array } from '@solana/kit'
+import { address, type Address, type HasAddress, type ReadonlyUint8Array } from '@solana/kit'
 
 export const BET_SEED: ReadonlyUint8Array = new Uint8Array([98, 101, 116])
 
@@ -16,11 +16,13 @@ export const ROOM_SEED: ReadonlyUint8Array = new Uint8Array([114, 111, 111, 109]
 
 export const STATS_SEED: ReadonlyUint8Array = new Uint8Array([115, 116, 97, 116, 115])
 
+export const USDC_MINT: Address = address('4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU')
+
 export const VAULT_SEED: ReadonlyUint8Array = new Uint8Array([118, 97, 117, 108, 116])
 
-export const VOICE_FEE_CLONE: bigint = 25n
+export const VOICE_FEE_CLONE: bigint = 1000000n
 
-export const VOICE_FEE_DESIGNED: bigint = 10n
+export const VOICE_FEE_DESIGNED: bigint = 500000n
 
 export const VOICE_SEED: ReadonlyUint8Array = new Uint8Array([118, 111, 105, 99, 101])
 

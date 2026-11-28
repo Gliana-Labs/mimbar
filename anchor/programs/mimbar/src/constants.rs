@@ -35,8 +35,12 @@ pub const PRO: u8 = 1;
 pub const CONTRA: u8 = 2;
 pub const DRAW: u8 = 3;
 
-/// Fees for a voice of your own, in whole tokens (scaled by the mint's decimals). House voices are free.
+/// Custom voices are paid in USDC (SKR is for stakes and bets). This is Circle's devnet USDC; a mainnet build
+/// changes it to mainnet USDC. House voices are free.
 #[constant]
-pub const VOICE_FEE_DESIGNED: u64 = 10;
+pub const USDC_MINT: Pubkey = pubkey!("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
+/// Voice fees in USDC base units (6 decimals): 0.50 USDC to design, 1 USDC to clone. They cover the ElevenLabs cost.
 #[constant]
-pub const VOICE_FEE_CLONE: u64 = 25;
+pub const VOICE_FEE_DESIGNED: u64 = 500_000;
+#[constant]
+pub const VOICE_FEE_CLONE: u64 = 1_000_000;

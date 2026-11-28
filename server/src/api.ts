@@ -5,6 +5,7 @@ import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, publi
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, sha256 } from './chain';
+import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { cleanLook, COLORS, getLook, HATS, HOUSE_VOICES, PREVIEW_LINE, putLook } from './look';
 
@@ -26,7 +27,17 @@ async function allow(store: ReturnType<typeof depsOf>['store'], key: string, max
 }
 
 api.get('/api/config', (c) =>
-  c.json({ cluster: c.env.CLUSTER, rpc: c.env.RPC_URL, programId: c.env.PROGRAM_ID, mint: c.env.MINT, betWindowSeconds: betWindowMs(c.env) / 1000, voices: Boolean(c.env.ELEVENLABS_API_KEY) }),
+  c.json({
+    cluster: c.env.CLUSTER,
+    rpc: c.env.RPC_URL,
+    programId: c.env.PROGRAM_ID,
+    mint: c.env.MINT,
+    // Custom voices are paid in USDC (stakes and bets in SKR); fees in USDC, from the program's constants.
+    usdcMint: USDC_MINT,
+    voiceFees: { designed: Number(VOICE_FEE_DESIGNED) / 1e6, clone: Number(VOICE_FEE_CLONE) / 1e6 },
+    betWindowSeconds: betWindowMs(c.env) / 1000,
+    voices: Boolean(c.env.ELEVENLABS_API_KEY),
+  }),
 );
 
 // ── topics ──
@@ -103,8 +114,8 @@ api.post('/api/faucet', async (c) => {
   if (!(await allow(deps.store, `faucetip:${clientIp((n) => c.req.header(n))}`, 5))) return c.json({ error: 'limit', detail: 'Five faucet uses a day per connection.' }, 429);
   if (!(await deps.store.claimKey(`faucet:${wallet}:${today()}`, '1', 86_400))) return c.json({ error: 'limit', detail: 'Once a day per wallet. Come back tomorrow.' }, 429);
   try {
-    const signature = await faucet(c.env, String(wallet));
-    return c.json({ signature, tokens: 100, sol: 0.02 });
+    const { signature, usdc } = await faucet(c.env, String(wallet));
+    return c.json({ signature, tokens: 100, sol: 0.02, usdc });
   } catch (err) {
     console.error('faucet', err);
     await deps.store.putKey(`faucet:${wallet}:${today()}`, '', 1);

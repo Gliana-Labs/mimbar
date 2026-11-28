@@ -12,7 +12,8 @@ pub struct RegisterVoice<'info> {
     pub voice: Account<'info, Voice>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
-    /// The token the fee is paid in: one the config allows (SKR, or tSKR on devnet).
+    /// The fee is paid in USDC only.
+    #[account(address = USDC_MINT @ MimbarError::NotUsdc)]
     pub mint: Account<'info, Mint>,
     #[account(mut, token::mint = mint, token::authority = owner)]
     pub owner_token: Account<'info, TokenAccount>,
@@ -32,15 +33,10 @@ pub struct CloseVoice<'info> {
 }
 
 /// One voice per wallet; registering again replaces it and pays again. House voices are free and never come here:
-/// the fee is for a voice of your own (designed 10, cloned 25 whole tokens), which costs us ElevenLabs credits.
+/// the fee (0.50 USDC designed, 1 USDC cloned) is for a voice of your own, which costs us ElevenLabs credits.
 pub fn handle_register_voice(ctx: Context<RegisterVoice>, kind: u8, callsign: [u8; 32], voice_hash: [u8; 32]) -> Result<()> {
     require!(kind <= 1, MimbarError::BadKind);
-    let cfg = &ctx.accounts.config;
-    let mint = ctx.accounts.mint.key();
-    require!(cfg.mints[..cfg.mint_count as usize].contains(&mint), MimbarError::MintNotAllowed);
-    let whole = if kind == 1 { VOICE_FEE_CLONE } else { VOICE_FEE_DESIGNED };
-    let unit = 10u64.checked_pow(ctx.accounts.mint.decimals as u32).ok_or(MimbarError::Overflow)?;
-    let fee = whole.checked_mul(unit).ok_or(MimbarError::Overflow)?;
+    let fee = if kind == 1 { VOICE_FEE_CLONE } else { VOICE_FEE_DESIGNED };
     pay_in(&ctx.accounts.token_program, &ctx.accounts.owner_token, &ctx.accounts.treasury, &ctx.accounts.owner, fee)?;
 
     let v = &mut ctx.accounts.voice;

@@ -56,7 +56,7 @@ export type RegisterVoiceInstruction<
   TAccountOwner extends string | AccountMeta<string> = string,
   TAccountVoice extends string | AccountMeta<string> = string,
   TAccountConfig extends string | AccountMeta<string> = string,
-  TAccountMint extends string | AccountMeta<string> = string,
+  TAccountMint extends string | AccountMeta<string> = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
   TAccountOwnerToken extends string | AccountMeta<string> = string,
   TAccountTreasury extends string | AccountMeta<string> = string,
   TAccountTokenProgram extends string | AccountMeta<string> = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
@@ -134,8 +134,8 @@ export type RegisterVoiceAsyncInput<
   owner: TAccountOwner
   voice?: TAccountVoice
   config?: TAccountConfig
-  /** The token the fee is paid in: one the config allows (SKR, or tSKR on devnet). */
-  mint: TAccountMint
+  /** The fee is paid in USDC only. */
+  mint?: TAccountMint
   ownerToken: TAccountOwnerToken
   /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */
   treasury: TAccountTreasury
@@ -214,6 +214,10 @@ export async function getRegisterVoiceInstructionAsync<
   if (!accounts.config.value) {
     accounts.config.value = await findConfigPda({ programAddress })
   }
+  if (!accounts.mint.value) {
+    accounts.mint.value =
+      '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' as Address<'4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'>
+  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' as Address<'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'>
@@ -261,8 +265,8 @@ export type RegisterVoiceInput<
   owner: TAccountOwner
   voice: TAccountVoice
   config: TAccountConfig
-  /** The token the fee is paid in: one the config allows (SKR, or tSKR on devnet). */
-  mint: TAccountMint
+  /** The fee is paid in USDC only. */
+  mint?: TAccountMint
   ownerToken: TAccountOwnerToken
   /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */
   treasury: TAccountTreasury
@@ -330,6 +334,10 @@ export function getRegisterVoiceInstruction<
   const args = { ...input }
 
   // Resolve default values.
+  if (!accounts.mint.value) {
+    accounts.mint.value =
+      '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' as Address<'4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'>
+  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' as Address<'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'>
@@ -373,7 +381,7 @@ export type ParsedRegisterVoiceInstruction<
     owner: TAccountMetas[0]
     voice: TAccountMetas[1]
     config: TAccountMetas[2]
-    /** The token the fee is paid in: one the config allows (SKR, or tSKR on devnet). */
+    /** The fee is paid in USDC only. */
     mint: TAccountMetas[3]
     ownerToken: TAccountMetas[4]
     /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */

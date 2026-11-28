@@ -52,4 +52,6 @@ pub enum MimbarError {
     Overflow,
     #[msg("The fee must go to the admin's token account")]
     NotTreasury,
+    #[msg("Voices are paid in USDC")]
+    NotUsdc,
 }
