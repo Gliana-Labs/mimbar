@@ -137,16 +137,10 @@ describe('sync', () => {
     expect(s2.pro?.wallet).toBe(A);
   });
 
-  it('a paid stage only when the creator owns it on-chain, otherwise candy', async () => {
-    // The stub says the creator owns item 15 (keraton) and nothing else.
-    const owned = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'keraton' });
-    expect(owned.theme).toBe('keraton');
-    MemoryStore.reset(); // the theme is fixed when the show is first created
-    const notOwned = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'agora' });
-    expect(notOwned.theme).toBe('candy');
-    MemoryStore.reset();
-    const bogus = await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'moon' });
-    expect(bogus.theme).toBe('candy');
+  it('a room keeps the stage its creator picked; unknown stages fall back to candy', async () => {
+    expect((await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'keraton' })).theme).toBe('keraton');
+    MemoryStore.reset(); // the stage is fixed when the show is first created
+    expect((await syncRoom(deps(), { room: ROOM, topic: TOPIC, theme: 'moon' })).theme).toBe('candy');
   });
 
   it('a filled room is open for bets until the window passes', async () => {

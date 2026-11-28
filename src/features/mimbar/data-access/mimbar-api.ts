@@ -113,7 +113,7 @@ export const addTopic = (text: string) => call<Topic>('/api/topics', { method: '
 export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) =>
   call<{ rooms: Show[] }>(`/api/rooms?phase=${phase}${wallet ? `&wallet=${wallet}` : ''}`).then((r) => r.rooms);
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
-export const syncRoom = (input: { room: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
+export const syncRoom = (input: { room: string; theme?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
 export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number; usdc?: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
@@ -130,7 +130,7 @@ export interface Look {
   eyes: string;
   effect: string;
 }
-export type ShopSlot = 'skin' | 'eyes' | 'effect' | 'hat';
+export type ShopSlot = 'skin' | 'eyes' | 'effect' | 'hat' | 'stage';
 export interface ShopItem {
   id: string;
   slot: ShopSlot;

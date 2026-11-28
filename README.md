@@ -63,6 +63,8 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
   `buy_item` pays the price (program constant `ITEM_PRICES`, 15–120 tSKR) to the treasury wallet and creates an
   `Item` record. The server lets a character wear only items whose record exists, and they show in the app and on
   the 3D stage.
+- **Stages (free):** the room creator picks the debate background: Candy Studio, Greek Agora (marble columns,
+  olive trees) or Javanese Keraton (joglo roof, gunungan, kawung batik, gamelan). House shows rotate through them.
 - **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
   `@solana-mobile/skr-genesis-token`.
 

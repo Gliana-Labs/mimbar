@@ -4,7 +4,7 @@ import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, houseReas
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
 import type { Voices } from './voice';
-import { getLook, houseVoiceId, SHOP, THEMES, type Look, type Theme } from './look';
+import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -74,15 +74,9 @@ async function paidVoice(deps: Deps, wallet: string) {
   return onChain && sameBytes(onChain, await sha256(v.voiceId)) ? v : null;
 }
 
-/**
- * The stage a room is shown on: 'candy' is free; a paid stage only when the creator owns it on-chain (otherwise, or if
- * the chain cannot be read, candy).
- */
-async function themeFor(deps: Deps, creator: string, wanted: string | undefined): Promise<Theme> {
-  if (!wanted || wanted === 'candy' || !THEMES.includes(wanted as Theme)) return 'candy';
-  const itemId = SHOP.findIndex((x) => x.slot === 'stage' && x.id === wanted);
-  if (itemId < 0) return 'candy';
-  return (await deps.chain.owns(creator, itemId).catch(() => false)) ? (wanted as Theme) : 'candy';
+/** The stage a room is shown on: any of THEMES, free; anything else is candy. */
+async function themeFor(_deps: Deps, _creator: string, wanted: string | undefined): Promise<Theme> {
+  return THEMES.includes(wanted as Theme) ? (wanted as Theme) : 'candy';
 }
 
 export async function mutate(deps: Deps, room: string, fn: (s: Show) => Show | null | Promise<Show | null>): Promise<Show | null> {
