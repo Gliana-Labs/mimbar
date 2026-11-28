@@ -87,6 +87,7 @@ ${NAV_CSS}
   <h2 class="section">Pick a format</h2><div class="chips" id="modes"></div>
   <h2 class="section" id="topicsTitle">Today's prompts</h2><div class="grid" id="topics"></div>
   <h2 class="section" id="roomsTitle">Rooms</h2><div id="rooms" class="rooms2"></div>
+  <p style="margin-top:16px"><button class="btn small" id="roomsMore" style="display:none">Load more rooms</button></p>
 </div>
 <div id="roomView"><div class="roomgrid"><div id="roomInfo"></div><iframe id="stage" title="Mimbar stage" allow="autoplay"></iframe></div></div>
 </main>

@@ -1,11 +1,11 @@
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { openURL } from 'expo-linking'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { AppHeader } from '../../features/mimbar/ui/header'
-import { Label, Small } from '../../features/mimbar/ui/kit'
+import { GameButton, Label, Small } from '../../features/mimbar/ui/kit'
 import { RoomList } from '../../features/mimbar/ui/room-card'
 import { c, f } from '../../features/mimbar/ui/theme'
 import { Empty } from './rooms'
@@ -13,7 +13,14 @@ import { Empty } from './rooms'
 /** Shows on air now, then the latest results. */
 export default function Live() {
   const live = useRooms('live')
-  const done = useRooms('done')
+  // Results page by page (20 at a time, newest first), so a long history never loads at once.
+  const done = useInfiniteQuery({
+    queryKey: ['mimbar', 'rooms', 'done', 'pages'],
+    queryFn: ({ pageParam }) => api.listRoomsPage('done', pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next,
+  })
+  const results = done.data?.pages.flatMap((p) => p.rooms) ?? []
   const promos = useQuery({ queryKey: ['mimbar', 'promos'], queryFn: api.listPromos })
   return (
     <View style={{ flex: 1 }}>
@@ -48,7 +55,8 @@ export default function Live() {
         <Label>🔴 On air</Label>
         {live.data?.length ? <RoomList rooms={live.data} /> : !live.isLoading ? <Empty text="No show on air. The next one starts when a room fills and bets close." /> : null}
         <Label>Results</Label>
-        {done.data?.length ? <RoomList rooms={done.data.slice(0, 20)} /> : !done.isLoading ? <Empty text="No results yet." /> : null}
+        {results.length ? <RoomList rooms={results} /> : !done.isLoading ? <Empty text="No results yet." /> : null}
+        {done.hasNextPage ? <GameButton small label={done.isFetchingNextPage ? 'Loading…' : 'Load more results'} busy={done.isFetchingNextPage} color="#fff" deep={c.line} textColor={c.ink} onPress={() => void done.fetchNextPage()} /> : null}
       </ScrollView>
     </View>
   )

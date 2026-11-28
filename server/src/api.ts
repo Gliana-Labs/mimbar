@@ -85,7 +85,10 @@ api.get('/api/rooms', async (c) => {
   const which = c.req.query('phase') ?? 'all';
   const phases =
     which === 'open' ? ['waiting'] : which === 'betting' ? ['betting'] : which === 'live' ? ['opening', 'question', 'answers', 'closing', 'verdict'] : which === 'done' ? ['over', 'cancelled'] : [...ACTIVE_PHASES, 'over'];
-  const shows = await deps.store.listShows(phases, 50);
+  // Pages: ?limit (1-50, default 50) and ?before=<ms> (the `next` of the previous page).
+  const limit = Math.min(50, Math.max(1, Number(c.req.query('limit')) || 50));
+  const before = Number(c.req.query('before')) || undefined;
+  const shows = await deps.store.listShows(phases, limit, before);
   const wallet = c.req.query('wallet');
   const now = Date.now();
   return c.json({
@@ -101,6 +104,8 @@ api.get('/api/rooms', async (c) => {
           }),
       )
     ).sort((a, b) => Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)),
+    // The cursor for the next page: the oldest updatedAt on this one (null when this page was not full).
+    next: shows.length === limit ? shows[shows.length - 1].updatedAt : null,
   });
 });
 

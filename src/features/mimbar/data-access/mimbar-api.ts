@@ -135,6 +135,9 @@ export const getTopics = () => call<{ today: Topic[]; modes?: Record<string, Top
 export const addTopic = (text: string) => call<Topic>('/api/topics', { method: 'POST', body: JSON.stringify({ text }) });
 export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) =>
   call<{ rooms: Show[] }>(`/api/rooms?phase=${phase}${wallet ? `&wallet=${wallet}` : ''}`).then((r) => r.rooms);
+/** One page of rooms, newest first; pass the previous page's `next` as `before` for the page after it. */
+export const listRoomsPage = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', before?: number | null, limit = 20) =>
+  call<{ rooms: Show[]; next: number | null }>(`/api/rooms?phase=${phase}&limit=${limit}${before ? `&before=${before}` : ''}`)
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
 export const syncRoom = (input: { room: string; theme?: string; mode?: string; beat?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });

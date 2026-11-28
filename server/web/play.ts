@@ -187,8 +187,16 @@ function friendly(e: unknown) {
 }
 
 // ── rooms ──
-async function renderRooms() {
-  const { rooms } = await api<{ rooms: Show[] }>('/api/rooms?phase=all').catch(() => ({ rooms: [] as Show[] }));
+// Rooms page by page (50 at a time, newest first); "Load more" fetches the next page and keeps what is loaded.
+let roomsLoaded: Show[] = [], roomsNext: number | null = null;
+async function loadRooms(more = false) {
+  const page = await api<{ rooms: Show[]; next: number | null }>(`/api/rooms?phase=all${more && roomsNext ? `&before=${roomsNext}` : ''}`).catch(() => ({ rooms: [] as Show[], next: null }));
+  roomsLoaded = more ? [...roomsLoaded, ...page.rooms.filter((r) => !roomsLoaded.some((x) => x.room === r.room))] : page.rooms;
+  roomsNext = page.next;
+}
+async function renderRooms(more = false) {
+  await loadRooms(more);
+  const rooms = roomsLoaded;
   // On air now (any format): the newest live show, else one taking bets, with its format's stage picture.
   const live = ['opening', 'question', 'answers', 'closing'];
   const air = rooms.find((r) => live.includes(r.phase)) ?? rooms.find((r) => r.phase === 'betting');
@@ -202,13 +210,14 @@ async function renderRooms() {
   const order: Record<string, number> = { opening: 0, question: 0, answers: 0, closing: 0, betting: 1, verdict: 2, waiting: 3, over: 4, cancelled: 5 };
   const md0 = modeOf(mode);
   $('roomsTitle').textContent = `${md0.name} rooms`;
-  const list = rooms.filter((r) => r.phase !== 'cancelled' && (r.mode ?? 'debate') === mode).sort((a, b) => Number((b.featuredUntil ?? 0) > 0) - Number((a.featuredUntil ?? 0) > 0) || order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, 14);
+  const list = rooms.filter((r) => r.phase !== 'cancelled' && (r.mode ?? 'debate') === mode).sort((a, b) => Number((b.featuredUntil ?? 0) > 0) - Number((a.featuredUntil ?? 0) > 0) || order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, more ? undefined : 30);
   $('rooms').innerHTML = list.map((r) => {
     const md = modeOf(r.mode);
     const live = ['opening', 'question', 'answers', 'closing'].includes(r.phase);
     const label = r.phase === 'waiting' ? 'needs an opponent' : r.phase === 'betting' ? 'bets open' : live ? '● LIVE' : r.phase === 'over' ? (r.winner === 1 ? md.sides.pro + ' won' : r.winner === 2 ? md.sides.contra + ' won' : 'draw') : r.phase;
     return `<a class="card room" style="${fstyle(r.mode)}" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : r.phase === 'over' && r.winner ? 'win' : ''}">${esc(label)}</span><span class="t">${(r.featuredUntil ?? 0) > 0 ? '⭐ ' : ''}${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
   }).join('') || `<div class="card muted">No ${esc(md0.name.toLowerCase())} rooms right now. Pick another format above, or open one in the app.</div>`;
+  $('roomsMore').style.display = roomsNext ? '' : 'none';
 }
 
 async function renderRoom(roomId: string) {
@@ -260,6 +269,8 @@ async function main() {
   const t = await api<{ today: Topic[]; modes?: Record<string, Topic[]> }>('/api/topics');
   topics = { debate: t.today, ...(t.modes ?? {}) };
   renderModes(); renderTopics(); await renderRooms();
-  setInterval(() => void renderRooms(), 15000);
+$('roomsMore').onclick = () => void renderRooms(true);
+  // Refresh the list only while on the first page (a refresh would drop the pages loaded with Load more).
+  setInterval(() => { if (roomsLoaded.length <= 50) void renderRooms(); }, 15000);
 }
 void main();

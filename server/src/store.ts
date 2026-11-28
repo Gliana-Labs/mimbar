@@ -12,7 +12,8 @@ export interface Store {
   getShow(room: string): Promise<Show | null>;
   /** Writes only if the stored version is still `show.version - 1` (or the row is new). False = someone else won. */
   putShow(show: Show): Promise<boolean>;
-  listShows(phases: string[], limit?: number): Promise<Show[]>;
+  /** Newest first; `before` (ms) pages back: only shows last updated earlier than it. */
+  listShows(phases: string[], limit?: number, before?: number): Promise<Show[]>;
   getTopic(id: string): Promise<Topic | null>;
   putTopic(t: Topic): Promise<void>;
   listTopics(opts: { day?: string; official?: boolean; limit?: number }): Promise<Topic[]>;
@@ -59,9 +60,9 @@ export class MemoryStore implements Store {
     mem.shows.set(show.room, structuredClone(show));
     return true;
   }
-  async listShows(phases: string[], limit = 50) {
+  async listShows(phases: string[], limit = 50, before?: number) {
     return [...mem.shows.values()]
-      .filter((s) => phases.includes(s.phase))
+      .filter((s) => phases.includes(s.phase) && (!before || s.updatedAt < before))
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, limit)
       .map((s) => structuredClone(s));
@@ -160,9 +161,10 @@ export class SupabaseStore implements Store {
     return out.length === 1;
   }
 
-  async listShows(phases: string[], limit = 50) {
+  async listShows(phases: string[], limit = 50, before?: number) {
+    const older = before ? `&updated_at=lt.${encodeURIComponent(new Date(before).toISOString())}` : '';
     const rows = (await (
-      await this.rest(`shows?phase=in.(${phases.join(',')})&select=data&order=updated_at.desc&limit=${limit}`)
+      await this.rest(`shows?phase=in.(${phases.join(',')})&select=data&order=updated_at.desc&limit=${limit}${older}`)
     ).json()) as { data: Show }[];
     return rows.map((r) => r.data);
   }
