@@ -22,6 +22,9 @@ export const SOUND_PROMPTS = {
   clap: { text: 'Polite studio audience clapping, short, like after a good point in a debate', s: 2 },
   hype: { text: 'Hyped hip hop battle crowd shouting "ooohhh!" and cheering wildly after a great punchline', s: 3 },
   airhorn: { text: 'Hip hop airhorn blast, three quick honks', s: 2 },
+  hmm: { text: 'Studio audience murmuring a thoughtful "hmmm" together, considering a point', s: 2 },
+  murmur: { text: 'Courtroom gallery whispering and murmuring after a surprising statement', s: 3 },
+  gasp: { text: 'Studio audience gasping in surprise, short', s: 2 },
   fanfare: { text: 'Short bright cartoon victory fanfare with trumpets, game show winner', s: 3 },
 } as const;
 export type SoundId = keyof typeof SOUND_PROMPTS;

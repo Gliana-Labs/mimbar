@@ -424,8 +424,8 @@ for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
 let cheer = 0;
 // What the crowd is doing (set by crowdReact() from the sound it plays) and until when; each blob joins a beat apart.
 let crowdMood = 'idle', crowdMoodUntil = 0, crowdMoodAt = 0;
-const MOOD_OF = { clap: 'clap', applause: 'clap', cheer: 'cheer', hype: 'cheer', airhorn: 'cheer', fanfare: 'cheer', laugh: 'laugh', boo: 'boo', ooh: 'ooh' };
-const MOOD_MS = { clap: 2200, cheer: 3200, laugh: 2800, boo: 2000, ooh: 1800 };
+const MOOD_OF = { clap: 'clap', applause: 'clap', cheer: 'cheer', hype: 'cheer', airhorn: 'cheer', fanfare: 'cheer', laugh: 'laugh', boo: 'boo', ooh: 'ooh', gasp: 'ooh', hmm: 'think', murmur: 'think' };
+const MOOD_MS = { clap: 2200, cheer: 3200, laugh: 2800, boo: 2000, ooh: 1800, think: 2600 };
 function setCrowdMood(sound, delay) {
   const m = MOOD_OF[sound]; if (!m) return;
   setTimeout(() => { crowdMood = m; crowdMoodAt = performance.now(); crowdMoodUntil = crowdMoodAt + (sound === 'applause' ? 5000 : MOOD_MS[m]); if (m === 'cheer') cheer = Math.max(cheer, 1); }, delay || 0);
@@ -453,11 +453,15 @@ function animateCrowd(t, now) {
       mouthX = 0.6; mouthY = 0.85; eyeY = 0.55; armY = 1.0 + Math.abs(Math.sin(t * 6 + ph)) * 0.35; armRot = 0.6; y = 0.02;
     } else if (on === 'ooh') {
       mouthX = 0.5; mouthY = 0.7; eyeS = 1.3; armX = 0.75; armY = 1.15; armZ = 0.5; armRot = 0.8;
+    } else if (on === 'think') {
+      // One hand to the chin, eyes half shut, a slow nod.
+      eyeY = 0.5; mouthX = 0.7; mouthY = 0.2; y = Math.abs(Math.sin(t * 1.5 + ph)) * 0.04;
     } else if (Math.sin(t * 1.1 + ph * 3) > 0.985) eyeY = 0.1; // idle: an occasional blink
     b.g.position.y = b.g.userData.base + y; b.g.position.z = b.g.userData.z + shake;
     b.mouth.scale.x += (mouthX - b.mouth.scale.x) * 0.3; b.mouth.scale.y += (mouthY - b.mouth.scale.y) * 0.3;
     b.eyes.forEach((e) => { e.scale.y += (eyeY * eyeS - e.scale.y) * 0.4; e.scale.x += (eyeS - e.scale.x) * 0.3; });
-    b.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.position.x += (sd * armX - a.position.x) * 0.35; a.position.y += (armY - a.position.y) * 0.35; a.position.z += (armZ - a.position.z) * 0.35; a.rotation.z += (sd * armRot - a.rotation.z) * 0.35; });
+    b.arms.forEach((a, i) => { const sd = i ? 1 : -1; const chin = on === 'think' && i === 1; const ax = chin ? 0.3 : armX, ay = chin ? 0.72 : armY, az = chin ? 0.85 : armZ, ar = chin ? 1.3 : armRot;
+      a.position.x += (sd * ax - a.position.x) * 0.35; a.position.y += (ay - a.position.y) * 0.35; a.position.z += (az - a.position.z) * 0.35; a.rotation.z += (sd * ar - a.rotation.z) * 0.35; });
   });
 }
 
@@ -884,17 +888,19 @@ function sfx(name, vol = 0.5, delay = 0) {
   setTimeout(() => { const a = (sfxCache[name] = sfxCache[name] || new Audio(url)).cloneNode(); a.volume = vol; a.play().catch(() => {}); }, delay);
 }
 // Each format has its own crowd (2026-11-28): a debate claps politely, a rap crowd shouts, a court hears the gavel.
-// [sound, volume, delay ms]; 'laughOrBoo' picks a playful boo about one time in three.
+// [sound, volume, delay ms]; 'laughOrBoo' picks a playful boo about one time in three; 'pick' draws one sound from
+// its weights, so the reaction after a speech varies (clap, a thoughtful hmm, an ooh…) instead of always clapping.
 const CROWD = {
-  debate: { speech: [['clap', 0.25]], round: [['bell', 0.45], ['clap', 0.45, 800]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
+  debate: { speech: [['pick', 0.3, 0, { clap: 0.5, hmm: 0.35, ooh: 0.15 }]], round: [['bell', 0.45], ['clap', 0.45, 800]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
   roast: { speech: [['laughOrBoo', 0.4]], round: [['bell', 0.45], ['laugh', 0.4, 700], ['cheer', 0.35, 1400]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
-  court: { speech: [['clap', 0.25]], round: [['gavel', 0.6], ['clap', 0.4, 900]], end: [['gavel', 0.6], ['applause', 0.5, 900]] },
-  pitch: { speech: [['clap', 0.25]], round: [['bell', 0.45], ['cash', 0.5, 800], ['clap', 0.4, 1300]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
+  court: { speech: [['pick', 0.3, 0, { murmur: 0.7, gasp: 0.3 }]], round: [['gavel', 0.6], ['clap', 0.4, 900]], end: [['gavel', 0.6], ['applause', 0.5, 900]] },
+  pitch: { speech: [['pick', 0.3, 0, { hmm: 0.5, clap: 0.35, ooh: 0.15 }]], round: [['bell', 0.45], ['cash', 0.5, 800], ['clap', 0.4, 1300]], end: [['fanfare', 0.5], ['applause', 0.5, 900]] },
   rap: { speech: [['hype', 0.4]], round: [['airhorn', 0.4], ['hype', 0.45, 600]], end: [['airhorn', 0.45], ['hype', 0.5, 600], ['applause', 0.4, 1800]] },
-  forecast: { speech: [['clap', 0.25]], round: [], end: [['cash', 0.5], ['applause', 0.5, 700]] },
+  forecast: { speech: [['pick', 0.3, 0, { hmm: 0.6, ooh: 0.4 }]], round: [], end: [['cash', 0.5], ['applause', 0.5, 700]] },
 };
 function crowdReact(moment) {
-  for (const [name, vol, delay] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
+  const draw = (w) => { let r = Math.random(); for (const [k, p] of Object.entries(w)) { if ((r -= p) <= 0) return k; } return Object.keys(w)[0]; };
+  for (const [name, vol, delay, w] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name === 'pick' ? draw(w) : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
 }
 function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
