@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
 import { address } from '@solana/kit';
 import { betWindowMs } from './env';
-import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, publicShow, syncRoom, type SyncInput } from './engine';
+import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, ensureModeTopics, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, sha256, usdcBalance } from './chain';
 import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
+import { publicModes } from './modes';
 import { cleanLook, COLORS, EFFECTS, EYES, getLook, HATS, HOUSE_VOICES, PREMIUM_HATS, PREVIEW_LINE, putLook, SHOP, SKINS, wearOnlyOwned } from './look';
 
 /** The app's API. Money is never moved here: rooms, bets and votes are wallet transactions the app sends itself. */
@@ -47,6 +48,8 @@ api.get('/api/config', async (c) =>
     programId: c.env.PROGRAM_ID,
     mint: c.env.MINT,
     // Custom voices are paid in USDC (stakes and bets in SKR); fees in USDC, from the program's constants.
+    // Show formats (modes.ts): names, sides and round names for the app and the stage.
+    modes: publicModes(),
     usdcMint: USDC_MINT,
     voiceFees: { designed: Number(VOICE_FEE_DESIGNED) / 1e6, clone: Number(VOICE_FEE_CLONE) / 1e6 },
     betWindowSeconds: betWindowMs(c.env) / 1000,
@@ -57,9 +60,10 @@ api.get('/api/config', async (c) =>
 // ── topics ──
 api.get('/api/topics', async (c) => {
   const deps = depsOf(c);
-  const official = await ensureDailyTopics(deps).catch(() => []);
+  const [official, byMode] = await Promise.all([ensureDailyTopics(deps).catch(() => []), ensureModeTopics(deps).catch(() => ({}))]);
   const community = await deps.store.listTopics({ official: false, limit: 20 });
-  return c.json({ today: official, community });
+  // "today" stays the debate motions (older apps read it); "modes" has every mode's prompts, debate included.
+  return c.json({ today: official, modes: { debate: official, ...byMode }, community });
 });
 
 api.post('/api/topics', async (c) => {

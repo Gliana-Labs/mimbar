@@ -3,6 +3,7 @@ import { betWindowMs } from './env';
 import { askQuestion, BYTE_IDLE_MS, EngineError, hostOptions, mutate, openHouseRoom, scoreRound, tick, type Deps } from './engine';
 import { depsOf, type App } from './deps';
 import { ROUND_OF, type Show } from './types';
+import { modeOf } from './modes';
 
 /**
  * The Byte game API (spec: https://app.bytearena.fun/api/game-spec). Byte is the HOST of a Mimbar debate: it asks
@@ -16,8 +17,7 @@ import { ROUND_OF, type Show } from './types';
 export const byte = new Hono<App>();
 
 const RUN_TTL = 4 * 3600;
-const BECAUSE = ['stronger evidence', 'better rebuttal', 'clearer argument', 'answered the question', 'more persuasive'] as const;
-const ROUND_NAME = { 1: 'Opening statements', 2: "Answers to the host's question", 3: 'Closing statements' } as const;
+const BECAUSE = ['stronger evidence', 'better rebuttal', 'clearer argument', 'answered the question', 'more persuasive', 'funnier', 'stronger case', 'more investable', 'better bars'] as const;
 
 interface Run {
   runId: string;
@@ -92,6 +92,7 @@ async function stateFor(deps: Deps, room: string, run: Run) {
   if (!s) return preparing(run);
   const now = deps.now();
   const opts = hostOptions(s, now);
+  const md = modeOf(s.mode);
   const round = s.phase === 'opening' ? 1 : s.phase === 'question' || s.phase === 'answers' ? 2 : s.phase === 'closing' ? 3 : null;
   const thisRound = round ? s.speeches.filter((x) => x.round === round) : [];
   const won = (n: 1 | 2) => s.scores.filter((x) => x === n).length;
@@ -99,12 +100,13 @@ async function stateFor(deps: Deps, room: string, run: Run) {
   const hostedByOther = s.host?.kind === 'byte' && s.host.runId !== run.runId && now - (s.host.lastSeen ?? 0) < BYTE_IDLE_MS;
   return {
     status: s.phase,
-    youAre: hostedByOther ? 'a spectator: another Byte is hosting this show' : 'the host and judge of this Mimbar AI debate',
+    format: { mode: md.id, name: md.name, sides: md.sides, judgeOn: md.judge },
+    youAre: hostedByOther ? 'a spectator: another Byte is hosting this show' : `the host and judge of this Mimbar ${md.name} show`,
     motion: s.topic,
-    round: round ? { number: round, name: ROUND_NAME[round as 1] } : null,
+    round: round ? { number: round, name: md.rounds[round - 1] } : null,
     debaters: {
-      pro: s.pro && { name: s.pro.name, playerReason: s.pro.reasonHidden ? '(hidden by the content check)' : s.pro.reason },
-      contra: s.contra && { name: s.contra.name, playerReason: s.contra.reasonHidden ? '(hidden by the content check)' : s.contra.reason },
+      pro: s.pro && { side: md.sides.pro, name: s.pro.name, playerReason: s.pro.reasonHidden ? '(hidden by the content check)' : s.pro.reason },
+      contra: s.contra && { side: md.sides.contra, name: s.contra.name, playerReason: s.contra.reasonHidden ? '(hidden by the content check)' : s.contra.reason },
     },
     speechesThisRound: thisRound.length ? Object.fromEntries(thisRound.map((x) => [x.side, x.text])) : null,
     questionOptions: s.phase === 'question' && s.questions.length === 4 && !s.question ? { A: s.questions[0], B: s.questions[1], C: s.questions[2], D: s.questions[3] } : null,

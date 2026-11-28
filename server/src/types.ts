@@ -48,6 +48,8 @@ export interface HostInfo {
 export interface Show {
   /** Stage background (look.ts THEMES); missing on old shows = 'candy'. */
   theme?: string;
+  /** Show format (modes.ts); missing on old shows = 'debate'. */
+  mode?: string;
   room: string;
   roomId: string;
   creator: string;

@@ -1,10 +1,11 @@
 import type { Address } from '@solana/kit';
 import { betWindowMs, type Env } from './env';
-import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, similarMotion, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
+import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, modeTopicsPrompt, similarMotion, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
 import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
+import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -135,6 +136,8 @@ export interface SyncInput {
   voiceKind?: Debater['voiceKind'];
   /** The stage background, chosen by the creator on the first sync (look.ts THEMES). */
   theme?: string;
+  /** The show format, chosen by the creator on the first sync (modes.ts). */
+  mode?: string;
 }
 
 /**
@@ -154,6 +157,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     const theme = await themeFor(deps, room.creator, input.theme);
     show = {
       theme,
+      mode: modeOf(input.mode).id,
       room: input.room,
       roomId: room.roomId.toString(),
       creator: room.creator,
@@ -268,11 +272,11 @@ async function todaysHeadlines(now: number): Promise<string[]> {
 
 export async function ensureDailyTopics(deps: Deps): Promise<Topic[]> {
   const today = day(deps.now());
-  const have = await deps.store.listTopics({ day: today, official: true });
+  const have = (await deps.store.listTopics({ day: today, official: true })).filter((t) => topicMode(t.id) === 'debate');
   if (have.length >= 3) return have;
   if (!(await deps.store.claimKey(`topics:${today}`, '1', 600))) return have;
   // The past week's motions (3 a day): the model is told to avoid them and a near-copy is dropped below.
-  const recent = (await deps.store.listTopics({ official: true, limit: 21 })).map((t) => t.text);
+  const recent = (await deps.store.listTopics({ official: true, limit: 120 })).filter((t) => topicMode(t.id) === 'debate').slice(0, 21).map((t) => t.text);
   const fresh = (t: string, taken: string[]) => !recent.concat(taken).some((r) => similarMotion(r, t));
   const headlines = await todaysHeadlines(deps.now()).catch(() => []);
   let picks: string[] = [];
@@ -387,7 +391,7 @@ async function makeQuestions(deps: Deps, room: string) {
   const contra = s.speeches.find((x) => x.round === 1 && x.side === 'contra')?.text ?? '';
   let qs: string[] = [];
   try {
-    const p = questionsPrompt({ topic: s.topic, pro, contra });
+    const p = questionsPrompt({ topic: s.topic, pro, contra, mode: s.mode });
     qs = parseJson<string[]>(await deps.llm.chat(p.system, p.user, { maxTokens: 250 })).filter((q) => typeof q === 'string').map((q) => q.slice(0, 160));
   } catch {
     qs = [];
@@ -414,7 +418,7 @@ export async function generate(deps: Deps, room: string, what: 'opening' | 'answ
     const texts = await Promise.all(
       sides.map(async (side) => {
         const d = s[side];
-        const p = speechPrompt({ topic: s.topic, side, reason: d && !d.reasonHidden ? d.reason : null, round, opponentLast: prev(side), question: s.question });
+        const p = speechPrompt({ topic: s.topic, side, reason: d && !d.reasonHidden ? d.reason : null, round, opponentLast: prev(side), question: s.question, mode: s.mode });
         return cleanSpeech(await deps.llm.chat(p.system, p.user, { maxTokens: 450 }));
       }),
     );
@@ -551,7 +555,7 @@ export async function tick(deps: Deps, room: string): Promise<string> {
     let winner: Side = Math.random() < 0.5 ? 'pro' : 'contra';
     let reason = 'A close round.';
     try {
-      const p = judgePrompt({ topic: s.topic, round: r, question: s.question, pro, contra });
+      const p = judgePrompt({ topic: s.topic, round: r, question: s.question, pro, contra, mode: s.mode });
       const out = parseJson<{ winner?: string; reason?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 120, temperature: 0.2 }));
       if (out.winner === 'pro' || out.winner === 'contra') winner = out.winner;
       if (out.reason) reason = String(out.reason);
@@ -575,23 +579,77 @@ export async function tick(deps: Deps, room: string): Promise<string> {
 // ── house rooms (so Byte always has a show) ──────────────────────────────────
 
 export async function openHouseRoom(deps: Deps): Promise<string> {
-  const topics = await ensureDailyTopics(deps);
+  // House shows rotate through every mode and every stage (they are ours), so viewers and Byte see them all.
+  const mode = MODE_IDS[Math.floor(Math.random() * MODE_IDS.length)];
+  const pool = mode === 'debate' ? await ensureDailyTopics(deps) : ((await ensureModeTopics(deps))[mode] ?? []);
+  const topics = pool.length ? pool : await ensureDailyTopics(deps);
   const topic = topics[Math.floor(Math.random() * topics.length)];
+  const md = modeOf(pool.length ? mode : 'debate');
   let reasons = { pro: 'The benefits clearly outweigh the costs.', contra: 'The risks are bigger than people admit.' };
   try {
-    const p = houseReasonsPrompt(topic.text);
+    const p = houseReasonsPrompt(topic.text, md.id);
     const out = parseJson<{ pro?: string; contra?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 150 }));
     if (out.pro && out.contra) reasons = { pro: out.pro.slice(0, 280), contra: out.contra.slice(0, 280) };
   } catch {
     /* keep the defaults */
   }
   const { room } = await deps.chain.createHouseRoom(topic.text, reasons.pro, reasons.contra);
-  // House shows rotate through every stage (they are ours), so viewers see them all.
-  await syncRoom(deps, { room, topic: topic.text, topicId: topic.id, theme: THEMES[Math.floor(Math.random() * THEMES.length)] });
-  await syncRoom(deps, { room, side: 'pro', reason: reasons.pro, name: 'House Pro', voiceKind: 'house' });
-  const s = await syncRoom(deps, { room, side: 'contra', reason: reasons.contra, name: 'House Contra', voiceKind: 'house' });
+  await syncRoom(deps, { room, topic: topic.text, topicId: topic.id, mode: md.id, theme: THEMES[Math.floor(Math.random() * THEMES.length)] });
+  await syncRoom(deps, { room, side: 'pro', reason: reasons.pro, name: `House ${md.sides.pro}`, voiceKind: 'house' });
+  const s = await syncRoom(deps, { room, side: 'contra', reason: reasons.contra, name: `House ${md.sides.contra}`, voiceKind: 'house' });
   await mutate(deps, room, (x) => ((x.house = true), x));
   return s.room;
+}
+
+/** The mode a stored topic belongs to: non-debate daily prompts have ids "t_<day>_<mode>_<n>". */
+export function topicMode(id: string): ModeId {
+  const m = /^t_\d{4}-\d{2}-\d{2}_([a-z]+)_\d+$/.exec(id);
+  return m && (MODE_IDS as string[]).includes(m[1]) ? (m[1] as ModeId) : 'debate';
+}
+
+/**
+ * Today's prompts for every mode but debate (3 each, one LLM call, checked like any topic, no repeats within a week),
+ * stored as official topics with ids "t_<day>_<mode>_<n>" so no schema change is needed.
+ */
+export async function ensureModeTopics(deps: Deps): Promise<Partial<Record<ModeId, Topic[]>>> {
+  const today = day(deps.now());
+  const others = MODE_IDS.filter((id) => id !== 'debate');
+  const group = (list: Topic[]) => {
+    const out: Partial<Record<ModeId, Topic[]>> = {};
+    for (const t of list) { const md = topicMode(t.id); if (md !== 'debate') (out[md] ??= []).push(t); }
+    return out;
+  };
+  const have = group(await deps.store.listTopics({ day: today, official: true }));
+  if (others.every((id) => (have[id]?.length ?? 0) >= 3)) return have;
+  if (!(await deps.store.claimKey(`modetopics:${today}`, '1', 600))) return have;
+  const recentAll = (await deps.store.listTopics({ official: true, limit: 200 })).filter((t) => topicMode(t.id) !== 'debate');
+  const recent = recentAll.slice(0, 60).map((t) => t.text);
+  let gen: Partial<Record<ModeId, string[]>> = {};
+  try {
+    const p = modeTopicsPrompt(today, recent);
+    gen = parseJson<Partial<Record<ModeId, string[]>>>(await deps.llm.chat(p.system, p.user, { maxTokens: 500 }));
+  } catch {
+    gen = {};
+  }
+  const dayNo = Math.floor(deps.now() / 86_400_000);
+  for (const id of others) {
+    if ((have[id]?.length ?? 0) >= 3) continue;
+    const taken: string[] = [];
+    const fresh = (t: string) => !recent.concat(taken).some((r) => similarMotion(r, t));
+    const raw = (Array.isArray(gen[id]) ? gen[id]! : []).filter((t) => typeof t === 'string').map((t) => t.trim().slice(0, 200));
+    const checked = await Promise.all(raw.map((t) => checkText(deps, 'topic', t).catch(() => ({ ok: false, cleaned: t, reason: '' }))));
+    for (const c of checked) if (c.ok && fresh(c.cleaned) && taken.length < 3) taken.push(c.cleaned);
+    const fb = MODES[id].fallbacks;
+    for (let i = 0; taken.length < 3 && i < fb.length * 2; i++) { const t = fb[(dayNo + i) % fb.length]; if (!taken.includes(t) && (fresh(t) || i >= fb.length)) taken.push(t); }
+    const list: Topic[] = [];
+    for (const [i, text] of taken.entries()) {
+      const t: Topic = { id: `t_${today}_${id}_${i}`, text, official: true, day: today, hash: hex(await sha256(text)), createdAt: deps.now() + i };
+      await deps.store.putTopic(t);
+      list.push(t);
+    }
+    have[id] = list;
+  }
+  return have;
 }
 
 /** What the browser and the app may see: everything in a show is public, but the clock helps the stage. */
