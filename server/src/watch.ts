@@ -185,16 +185,16 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
-// Sponsor banners (promos.ts): two still boards on poles, either side of the stage above the crowd stands, standing IN
-// FRONT of the scenery so no prop can cover them (far billboards were hidden by lollipops and pillars; a strip on the big
-// screen sat behind the host's cloud; sliding text was annoying; all tried 2026-11-28). One sponsor at a time, changed
+// Sponsor banners (promos.ts): two still boards on poles far behind the stage, one each side of the screen (a strip on
+// the big screen sat behind the host's cloud and sliding text was annoying; both tried 2026-11-28). One sponsor at a time, changed
 // with the corner pill; hidden when there is no sponsor.
 const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1500; boardCanvas.height = 600;
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
 const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
 for (const side of [-1, 1]) {
-  // z 5.2: in front of every stage's props, including the Keraton pavilion's front pillars (z 3.6).
-  const bb = new THREE.Group(); bb.position.set(side * 5.7, 6.3, 5.2); bb.scale.setScalar(0.66); bb.lookAt(0, 5.2, 19); billboard.add(bb);
+  // Far behind the stage, left and right of the screen (the operator's choice, 2026-11-28: scenery may cover a corner;
+  // the corner pill still names the sponsor after every show).
+  const bb = new THREE.Group(); bb.position.set(side * 10.6, 6.9, -11.5); bb.scale.setScalar(1.35); bb.lookAt(0, 4, 14); billboard.add(bb);
   const bframe = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.1, 0.18), toon(0xFFFFFF)); bb.add(bframe);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.84), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.1; bb.add(face);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -2.6, -0.05); bb.add(pole);
