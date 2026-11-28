@@ -1,14 +1,26 @@
 /**
- * Pick how much to boost (USDC): 0.50, 1, 2, 5 or your own amount (0.50 to 1000, the program's limits). Boosted rooms
- * and sponsors are ordered by how much was boosted, so a bigger boost sits higher.
+ * Pick how much to boost (USDC): 0.50, 1, 2, 5 or your own amount (0.50 or more, no upper limit). Boosted rooms and
+ * sponsors are ordered by how much was boosted, so a bigger boost sits higher. Above BOOST_CONFIRM the app asks first.
  */
 import { useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, Text, TextInput, View } from 'react-native'
 import { s } from './kit'
 import { c, f } from './theme'
 
 export const BOOST_MIN = 0.5
-export const BOOST_MAX = 1000
+/** Boosts above this many USDC ask for a confirmation first (a typo guard, since there is no upper limit). */
+export const BOOST_CONFIRM = 1000
+
+/** Resolves true when the amount is small, or the player confirms a big one. */
+export const confirmBoost = (amount: number) =>
+  amount <= BOOST_CONFIRM
+    ? Promise.resolve(true)
+    : new Promise<boolean>((resolve) =>
+        Alert.alert(`Boost ${amount.toFixed(2)} USDC?`, 'That is a big boost. Check the amount before your wallet opens.', [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: `Boost ${amount.toFixed(2)}`, onPress: () => resolve(true) },
+        ], { cancelable: true, onDismiss: () => resolve(false) }),
+      )
 const PRESETS = [0.5, 1, 2, 5]
 
 export function BoostAmount({ value, onChange }: { value: number; onChange: (v: number) => void }) {
@@ -31,13 +43,13 @@ export function BoostAmount({ value, onChange }: { value: number; onChange: (v: 
       <TextInput
         value={custom}
         onChangeText={(t) => {
-          const clean = t.replace(/[^0-9.]/g, '').slice(0, 7)
+          const clean = t.replace(/[^0-9.]/g, '').slice(0, 10)
           setCustom(clean)
           const n = Number(clean)
-          if (n >= BOOST_MIN && n <= BOOST_MAX) onChange(Math.round(n * 100) / 100)
+          if (n >= BOOST_MIN) onChange(Math.round(n * 100) / 100)
         }}
         keyboardType="decimal-pad"
-        placeholder="Or your own amount (0.50 to 1000)"
+        placeholder="Or your own amount (0.50 or more)"
         placeholderTextColor={c.muted}
         style={s.input}
         accessibilityLabel="Your own boost amount in USDC"

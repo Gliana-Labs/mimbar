@@ -41,11 +41,11 @@ pub fn handle_buy_promo(ctx: Context<BuyPromo>, kind: u8, promo_id: [u8; 16]) ->
     Ok(())
 }
 
-/// A boost of the buyer's own amount (at least PROMO_BOOST_FEE, at most BOOST_MAX), in USDC to TREASURY_WALLET. The
+/// A boost of the buyer's own amount (at least PROMO_BOOST_FEE, no upper limit: the app asks before a big one), in USDC to TREASURY_WALLET. The
 /// Promo record (kind PROMO_BID, price = the amount) is what the server reads: boosted rooms and sponsors are ordered
 /// by how much was boosted.
 pub fn handle_buy_boost(ctx: Context<BuyBoost>, promo_id: [u8; 16], amount: u64) -> Result<()> {
-    require!(amount >= PROMO_BOOST_FEE && amount <= BOOST_MAX, MimbarError::BadBoost);
+    require!(amount >= PROMO_BOOST_FEE, MimbarError::BadBoost);
     pay_in(&ctx.accounts.token_program, &ctx.accounts.buyer_token, &ctx.accounts.treasury, &ctx.accounts.buyer, amount)?;
     let p = &mut ctx.accounts.promo;
     p.owner = ctx.accounts.buyer.key();

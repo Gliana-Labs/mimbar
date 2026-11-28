@@ -58,6 +58,6 @@ pub enum MimbarError {
     NoSuchItem,
     #[msg("No such promotion")]
     NoSuchPromo,
-    #[msg("A boost is 0.50 to 1000 USDC")]
+    #[msg("A boost is at least 0.50 USDC")]
     BadBoost,
 }

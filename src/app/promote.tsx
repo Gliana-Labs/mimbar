@@ -19,7 +19,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { useMimbarConfig, useMyLook, useRooms, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
-import { BoostAmount } from '../features/mimbar/ui/boost-amount'
+import { BoostAmount, confirmBoost } from '../features/mimbar/ui/boost-amount'
 import { c, f } from '../features/mimbar/ui/theme'
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -64,7 +64,10 @@ export default function PromoteScreen() {
     const id = pending?.kind === kind ? pending.id : randomHex()
     try {
       if (pending?.kind !== kind) {
-        if (kind === 'boost') await program.buyBoost.mutateAsync({ promoIdHex: id, usdcMint: config.data.usdcMint, amountUsdc: boostAmt })
+        if (kind === 'boost') {
+          if (!(await confirmBoost(boostAmt))) return
+          await program.buyBoost.mutateAsync({ promoIdHex: id, usdcMint: config.data.usdcMint, amountUsdc: boostAmt })
+        }
         else await program.buyPromo.mutateAsync({ kind: 1, promoIdHex: id, usdcMint: config.data.usdcMint })
         setPending({ kind, id })
       }

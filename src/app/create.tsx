@@ -10,7 +10,7 @@ import { useLookOptions, useMimbarConfig, useMode, useMyLook, useMyProfile, useS
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { BeatPicker } from '../features/mimbar/ui/beat-picker'
-import { BoostAmount } from '../features/mimbar/ui/boost-amount'
+import { BoostAmount, confirmBoost } from '../features/mimbar/ui/boost-amount'
 import { playSound, stopSound } from '../features/mimbar/ui/sound'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
@@ -69,6 +69,8 @@ export default function Create() {
   const open = async () => {
     if (!account) return void connect().catch(() => undefined)
     if (!config.data) return
+    // Ask about a big boost before anything is signed (the room and the boost follow each other).
+    if (boost && !(await confirmBoost(boostAmt))) return
     setError(null)
     try {
       setStep('Approve in your wallet…')

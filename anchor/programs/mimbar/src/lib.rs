@@ -57,7 +57,7 @@ pub mod mimbar {
         instructions::shop::handle_buy_item(ctx, item_id)
     }
 
-    /// A boost of the buyer's own amount (0.50 to 1000 USDC) to TREASURY_WALLET; boosted rooms and sponsors are
+    /// A boost of the buyer's own amount (0.50 USDC or more) to TREASURY_WALLET; boosted rooms and sponsors are
     /// ordered by how much was boosted.
     pub fn buy_boost(ctx: Context<BuyBoost>, promo_id: [u8; 16], amount: u64) -> Result<()> {
         instructions::promote::handle_buy_boost(ctx, promo_id, amount)

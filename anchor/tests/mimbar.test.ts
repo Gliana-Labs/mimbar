@@ -519,10 +519,10 @@ describe('promotions', () => {
 })
 
 describe('custom boosts', () => {
-  it('a boost of any amount from 0.50 to 1000 USDC goes to TREASURY_WALLET and records the amount', async () => {
+  it('a boost of any amount from 0.50 USDC up goes to TREASURY_WALLET and records the amount', async () => {
     const usdc = await putMint(admin.address, USDC_MINT)
     const p = await player()
-    const pUsdc = await putTokenAccount(p.kp.address, 10_000_000n, usdc)
+    const pUsdc = await putTokenAccount(p.kp.address, 3_010_000_000n, usdc)
     const treasury = await putTokenAccount(TREASURY_WALLET, 0n, usdc)
     const boost = async (amount: bigint, fill: number) => {
       const promoId = new Uint8Array(16).fill(fill)
@@ -531,7 +531,8 @@ describe('custom boosts', () => {
     await boost(2_500_000n, 1)
     expect(balance(treasury)).toBe(2_500_000n)
     await expect(boost(100_000n, 2)).rejects.toThrow(/BadBoost/) // under 0.50
-    await expect(boost(2_000_000_000n, 3)).rejects.toThrow(/BadBoost/) // over 1000
+    await boost(3_000_000_000n, 3) // no upper limit: 3000 USDC is fine
+    expect(balance(treasury)).toBe(3_002_500_000n)
     await expect(boost(1_000_000n, 1)).rejects.toThrow(/already in use/)
     expect(balance(pUsdc)).toBe(7_500_000n)
   })
