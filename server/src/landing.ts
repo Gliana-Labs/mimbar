@@ -56,8 +56,8 @@ a { color:inherit; }
 .btn.alt:hover { box-shadow:0 8px 0 var(--line); }
 
 /* Hero: the title and the action on the left, the newest show's stage playing live on the right. */
-.hero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(20px,3vw,48px); align-items:center; padding:clamp(24px,4vw,56px) var(--m) clamp(40px,5vw,72px); }
-.hero h1 { font-size:clamp(46px,6.4vw,104px); line-height:.95; letter-spacing:-.025em; margin:0 0 20px; }
+.hero { display:grid; grid-template-columns:minmax(0,6fr) minmax(0,6fr); gap:clamp(20px,3vw,48px); align-items:center; padding:clamp(24px,4vw,56px) var(--m) clamp(40px,5vw,72px); }
+.hero h1 { font-size:clamp(46px,5.4vw,104px); line-height:.95; letter-spacing:-.025em; margin:0 0 20px; }
 .hero .lead { font-size:clamp(21px,1.6vw,24px); color:var(--ink2); margin:0 0 30px; max-width:30em; }
 .btns { display:flex; flex-wrap:wrap; gap:14px; }
 .hero .small { margin:18px 0 0; font-size:16px; color:var(--ink2); }
