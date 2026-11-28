@@ -236,6 +236,20 @@ export default function RoomScreen() {
           </Card>
         ) : null}
 
+        {show.forecast ? (
+          <Card style={{ gap: 4, backgroundColor: c.hostSoft, borderColor: c.host }}>
+            <Label>🔮 The real price decides</Label>
+            <Body>
+              Line: SOL ${(show.forecast.cents / 100).toFixed(2)} on Pyth.{' '}
+              {show.forecast.price !== undefined
+                ? `It was $${show.forecast.price.toFixed(2)}: ${show.winner === 1 ? md.sides.pro : md.sides.contra} called it.`
+                : show.forecast.resolveAt
+                  ? `Outcome at ${new Date(show.forecast.resolveAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                  : 'The 15-minute timer starts with the show.'}
+            </Body>
+          </Card>
+        ) : null}
+
         {/* Result + claims */}
         {show.phase === 'over' || show.phase === 'cancelled' ? (
           <Card style={{ gap: 10, alignItems: 'center', backgroundColor: c.goldSoft, borderColor: c.gold }}>

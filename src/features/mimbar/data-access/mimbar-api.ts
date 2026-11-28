@@ -32,6 +32,8 @@ export interface Speech {
 export interface Show {
   /** Show format (server modes.ts); missing = debate. */
   mode?: string;
+  /** Forecast shows: the line in US cents, and the outcome time and price once known. */
+  forecast?: { cents: number; resolveAt?: number; price?: number };
   theme?: string;
   room: string;
   roomId: string;
@@ -90,6 +92,8 @@ export interface ModeInfo {
   reasonHint: string;
   /** Taste formats: the crowd's votes take round 3. */
   crowdDecides?: boolean;
+  /** Decided by a real outcome (Forecast: Pyth's SOL price), not by the host. */
+  outcome?: boolean;
 }
 export const DEBATE: ModeInfo = { id: 'debate', name: 'Debate', emoji: '🎙', noun: 'motion', sides: { pro: 'PRO', contra: 'CONTRA' }, rounds: ['Opening', 'Host question', 'Closing'], reasonHint: 'One reason, in your own words' };
 export interface VoicePreview {
