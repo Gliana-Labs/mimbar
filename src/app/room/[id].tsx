@@ -7,10 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { friendlyError, fromBase } from '../../features/mimbar/data-access/mimbar-chain'
-import { useMyRoomState, useShow, useMyLook } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMyRoomState, useShow } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Confetti } from '../../features/mimbar/ui/confetti'
+import { MeOnStage } from '../../features/mimbar/ui/me-row'
 import { Body, Card, Chip, GameButton, Label, Small, SplitBar, s } from '../../features/mimbar/ui/kit'
 import { PHASE } from '../../features/mimbar/ui/room-card'
 import { c, colorFor, f, sideColor, sideDeep, sideName, sideSoft, type Side } from '../../features/mimbar/ui/theme'
@@ -28,12 +29,6 @@ export default function RoomScreen() {
   const program = useMimbarProgram()
   const [now, setNow] = useState(Date.now())
   const [reason, setReason] = useState('')
-  const [name, setName] = useState('')
-  const look = useMyLook()
-  // Your character's stage name, unless you already typed one.
-  useEffect(() => {
-    if (look.data?.name) setName((n) => n || look.data!.name)
-  }, [look.data])
   const [betSide, setBetSide] = useState<Side>('pro')
   const [betAmt, setBetAmt] = useState(5)
   const [busy, setBusy] = useState<string | null>(null)
@@ -152,7 +147,7 @@ export default function RoomScreen() {
               Take the {sideName(freeSide)} seat · stake 🪙 {stake}
             </Label>
             <TextInput value={reason} onChangeText={setReason} multiline maxLength={280} placeholder="Your reason, in your own words" placeholderTextColor={c.muted} style={[s.input, { minHeight: 86, textAlignVertical: 'top' }]} />
-            <TextInput value={name} onChangeText={setName} maxLength={24} placeholder="Your name on stage" placeholderTextColor={c.muted} style={s.input} />
+            <MeOnStage />
             <GameButton
               label={`Join as ${sideName(freeSide)}`}
               color={sideColor(freeSide)}
@@ -164,7 +159,7 @@ export default function RoomScreen() {
                   'join',
                   async () => {
                     await program.joinRoom.mutateAsync({ room: id, mint: show.mint, reason: reason.trim() })
-                    await api.syncRoom({ room: id, side: freeSide, reason: reason.trim(), name: name.trim() || undefined })
+                    await api.syncRoom({ room: id, side: freeSide, reason: reason.trim() })
                   },
                   "You're in! Bets are open; the show starts when they close.",
                   true,

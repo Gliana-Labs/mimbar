@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useMyLook, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
+import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
@@ -25,12 +26,6 @@ export default function Create() {
   const program = useMimbarProgram()
   const [side, setSide] = useState<Side>('pro')
   const [reason, setReason] = useState('')
-  const [name, setName] = useState('')
-  const look = useMyLook()
-  // Your character's stage name, unless you already typed one.
-  useEffect(() => {
-    if (look.data?.name) setName((n) => n || look.data!.name)
-  }, [look.data])
   const [stake, setStake] = useState(10)
   // The stage (debate background): free, the creator's pick (server/src/look.ts THEMES).
   const [theme, setTheme] = useState('candy')
@@ -52,7 +47,7 @@ export default function Create() {
       })) as string
       setStep('Telling the studio…')
       await api.syncRoom({ room, topic, topicId, theme })
-      await api.syncRoom({ room, side, reason: reason.trim(), name: name.trim() || undefined })
+      await api.syncRoom({ room, side, reason: reason.trim() })
       router.replace(`/room/${room}`)
     } catch (e) {
       setError(friendlyError(e))
@@ -125,28 +120,8 @@ export default function Create() {
       </View>
 
       <View>
-        <Label>Your name on stage</Label>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {account ? (
-            <Blob
-              color={look.data?.color ?? colorFor(account.address)}
-              size={44}
-              hat={look.data?.hat}
-              skin={look.data?.skin}
-              eyes={look.data?.eyes}
-              effect={look.data?.effect}
-              bounce={false}
-            />
-          ) : null}
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            maxLength={24}
-            placeholder="e.g. Cocoanut"
-            placeholderTextColor={c.muted}
-            style={[s.input, { flex: 1 }]}
-          />
-        </View>
+        <Label>You on stage</Label>
+        <MeOnStage />
       </View>
 
       <View>
