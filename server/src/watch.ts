@@ -72,7 +72,10 @@ const PAGE = /* html */ `<!doctype html>
   body.app .score { top:max(12px,env(safe-area-inset-top)); }
   .score .p { color:var(--proD); } .score .c { color:var(--conD); }
   .toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-10px) scale(.9); opacity:0; transition:all .45s cubic-bezier(.2,1.4,.4,1); max-width:min(560px,90vw); text-align:center; background:var(--host); color:#fff; border-bottom:6px solid var(--hostD); border-radius:24px; padding:12px 20px; font-weight:600; font-size:clamp(15px,2.2vw,20px); }
-  .toast.show { opacity:1; transform:translate(-50%,0) scale(1); }
+  .toast.show { opacity:1; transform:translate(-50%,0) scale(1); pointer-events:auto; cursor:pointer; }
+  /* A tap closes the round card or the sponsor pill (they can cover the stage on a phone). */
+  .toast .x, .ad .x { position:absolute; top:4px; right:8px; font-size:16px; opacity:.75; background:none; border:0; color:inherit; cursor:pointer; padding:2px 4px; font-family:inherit; }
+  .toast { pointer-events:none; } .ad { padding-right:30px !important; }
   .toast small { display:block; opacity:.85; font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:4px; }
   .bottom { display:grid; grid-template-columns:1fr minmax(0,2.4fr) 1fr; gap:10px; align-items:end; }
   .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:10px 12px; min-width:0; transition:transform .25s, border-color .25s; }
@@ -582,10 +585,11 @@ function progress() {
   return Math.min(1, (performance.now() - current.t0) / current.dur);
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+$('toast').onclick = () => { $('toast').classList.remove('show'); clearTimeout(toast.h); };
 function toast(kind, text, color) {
   if (text === lastToast) return; lastToast = text;
   const t = $('toast'); t.style.background = color || 'var(--host)'; t.style.borderBottomColor = color ? 'rgba(0,0,0,.2)' : 'var(--hostD)';
-  t.innerHTML = '<small>' + esc(kind) + '</small>' + esc(text); t.classList.add('show');
+  t.innerHTML = '<span class="x" aria-hidden="true">✕</span><small>' + esc(kind) + '</small>' + esc(text); t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 6000);
 }
 const tok = (b) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -942,7 +946,7 @@ function crowdReact(moment) {
   for (const [name, vol, delay, w] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name === 'pick' ? draw(w) : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
 }
 // Paid stage ads (promos.ts): fetched every minute, one shown at a time for 9 seconds each.
-let ads = [], adIdx = 0;
+let ads = [], adIdx = 0, adClosed = false;
 // A boosted ad (featuredUntil) is in the rotation twice, so it shows twice as often.
 async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) { const list = (await r.json()).ads || []; ads = list.filter((a) => !a.owner || (a.quota || 0) > 0).flatMap((a) => (a.featuredUntil > Date.now() ? [a, a] : [a])); } } catch {} }
 function rotateAd() {
@@ -953,9 +957,10 @@ function rotateAd() {
   drawBillboard(a);
   // The corner pill covers the HUD during a show: it appears only once the show is over and the last speech has ended
   // (the banners carry the sponsor meanwhile).
-  if (!(show && show.phase === 'over' && !current && !queue.length)) { el.classList.add('hide'); return; }
-  el.innerHTML = '<small>📣 SPONSORED · ' + esc(a.by) + '</small>' + esc(a.text) + (a.link ? ' <u>' + esc(new URL(a.link).hostname) + ' ↗</u>' : '');
+  if (adClosed || !(show && show.phase === 'over' && !current && !queue.length)) { el.classList.add('hide'); return; }
+  el.innerHTML = '<button class="x" type="button" aria-label="Close">✕</button><small>📣 SPONSORED · ' + esc(a.by) + '</small>' + esc(a.text) + (a.link ? ' <u>' + esc(new URL(a.link).hostname) + ' ↗</u>' : '');
   if (a.link) el.setAttribute('href', a.link); else el.removeAttribute('href');
+  el.querySelector('.x').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adClosed = true; el.classList.add('hide'); };
   el.classList.remove('hide');
 }
 void loadAds().then(rotateAd); setInterval(loadAds, 60000); setInterval(rotateAd, 9000);
