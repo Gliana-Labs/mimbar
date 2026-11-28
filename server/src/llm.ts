@@ -139,14 +139,31 @@ export function checkPrompt(kind: 'topic' | 'reason', text: string) {
   };
 }
 
-export function dailyTopicsPrompt(day: string, recent: string[]) {
+export function dailyTopicsPrompt(day: string, recent: string[], headlines: string[] = []) {
   return {
     system:
       'You pick topics for a global, family-friendly AI debate show. Pick motions people are arguing about right now in ' +
-      'tech, AI, crypto, work, culture, science or lifestyle. Never wars, elections, parties, religion or named people. ' +
+      'tech, AI, crypto, work, culture, science or lifestyle. When headlines are given, base at least two motions on them, ' +
+      'turned into a general question anyone can argue (the idea behind the story, not the story). Never wars, ' +
+      'elections, parties, religion, disasters, crimes or named people or companies. ' +
       'Reply with JSON only: an array of exactly 3 short yes/no motions, each ending in "?".',
-    user: `Today is ${day}. Avoid repeating these recent ones:\n${recent.map((t) => `- ${t}`).join('\n') || '(none)'}`,
+    user:
+      `Today is ${day}.\n` +
+      (headlines.length ? `Today's headlines:\n${headlines.map((h) => `- ${h}`).join('\n')}\n` : '') +
+      `Do not repeat or rephrase these motions from the past week:\n${recent.map((t) => `- ${t}`).join('\n') || '(none)'}`,
   };
+}
+
+/** Words that carry meaning, for comparing motions (lower case, no punctuation, no short or filler words). */
+const FILLER = new Set(['should', 'be', 'the', 'a', 'an', 'of', 'to', 'for', 'in', 'on', 'and', 'or', 'by', 'with', 'is', 'are', 'it', 'its', 'their', 'all', 'more', 'than', 'from', 'into', 'at', 'as', 'that', 'this', 'we', 'our', 'can', 'will']);
+const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !FILLER.has(w)));
+/** True when two motions share most of their meaningful words (a rephrase of the same debate). */
+export function similarMotion(a: string, b: string): boolean {
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return false;
+  let both = 0;
+  for (const w of A) if (B.has(w)) both++;
+  return both / Math.min(A.size, B.size) >= 0.6;
 }
 
 export function houseReasonsPrompt(topic: string) {

@@ -1,6 +1,6 @@
 import type { Address } from '@solana/kit';
 import { betWindowMs, type Env } from './env';
-import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
+import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, similarMotion, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
 import type { Voices } from './voice';
@@ -250,24 +250,47 @@ export async function checkText(deps: Deps, kind: 'topic' | 'reason', text: stri
 // ── topics ───────────────────────────────────────────────────────────────────
 
 /** Today's three official topics, picked once per UTC day (the fallback list if the model fails). */
+/**
+ * Today's headlines, as inspiration for the daily motions: Wikipedia's "In the news" (official feed API, CC BY-SA)
+ * and the Hacker News front page (official API). Titles only, at most 12; any failure just means fewer headlines.
+ */
+async function todaysHeadlines(now: number): Promise<string[]> {
+  const d = new Date(now);
+  const ymd = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+  const get = (url: string) => fetch(url, { headers: { 'user-agent': 'MimbarDebateShow/1.0 (https://mimbar.glianalabs.com)' }, signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const strip = (h: string) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const [wiki, hnIds] = await Promise.all([get(`https://en.wikipedia.org/api/rest_v1/feed/featured/${ymd}`), get('https://hacker-news.firebaseio.com/v0/topstories.json')]);
+  const fromWiki = ((wiki as { news?: { story?: string }[] } | null)?.news ?? []).map((n) => strip(n.story ?? '')).filter(Boolean).slice(0, 5);
+  const ids = Array.isArray(hnIds) ? (hnIds as number[]).slice(0, 8) : [];
+  const fromHn = (await Promise.all(ids.map((id) => get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)))).map((it) => String((it as { title?: string } | null)?.title ?? '')).filter(Boolean);
+  return [...fromWiki, ...fromHn].map((h) => h.slice(0, 200)).slice(0, 12);
+}
+
 export async function ensureDailyTopics(deps: Deps): Promise<Topic[]> {
   const today = day(deps.now());
   const have = await deps.store.listTopics({ day: today, official: true });
   if (have.length >= 3) return have;
   if (!(await deps.store.claimKey(`topics:${today}`, '1', 600))) return have;
-  const recent = (await deps.store.listTopics({ official: true, limit: 12 })).map((t) => t.text);
+  // The past week's motions (3 a day): the model is told to avoid them and a near-copy is dropped below.
+  const recent = (await deps.store.listTopics({ official: true, limit: 21 })).map((t) => t.text);
+  const fresh = (t: string, taken: string[]) => !recent.concat(taken).some((r) => similarMotion(r, t));
+  const headlines = await todaysHeadlines(deps.now()).catch(() => []);
   let picks: string[] = [];
   try {
-    const p = dailyTopicsPrompt(today, recent);
+    const p = dailyTopicsPrompt(today, recent, headlines);
     picks = parseJson<string[]>(await deps.llm.chat(p.system, p.user, { maxTokens: 200 })).filter((t) => typeof t === 'string').slice(0, 3);
     // The picks go through the same check as anyone's topic.
     const checked = await Promise.all(picks.map((t) => checkText(deps, 'topic', t).catch(() => ({ ok: false, cleaned: t, reason: '' }))));
-    picks = checked.filter((c) => c.ok).map((c) => c.cleaned);
+    picks = checked.filter((c) => c.ok).map((c) => c.cleaned).filter((t, i, all) => fresh(t, all.slice(0, i)));
   } catch {
     picks = [];
   }
   const dayNo = Math.floor(deps.now() / 86_400_000);
-  for (let i = 0; picks.length < 3; i++) picks.push(FALLBACK_TOPICS[(dayNo * 3 + i) % FALLBACK_TOPICS.length]);
+  // Fallbacks fill the gaps, skipping any used (or close to one used) in the past week.
+  for (let i = 0; picks.length < 3 && i < FALLBACK_TOPICS.length * 2; i++) {
+    const t = FALLBACK_TOPICS[(dayNo * 3 + i) % FALLBACK_TOPICS.length];
+    if (fresh(t, picks) || i >= FALLBACK_TOPICS.length) picks.push(t);
+  }
   const out: Topic[] = [];
   for (const [i, text] of picks.entries()) {
     const t: Topic = { id: `t_${today}_${i}`, text, official: true, day: today, hash: hex(await sha256(text)), createdAt: deps.now() + i };
