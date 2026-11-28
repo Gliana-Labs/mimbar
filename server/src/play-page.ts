@@ -65,7 +65,7 @@ textarea { width:100%; border:3px solid var(--line); border-radius:16px; padding
   <div class="note">📱 To battle, get the <a href="https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk">Android app</a> (Solana Seeker or any Android phone with a Solana wallet). To bet here, use a Solana wallet on <b>devnet</b> (Phantom: Settings → Developer settings → Testnet mode) and tap “+ test tokens”.</div>
   <div class="section">Format</div><div class="chips" id="modes"></div>
   <div class="section" id="topicsTitle">Today's prompts</div><div class="grid" id="topics"></div>
-  <div class="section">Rooms</div><div id="rooms"></div>
+  <div class="section" id="roomsTitle">Rooms</div><div id="rooms"></div>
 </div>
 <div id="roomView"><div class="roomgrid"><div id="roomInfo"></div><iframe id="stage" title="Mimbar stage" allow="autoplay"></iframe></div></div>
 </main>

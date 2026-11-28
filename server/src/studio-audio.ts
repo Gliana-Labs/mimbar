@@ -18,6 +18,7 @@ export const SOUND_PROMPTS = {
   gavel: { text: 'Wooden judge gavel banging twice on a sound block in a courtroom', s: 2 },
   drumroll: { text: 'Snare drum roll building suspense, ending with a cymbal crash', s: 4 },
   cash: { text: 'Cash register cha-ching with a coin sparkle', s: 2 },
+  bell: { text: 'Boxing ring bell ringing twice, ding ding, end of the round', s: 2 },
   fanfare: { text: 'Short bright cartoon victory fanfare with trumpets, game show winner', s: 3 },
 } as const;
 export type SoundId = keyof typeof SOUND_PROMPTS;

@@ -165,7 +165,7 @@ async function sendTx(build: (signer: TransactionSigner) => Promise<Instruction[
 const APK = 'https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk';
 function renderModes() {
   $('modes').innerHTML = cfg.modes.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-m="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('');
-  $('modes').querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m!; renderModes(); renderTopics(); }));
+  $('modes').querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m!; renderModes(); renderTopics(); void renderRooms(); }));
 }
 function renderTopics() {
   const md = modeOf(mode);
@@ -186,14 +186,17 @@ function friendly(e: unknown) {
 // ── rooms ──
 async function renderRooms() {
   const { rooms } = await api<{ rooms: Show[] }>('/api/rooms?phase=all').catch(() => ({ rooms: [] as Show[] }));
-  const order: Record<string, number> = { waiting: 0, betting: 1, opening: 2, question: 2, answers: 2, closing: 2, verdict: 3, over: 4, cancelled: 5 };
-  const list = rooms.filter((r) => r.phase !== 'cancelled').sort((a, b) => order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, 14);
+  // The rooms of the format picked above; live shows first (the web is for watching and betting), then open bets.
+  const order: Record<string, number> = { opening: 0, question: 0, answers: 0, closing: 0, betting: 1, verdict: 2, waiting: 3, over: 4, cancelled: 5 };
+  const md0 = modeOf(mode);
+  $('roomsTitle').textContent = `${md0.name} rooms`;
+  const list = rooms.filter((r) => r.phase !== 'cancelled' && (r.mode ?? 'debate') === mode).sort((a, b) => order[a.phase] - order[b.phase] || b.updatedAt - a.updatedAt).slice(0, 14);
   $('rooms').innerHTML = list.map((r) => {
     const md = modeOf(r.mode);
     const live = ['opening', 'question', 'answers', 'closing'].includes(r.phase);
     const label = r.phase === 'waiting' ? 'needs an opponent' : r.phase === 'betting' ? 'bets open' : live ? '● LIVE' : r.phase === 'over' ? (r.winner === 1 ? md.sides.pro + ' won' : r.winner === 2 ? md.sides.contra + ' won' : 'draw') : r.phase;
     return `<a class="card room" href="?room=${esc(r.room)}"><span class="pill ${live ? 'live' : ''}">${esc(label)}</span><span class="t">${md.emoji} ${esc(r.topic)}</span><span class="muted">🪙 ${tok(r.stake)}</span></a>`;
-  }).join('') || '<div class="card muted">No rooms yet.</div>';
+  }).join('') || `<div class="card muted">No ${esc(md0.name.toLowerCase())} rooms right now. Pick another format above, or open one in the app.</div>`;
 }
 
 async function renderRoom(roomId: string) {

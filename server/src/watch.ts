@@ -566,7 +566,9 @@ function render(raw) {
     if (w && seenScores[i] !== w) {
       seenScores[i] = w;
       if (!firstLoad) { judgePulse = 1; paddle.visible = true; board.material.color.setHex(w === 1 ? PRO : CONTRA); (w === 1 ? pro : con).jump = 1; (w === 1 ? con : pro).sad = 1; cheer = 1; burst(50, [w === 1 ? PRO : CONTRA, GOLD]); shot = 'judge'; shotUntil = performance.now() + 2600; }
-      if (!firstLoad) { if (MD.id === 'court') { sfx('gavel', 0.6); sfx('cheer', 0.4, 700); } else if (MD.id === 'pitch') { sfx('cash', 0.5); sfx('cheer', 0.4, 500); } else sfx('cheer', 0.45); }
+      // Round over: the ring bell, then the format's reaction.
+      if (!firstLoad) sfx('bell', 0.45);
+      if (!firstLoad) { if (MD.id === 'court') { sfx('gavel', 0.6, 800); sfx('cheer', 0.4, 1500); } else if (MD.id === 'pitch') { sfx('cash', 0.5, 800); sfx('cheer', 0.4, 1300); } else sfx('cheer', 0.45, 800); }
       if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
