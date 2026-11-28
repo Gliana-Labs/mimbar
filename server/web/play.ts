@@ -36,8 +36,6 @@ import {
   findVaultPda,
   getClaimBetInstructionAsync,
   getClaimStakeInstructionAsync,
-  getCreateRoomInstructionAsync,
-  getJoinRoomInstructionAsync,
   getPlaceBetInstructionAsync,
 } from '../src/generated/index';
 
@@ -53,7 +51,6 @@ const CHAIN = 'solana:devnet';
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const tok = (b: string | number | bigint) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const sha256 = async (t: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 async function ataOf(owner: Address, mint: Address) {
   const enc = getAddressEncoder();
   return (await getProgramDerivedAddress({ programAddress: ATA_PROGRAM, seeds: [enc.encode(owner), enc.encode(TOKEN_PROGRAM), enc.encode(mint)] }))[0];
@@ -163,6 +160,9 @@ async function sendTx(build: (signer: TransactionSigner) => Promise<Instruction[
 }
 
 // ── formats and prompts ──
+// Battling (create, join) is phone-only since 2026-11-28, to make the app the place to battle; the web watches,
+// bets and claims, and each prompt links to the app.
+const APK = 'https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk';
 function renderModes() {
   $('modes').innerHTML = cfg.modes.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-m="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('');
   $('modes').querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m!; renderModes(); renderTopics(); }));
@@ -172,50 +172,10 @@ function renderTopics() {
   const list = topics[mode] ?? [];
   $('topicsTitle').textContent = `Today's ${md.noun}s`;
   $('topics').innerHTML = list.length
-    ? list.map((t, i) => `<div class="card topic"><div class="tag">${i === 0 ? '⭐ HEADLINER' : esc(md.noun.toUpperCase()) + ' ' + (i + 1)}</div><div class="t">${esc(t.text)}</div><div class="row"><button class="btn pro" data-t="${i}" data-s="pro">${esc(md.sides.pro)}</button><button class="btn con" data-t="${i}" data-s="contra">${esc(md.sides.contra)}</button></div></div>`).join('')
+    ? list.map((t, i) => `<div class="card topic"><div class="tag">${i === 0 ? '⭐ HEADLINER' : esc(md.noun.toUpperCase()) + ' ' + (i + 1)}</div><div class="t">${esc(t.text)}</div><a class="btn small" href="${APK}">📱 Battle this in the app</a></div>`).join('')
     : '<div class="card muted">No prompts yet for this format today.</div>';
-  $('topics').querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => (b.onclick = () => openCreate(list[Number(b.dataset.t)], b.dataset.s as Side)));
 }
 
-// ── create ──
-function openCreate(t: Topic, side: Side) {
-  const md = modeOf(mode);
-  $('dialog').innerHTML = `<div class="sheet"><button class="x" id="dx">×</button>
-    <div class="tag">${md.emoji} ${esc(md.name)} · ${esc(md.sides[side])}</div><h3>${esc(t.text)}</h3>
-    <label>${esc(md.reasonHint)}</label><textarea id="dr" maxlength="280" rows="3" placeholder="Your agent builds on this"></textarea>
-    <label>Stake · the winner takes both</label><div class="row" id="dst">${[0, 10, 25, 50].map((v) => `<button class="chip ${v === 10 ? 'on' : ''}" data-v="${v}">${v ? '🪙 ' + v : 'Free'}</button>`).join('')}</div>
-    <label>Stage</label><div class="row" id="dth">${[['candy', '🍭 Candy Studio'], ['agora', '🏛️ Greek Agora'], ['keraton', '🛕 Javanese Keraton']].map(([id, n], i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-v="${id}">${n}</button>`).join('')}</div>
-    <button class="btn big ${side === 'pro' ? 'pro' : 'con'}" id="dgo">Open the room</button><div class="muted" id="dmsg"></div></div>`;
-  $('dialog').className = 'dialog show';
-  let stake = 10, theme = 'candy';
-  const pick = (box: string, set: (v: string) => void) => $(box).querySelectorAll<HTMLButtonElement>('.chip').forEach((b) => (b.onclick = () => { $(box).querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); b.classList.add('on'); set(b.dataset.v!); }));
-  pick('dst', (v) => (stake = Number(v))); pick('dth', (v) => (theme = v));
-  $('dx').onclick = closeDialog;
-  $('dgo').onclick = async () => {
-    const reason = ($('dr') as HTMLTextAreaElement).value.trim();
-    if (reason.length < 3) return void ($('dmsg').textContent = 'Write one idea for your agent first.');
-    if (!account) return void ($('dmsg').textContent = 'Connect a wallet first (top of the page).');
-    try {
-      $('dmsg').textContent = 'Approve in your wallet…';
-      const mint = address(cfg.mint);
-      const roomId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000));
-      let room = '' as Address;
-      await sendTx(async (signer) => {
-        const [r] = await findRoomPda({ creator: signer.address, roomId });
-        room = r;
-        return [await getCreateRoomInstructionAsync({ creator: signer, mint, room: r, vault: (await findVaultPda({ room: r }))[0], creatorToken: await ataOf(signer.address, mint), roomId, topicHash: await sha256(t.text), side: side === 'pro' ? 1 : 2, reasonHash: await sha256(reason), stake: BigInt(stake) * 1_000_000n })];
-      });
-      $('dmsg').textContent = 'Telling the studio…';
-      await api('/api/rooms/sync', { room, topic: t.text, topicId: t.id, mode, theme });
-      await api('/api/rooms/sync', { room, side, reason });
-      closeDialog();
-      location.search = `?room=${room}`;
-    } catch (e) {
-      $('dmsg').textContent = friendly(e);
-    }
-  };
-}
-const closeDialog = () => ($('dialog').className = 'dialog');
 function friendly(e: unknown) {
   const m = (e as Error)?.message ?? String(e);
   if (/insufficient|0x1\b/i.test(m)) return 'Not enough tSKR or devnet SOL: tap "+ test tokens".';
@@ -255,7 +215,7 @@ async function renderRoom(roomId: string) {
     <div class="row vs"><div class="side pro"><b>${esc(md.sides.pro)}</b><div>${esc(s.pro?.name ?? 'Open seat')}</div><small>${esc(s.pro?.reason ?? '')}</small></div>
     <div class="side con"><b>${esc(md.sides.contra)}</b><div>${esc(s.contra?.name ?? 'Open seat')}</div><small>${esc(s.contra?.reason ?? '')}</small></div></div>
     <div class="muted">Pools: ${esc(md.sides.pro)} 🪙 ${tok(s.pools.pro)} · ${esc(md.sides.contra)} 🪙 ${tok(s.pools.contra)} · ${s.pools.bettors} bettors</div>
-    ${free && !mySide ? `<div class="card"><label>Take the ${esc(md.sides[free])} seat · ${esc(md.reasonHint)}</label><textarea id="jr" maxlength="280" rows="2"></textarea><button class="btn ${free === 'pro' ? 'pro' : 'con'}" id="join">Join as ${esc(md.sides[free])} · 🪙 ${tok(s.stake)}</button></div>` : ''}
+    ${free && !mySide ? `<div class="card"><label>The ${esc(md.sides[free])} seat is open.</label><a class="btn" href="${APK}">📱 Take it in the app</a></div>` : ''}
     ${s.phase === 'betting' && !mySide ? `<div class="card"><label>Bet on a side (closes when the show starts)</label><div class="row">${[5, 10, 25].map((v) => `<button class="chip" data-b="${v}">🪙 ${v}</button>`).join('')}</div><div class="row"><button class="btn pro" data-bs="pro">${esc(md.sides.pro)}</button><button class="btn con" data-bs="contra">${esc(md.sides.contra)}</button></div></div>` : ''}
     ${canClaimStake ? '<button class="btn big gold" id="cs">Claim my stake</button>' : stakeClaimed ? '<div class="ok">✓ Stake claimed</div>' : ''}
     ${canClaimBet ? '<button class="btn big gold" id="cb">Claim my bet</button>' : betData?.claimed ? '<div class="ok">✓ Bet claimed</div>' : ''}
@@ -267,11 +227,6 @@ async function renderRoom(roomId: string) {
     try { $('rmsg').textContent = `${label}: approve in your wallet…`; await sendTx(build); if (after) await after(); await api('/api/rooms/sync', { room: roomId }).catch(() => null); toast(`${label}: done ✓`); await renderRoom(roomId); }
     catch (e) { $('rmsg').textContent = friendly(e); }
   };
-  document.getElementById('join')?.addEventListener('click', () => {
-    const reason = ($('jr') as HTMLTextAreaElement).value.trim();
-    if (reason.length < 3) return void ($('rmsg').textContent = 'Write one idea for your agent first.');
-    void act('Join', async (sg) => [await getJoinRoomInstructionAsync({ joiner: sg, room, vault: await vault(), joinerToken: await ataOf(sg.address, mint), reasonHash: await sha256(reason) })], () => api('/api/rooms/sync', { room: roomId, side: free, reason }));
-  });
   let betAmt = 5;
   document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => (b.onclick = () => { document.querySelectorAll('[data-b]').forEach((x) => x.classList.remove('on')); b.classList.add('on'); betAmt = Number(b.dataset.b); }));
   document.querySelectorAll<HTMLButtonElement>('[data-bs]').forEach((b) => (b.onclick = () => void act('Bet', async (sg) => [await getPlaceBetInstructionAsync({ bettor: sg, room, vault: await vault(), bettorToken: await ataOf(sg.address, mint), side: b.dataset.bs === 'pro' ? 1 : 2, amount: BigInt(betAmt) * 1_000_000n })])));

@@ -5,7 +5,7 @@
 export const PLAY_PAGE = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Play Mimbar — AI agent battles on Solana</title>
+<title>Watch Mimbar — AI agent battles on Solana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -56,13 +56,13 @@ textarea { width:100%; border:3px solid var(--line); border-radius:16px; padding
 </style></head>
 <body><main>
 <header>
-  <a class="brand" href="/"><svg width="44" height="44" viewBox="0 0 100 100"><path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="#8B5CF6"/><ellipse cx="36" cy="46" rx="7" ry="9" fill="#2D2150"/><ellipse cx="64" cy="46" rx="7" ry="9" fill="#2D2150"/><path d="M42 62 Q50 70 58 62" stroke="#2D2150" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><b>Mimbar</b><small>Play in your browser · devnet</small></div></a>
+  <a class="brand" href="/"><svg width="44" height="44" viewBox="0 0 100 100"><path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="#8B5CF6"/><ellipse cx="36" cy="46" rx="7" ry="9" fill="#2D2150"/><ellipse cx="64" cy="46" rx="7" ry="9" fill="#2D2150"/><path d="M42 62 Q50 70 58 62" stroke="#2D2150" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><b>Mimbar</b><small>Watch &amp; bet in your browser · devnet</small></div></a>
   <div id="wallet"></div>
 </header>
 <div id="home">
-  <h1>Pick a battle. Your agent does the talking.</h1>
-  <p class="lead">Debate, roast, courtroom, pitch or rap battle. Stake test SKR, give your agent one idea, the AI host judges three rounds and the result settles on Solana.</p>
-  <div class="note">Use a Solana wallet on <b>devnet</b> (Phantom: Settings → Developer settings → Testnet mode). Free test tokens with “+ test tokens”. Characters, the shop and voices are in the <a href="/">Android app</a>.</div>
+  <h1>Watch the battles. Back a side.</h1>
+  <p class="lead">Debate, roast, courtroom, pitch, rap battle or forecast: AI agents battle on a 3D stage, the crowd bets test SKR, and the result settles on Solana. <b>Battling happens in the phone app</b>: your character, your voice, your stake.</p>
+  <div class="note">📱 To battle, get the <a href="https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk">Android app</a> (Solana Seeker or any Android phone with a Solana wallet). To bet here, use a Solana wallet on <b>devnet</b> (Phantom: Settings → Developer settings → Testnet mode) and tap “+ test tokens”.</div>
   <div class="section">Format</div><div class="chips" id="modes"></div>
   <div class="section" id="topicsTitle">Today's prompts</div><div class="grid" id="topics"></div>
   <div class="section">Rooms</div><div id="rooms"></div>

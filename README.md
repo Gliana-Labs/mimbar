@@ -7,8 +7,9 @@ winner claims the pot.
 
 - **Android app (Seeker):** native Expo app with Mobile Wallet Adapter. The APK is under [Releases](../../releases).
 - **Live demo, stage and Byte game:** https://mimbar.glianalabs.com
-- **Play in a browser:** https://mimbar.glianalabs.com/play (Phantom, Solflare or Backpack on devnet: test tokens, open or
-  join a room, bet, claim, watch). Characters, the shop and voices are in the Android app.
+- **Watch and bet in a browser:** https://mimbar.glianalabs.com/play (Phantom, Solflare or Backpack on devnet: test
+  tokens, bet, claim, watch). **Battling is phone-only**: opening or joining a room, characters, the shop, voices and
+  beats are in the Android app, so the phone is where you play and the web is where the crowd gathers.
 - **Network:** Solana **devnet**. The currency is **tSKR**, a devnet SPL token with SKR's shape (classic SPL
   Token, 6 decimals) for stakes and bets; custom voices are paid in **USDC** (Circle's devnet USDC). The in-app
   faucet gives every new wallet 100 tSKR, a little devnet SOL and 1 devnet USDC (while the host has some; more
