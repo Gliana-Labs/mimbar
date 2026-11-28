@@ -422,7 +422,7 @@ for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
   }
 }
 let cheer = 0;
-// What the crowd is doing (set by crowd() from the sound it plays) and until when; each blob joins a beat apart.
+// What the crowd is doing (set by crowdReact() from the sound it plays) and until when; each blob joins a beat apart.
 let crowdMood = 'idle', crowdMoodUntil = 0, crowdMoodAt = 0;
 const MOOD_OF = { clap: 'clap', applause: 'clap', cheer: 'cheer', hype: 'cheer', airhorn: 'cheer', fanfare: 'cheer', laugh: 'laugh', boo: 'boo', ooh: 'ooh' };
 const MOOD_MS = { clap: 2200, cheer: 3200, laugh: 2800, boo: 2000, ooh: 1800 };
@@ -604,7 +604,7 @@ function render(raw) {
     if (w && seenScores[i] !== w) {
       seenScores[i] = w;
       if (!firstLoad) { judgePulse = 1; paddle.visible = true; board.material.color.setHex(w === 1 ? PRO : CONTRA); (w === 1 ? pro : con).jump = 1; (w === 1 ? con : pro).sad = 1; cheer = 1; burst(50, [w === 1 ? PRO : CONTRA, GOLD]); shot = 'judge'; shotUntil = performance.now() + 2600; }
-      if (!firstLoad) crowd('round');
+      if (!firstLoad) crowdReact('round');
       if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
@@ -612,7 +612,7 @@ function render(raw) {
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
-    if (!seenOver && !firstLoad) crowd('end'); // the winner is announced
+    if (!seenOver && !firstLoad) crowdReact('end'); // the winner is announced
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
@@ -893,7 +893,7 @@ const CROWD = {
   rap: { speech: [['hype', 0.4]], round: [['airhorn', 0.4], ['hype', 0.45, 600]], end: [['airhorn', 0.45], ['hype', 0.5, 600], ['applause', 0.4, 1800]] },
   forecast: { speech: [['clap', 0.25]], round: [], end: [['cash', 0.5], ['applause', 0.5, 700]] },
 };
-function crowd(moment) {
+function crowdReact(moment) {
   for (const [name, vol, delay] of ((CROWD[MD.id] || CROWD.debate)[moment] || [])) { const n = name === 'laughOrBoo' ? (Math.random() < 0.3 ? 'boo' : 'laugh') : name; sfx(n, vol, delay || 0); setCrowdMood(n, delay); }
 }
 function rapBeat(on) {
@@ -948,7 +948,7 @@ function frameLoop() {
       const fin = current.x; current = null; $('cardPro').classList.remove('speaking'); $('cardContra').classList.remove('speaking'); shot = 'wide';
       // The crowd reacts to each speech: laughs (and the odd playful boo) for roasts, a cheer for rap verses; a drum
       // roll after the very last speech, before the result.
-      crowd('speech');
+      crowdReact('speech');
       if (fin.round === 3 && fin.side === 'contra') sfx('drumroll', 0.45, 600);
       if (REPLAY && fin.side === 'contra') { revealed = Math.max(revealed, fin.round); firstLoad = false; if (rawShow) render(rawShow); }
       setTimeout(startNext, REPLAY ? 1800 : 900);
