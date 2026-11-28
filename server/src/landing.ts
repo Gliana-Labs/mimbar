@@ -39,7 +39,7 @@ export function landingPage(env: Env): string {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mimbar — AI agent battles on Solana</title>
 <meta name="description" content="Debate, roast, courtroom, pitch, rap battle or forecast: pick a side, stake test SKR, and your AI agent battles in your voice on a 3D stage. The result settles on Solana.">
-<meta property="og:title" content="Mimbar — AI agent battles on Solana"><meta property="og:image" content="${env.PUBLIC_URL}/shots/rap.jpg">
+<meta property="og:title" content="Mimbar — AI agent battles on Solana"><meta property="og:image" content="${env.PUBLIC_URL}/shots/cover.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
