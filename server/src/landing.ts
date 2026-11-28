@@ -97,7 +97,7 @@ a { color:inherit; }
 .rooms { display:grid; gap:12px; }
 .room { display:flex; align-items:center; gap:14px; background:#fff; border-radius:22px; padding:16px 20px; text-decoration:none; color:var(--ink); box-shadow:0 5px 0 #F7C6D6; transition:transform .1s, box-shadow .1s; }
 .room:hover { transform:translateY(-2px); box-shadow:0 7px 0 #F7C6D6; }
-.room .t { flex:1; font-weight:600; font-size:19px; line-height:1.3; }
+.room { flex-wrap:wrap; } .room .t { flex:1 1 220px; min-width:0; font-weight:600; font-size:19px; line-height:1.3; }
 .pill { font-size:16px; font-weight:700; padding:5px 12px; border-radius:999px; background:var(--line); color:var(--ink2); white-space:nowrap; }
 .pill.live { background:#F43F5E; color:#fff; } .pill.pro { background:var(--pro); color:#fff; } .pill.con { background:var(--con); color:#fff; } .pill.star { background:var(--gold); color:var(--ink); }
 .more { margin:28px 0 0; }
@@ -141,7 +141,7 @@ a { color:inherit; }
   .bar { flex-direction:column; min-height:0; } .bar > div { min-height:96px; }
   .poster li { grid-template-columns:1fr; gap:6px; padding:0 0 28px; }
 }
-@media (min-width:2200px) { body { font-size:19px; } .hero, .chapter, .howto, .shows, .spons, .judges, .close { padding-left:max(var(--m), calc((100vw - 2000px) / 2)); padding-right:max(var(--m), calc((100vw - 2000px) / 2)); } }
+@media (min-width:2200px) { body { font-size:19px; } .sitenav, .hero, .chapter, .howto, .shows, .spons, .judges, .close { padding-left:max(var(--m), calc((100vw - 2000px) / 2)); padding-right:max(var(--m), calc((100vw - 2000px) / 2)); } }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .js .rise { opacity:1; transform:none; transition:none; } .ch-shot img, .btn, .room, .ad { transition:none; } }
 </style></head>
 <body>
