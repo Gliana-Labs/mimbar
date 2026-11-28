@@ -9,7 +9,7 @@ import { ACTIVE_PHASES, ensureDailyTopics, tick } from './engine';
 import { BYTE_DOC } from './byte-doc';
 import { landingPage } from './landing';
 import { ensureRapBeats, rapBeats } from './beats';
-import { ensureStudioAudio, modeBeds, stageSounds } from './studio-audio';
+import { ensureStudioAudio, stageSounds } from './studio-audio';
 import { PLAY_PAGE } from './play-page';
 
 /**
@@ -25,11 +25,11 @@ app.get('/', (c) => c.html(landingPage(c.env)));
 // Play in the browser (logic in public/play.js, a static asset built from web/play.ts).
 app.get('/play', (c) => c.html(PLAY_PAGE));
 app.get('/health', (c) => c.json({ ok: true, cluster: c.env.CLUSTER }));
-// The stage gets the ready-made audio in its config: rap beats (beats.ts), crowd sounds and format beds (studio-audio.ts).
+// The stage gets the ready-made audio in its config: rap beats (beats.ts) and crowd sounds (studio-audio.ts).
 const stageAudio = async (c: Context<App>) => {
   const deps = depsOf(c);
-  const [rapBeatList, sounds, beds] = await Promise.all([rapBeats(deps).catch(() => []), stageSounds(deps).catch(() => ({})), modeBeds(deps).catch(() => ({}))]);
-  return { rapBeats: rapBeatList, sounds, beds };
+  const [rapBeatList, sounds] = await Promise.all([rapBeats(deps).catch(() => []), stageSounds(deps).catch(() => ({}))]);
+  return { rapBeats: rapBeatList, sounds };
 };
 app.get('/watch/run/:runId', async (c) => watchPage(c.env, { runId: c.req.param('runId') }, await stageAudio(c)));
 app.get('/watch/:room', async (c) => watchPage(c.env, { room: c.req.param('room') }, await stageAudio(c)));
@@ -47,7 +47,7 @@ async function scheduled(env: Env, ctx: ExecutionContext) {
   await ensureDailyTopics(deps).catch((err) => console.error('topics', err));
   // Ready-made rap beats: one per minute until all exist (a cheap key read once they do).
   deps.defer(ensureRapBeats(deps).catch((err) => console.error('beats', err)));
-  // Crowd sounds and format beds: one per minute until all exist.
+  // Crowd sounds: one per minute until all exist.
   deps.defer(ensureStudioAudio(deps).catch((err) => console.error('studio audio', err)));
   const end = Date.now() + 50_000;
   while (Date.now() < end) {

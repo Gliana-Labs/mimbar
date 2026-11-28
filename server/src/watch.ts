@@ -15,7 +15,7 @@ import { publicModes } from './modes';
 export function watchPage(
   env: Env,
   target: { room?: string; runId?: string },
-  audio: { rapBeats: string[]; sounds: Record<string, string>; beds: Record<string, string> } = { rapBeats: [], sounds: {}, beds: {} },
+  audio: { rapBeats: string[]; sounds: Record<string, string> } = { rapBeats: [], sounds: {} },
 ): Response {
   const cfg = {
     room: target.room ?? null,
@@ -27,9 +27,8 @@ export function watchPage(
     modes: Object.fromEntries(publicModes().map((m) => [m.id, m])),
     // Ready-made rap beats (made once with ElevenLabs Music); empty means the synthesized drum beat.
     rapBeats: audio.rapBeats,
-    // Crowd sounds (ElevenLabs Sound Effects) and a quiet bed per format (ElevenLabs Music), studio-audio.ts.
+    // Crowd sounds (ElevenLabs Sound Effects), studio-audio.ts.
     sounds: audio.sounds,
-    beds: audio.beds,
   };
   const html = PAGE.replace('__CONFIG__', JSON.stringify(cfg).replace(/</g, '\\u003c'));
   return new Response(html, {
@@ -575,7 +574,7 @@ function render(raw) {
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
-    if (!seenOver && !firstLoad) sfx('applause', 0.55);
+    if (!seenOver && !firstLoad) { sfx('fanfare', 0.5); sfx('applause', 0.5, 900); } // the winner is announced
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
@@ -851,9 +850,8 @@ function rapBeat(on) {
   if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }
   // A ready-made beat when the studio has one (room picks it by its address, so a show keeps the same track).
   // The room's own beat when its creator picked one, else a studio beat picked by the room's address.
-  // Other formats: their quiet bed (studio-audio.ts), far under the voices; nothing until it has been made.
-  if (MD.id !== 'rap') { const bed = CFG.beds && CFG.beds[MD.id]; if (bed) { beatTrack.volume = 0.08; beatTrack.src = bed; beatTrack.play().catch(() => {}); } return; }
-  beatTrack.volume = 0.22;
+  // Only rap has music: beds under the other formats fought the voices (tried and dropped 2026-11-28); they get crowd sounds.
+  if (MD.id !== 'rap') return;
   if (ROOM_BEAT) { beatTrack.src = ROOM_BEAT; beatTrack.play().catch(() => {}); return; }
   const beats = CFG.rapBeats || [];
   if (beats.length) { let h = 0; for (const ch of String(room || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; beatTrack.src = beats[h % beats.length]; beatTrack.play().catch(() => {}); return; }
