@@ -4,7 +4,7 @@ import { betWindowMs } from './env';
 import { addCommunityTopic, ACTIVE_PHASES, checkText, EngineError, ensureDailyTopics, ensureModeTopics, houseOpponent, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
-import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
+import { faucet, hex, ownedItems, ownsBeat, readVoiceHash, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
 import { activeAds, shownAds, sponsorDetail, topUpAd, AD_SHOWS, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
 import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
@@ -329,6 +329,31 @@ api.post('/api/beats/:id/share', async (c) => {
 // ── voices (ElevenLabs Create Voices) ──
 const SAMPLE =
   "Good evening and welcome to Mimbar. Tonight I will make my case, answer every question, and leave the final word to you, the audience.";
+
+// A short sample of a player's own voice (ElevenLabs), for "Hear it" in the app: made once per voice and cached, so a
+// repeat costs nothing. Public by wallet (no sign-in prompt just to listen); only paid voices are spoken.
+api.get('/api/voices/sample', async (c) => {
+  const deps = depsOf(c);
+  const wallet = c.req.query('wallet') ?? '';
+  try {
+    address(wallet);
+  } catch {
+    return c.json({ error: 'bad_input' }, 400);
+  }
+  const v = await deps.store.getVoice(wallet).catch(() => null);
+  if (!v) return c.json({ error: 'not_found' }, 404);
+  const onChain = await readVoiceHash(c.env, wallet).catch(() => null);
+  if (!onChain || hex(onChain) !== hex(await sha256(v.voiceId))) return c.json({ error: 'not_found' }, 404);
+  const key = `voice-sample:${hex(await sha256(v.voiceId))}`;
+  let url = await deps.store.getKey(key).catch(() => null);
+  if (!url) {
+    const a = await deps.voices.speak(PREVIEW_LINE, v.voiceId, 'pro').catch(() => null);
+    url = a?.url ?? (a?.bytes ? await deps.store.putAudio(`previews/own-${key.slice(-16)}.mp3`, a.bytes, a.contentType) : null);
+    if (!url) return c.json({ error: 'voice_failed' }, 502);
+    await deps.store.putKey(key, url, 30 * 24 * 3600);
+  }
+  return c.json({ url, name: v.name, kind: v.kind });
+});
 
 api.get('/api/voices/me', async (c) => {
   const wallet = await walletOf(c.env, c.req.header('authorization'));

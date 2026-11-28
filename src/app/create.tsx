@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useMode, useSession, useTskr, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useLookOptions, useMimbarConfig, useMode, useMyLook, useMyProfile, useSession, useTskr, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
 import { BeatPicker } from '../features/mimbar/ui/beat-picker'
+import { playSound, stopSound } from '../features/mimbar/ui/sound'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
@@ -41,6 +42,25 @@ export default function Create() {
   const [boost, setBoost] = useState(false)
   // How long bets stay open after an opponent joins, so the creator can gather a crowd (server: env.ts WAIT_CHOICES_S).
   const [wait, setWait] = useState(60)
+  // The voice that will speak (ElevenLabs): their own unless they picked a house voice in their character; "Hear it"
+  // plays a short sample (house voices: the cached preview; their own: a sample made once and cached).
+  const profile = useMyProfile()
+  const look = useMyLook()
+  const options = useLookOptions()
+  const ownVoice = profile.data?.voice && !look.data?.useHouse ? profile.data.voice : null
+  const houseVoice = options.data?.voices.find((v) => v.id === look.data?.voice) ?? options.data?.voices[0]
+  const [hearing, setHearing] = useState(false)
+  const hear = async () => {
+    if (hearing) return void (stopSound(), setHearing(false))
+    try {
+      const url = ownVoice && account ? (await api.voiceSample(account.address)).url : houseVoice?.preview
+      if (!url) return
+      setHearing(true)
+      await playSound(url, () => setHearing(false))
+    } catch {
+      setHearing(false)
+    }
+  }
   const usdc = useUsdc()
   const { token, signIn } = useSession()
 
@@ -227,6 +247,20 @@ export default function Create() {
         ) : null}
       </View>
 
+
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={{ fontSize: 26 }}>🎙</Text>
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontFamily: f.bold }}>{`Your agent's voice: ${ownVoice ? ownVoice.name : (houseVoice?.name ?? 'house voice')}`}</Body>
+          <Small>{`${ownVoice ? (ownVoice.kind === 'clone' ? 'Your cloned voice' : 'Your designed voice') : 'Free house voice'} · ElevenLabs`}</Small>
+        </View>
+        <Pressable onPress={() => void hear()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Hear the voice">
+          <Text style={{ fontFamily: f.black, color: c.host }}>{hearing ? '■ Stop' : '▶ Hear it'}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/character')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Change the voice">
+          <Text style={{ fontFamily: f.black, color: c.host }}>Change ›</Text>
+        </Pressable>
+      </Card>
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: c.gold, backgroundColor: boost ? c.goldSoft : '#fff' }}>
         <Text style={{ fontSize: 26 }}>⭐</Text>

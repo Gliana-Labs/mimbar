@@ -217,6 +217,8 @@ export const getSponsor = (id: string) => call<SponsorDetail>(`/api/promos/${id}
 export const listPromos = () => call<{ ads: Ad[]; fees: { boost: number; ad: number }; hours: { boost: number; ad: number } }>('/api/promos')
 export const applyPromo = (token: string, b: { kind: 'boost' | 'ad'; promoId: string; room?: string; ad?: string; text?: string; name?: string; link?: string; about?: string }) =>
   call<{ featuredUntil?: number } & Partial<Ad>>('/api/promos', { method: 'POST', token, body: JSON.stringify(b) })
+/** A short cached sample of a player's own (paid) ElevenLabs voice. */
+export const voiceSample = (wallet: string) => call<{ url: string; name: string; kind: string }>(`/api/voices/sample?wallet=${wallet}`)
 export const listBeats = (wallet?: string) => call<{ studio: BeatInfo[]; shared: BeatInfo[]; mine: BeatInfo[]; fee: number }>(`/api/beats${wallet ? `?wallet=${wallet}` : ''}`);
 export const makeBeat = (token: string, b: { beatId: string; prompt: string; title: string; share: boolean }) => call<BeatInfo>('/api/beats', { method: 'POST', token, body: JSON.stringify(b) });
 export const shareBeat = (token: string, id: string, share: boolean) => call<BeatInfo>(`/api/beats/${id}/share`, { method: 'POST', token, body: JSON.stringify({ share }) });
