@@ -9,6 +9,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useMimbarConfig, useMode, useTskr } from '../features/mimbar/data-access/use-mimbar-queries'
 import { StageBadge, STAGES } from '../features/mimbar/ui/stage-badge'
 import { MeOnStage } from '../features/mimbar/ui/me-row'
+import { BeatPicker } from '../features/mimbar/ui/beat-picker'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
@@ -32,6 +33,8 @@ export default function Create() {
   const [stake, setStake] = useState(10)
   // The stage (debate background): free, the creator's pick (server/src/look.ts THEMES).
   const [theme, setTheme] = useState('candy')
+  // Rap rooms: the beat under the verses (studio, shared or your own; null = a studio beat picked for the room).
+  const [beat, setBeat] = useState<string | null>(null)
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,7 +52,7 @@ export default function Create() {
         stakeTokens: stake,
       })) as string
       setStep('Telling the studio…')
-      await api.syncRoom({ room, topic, topicId, theme, mode: md.id })
+      await api.syncRoom({ room, topic, topicId, theme, mode: md.id, ...(beat ? { beat } : {}) })
       await api.syncRoom({ room, side, reason: reason.trim() })
       router.replace(`/room/${room}`)
     } catch (e) {
@@ -128,6 +131,8 @@ export default function Create() {
       </View>
 
       <View>
+        {md.id === 'rap' ? <BeatPicker value={beat} onChange={setBeat} /> : null}
+
         <Label>Stage</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.keys(STAGES).map((id) => {

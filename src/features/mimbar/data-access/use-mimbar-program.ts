@@ -32,6 +32,8 @@ import {
   TREASURY_WALLET,
   findItemPda,
   getBuyItemInstructionAsync,
+  findBeatPda,
+  getBuyBeatInstructionAsync,
 } from '@project/anchor'
 import { ataOf, hexToBytes, sha256, toBase } from './mimbar-chain'
 import type { Side } from './mimbar-api'
@@ -193,6 +195,23 @@ export function useMimbarProgram() {
             buyerToken: await ataOf(signer.address, mint),
             treasury: await ataOf(TREASURY_WALLET, mint),
             itemId: a.itemId,
+          }),
+        ]
+      }),
+    ),
+    // Pays for a new rap beat (BEAT_FEE in USDC to TREASURY_WALLET); the server then makes it once for this id.
+    buyBeat: useM((a: { beatIdHex: string; usdcMint: string }) =>
+      send(async (signer) => {
+        const mint = address(a.usdcMint)
+        const beatId = hexToBytes(a.beatIdHex)
+        return [
+          await getBuyBeatInstructionAsync({
+            buyer: signer,
+            mint,
+            beat: (await findBeatPda({ buyer: signer.address, beatId }))[0],
+            buyerToken: await ataOf(signer.address, mint),
+            treasury: await ataOf(TREASURY_WALLET, mint),
+            beatId,
           }),
         ]
       }),

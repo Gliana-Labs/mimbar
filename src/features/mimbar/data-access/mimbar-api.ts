@@ -134,7 +134,7 @@ export const addTopic = (text: string) => call<Topic>('/api/topics', { method: '
 export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', wallet?: string) =>
   call<{ rooms: Show[] }>(`/api/rooms?phase=${phase}${wallet ? `&wallet=${wallet}` : ''}`).then((r) => r.rooms);
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
-export const syncRoom = (input: { room: string; theme?: string; mode?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
+export const syncRoom = (input: { room: string; theme?: string; mode?: string; beat?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
 export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number; usdc?: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
@@ -172,6 +172,19 @@ export const lookOptions = () => call<LookOptions>('/api/look');
 export const getLook = (wallet: string) => call<Look | null>(`/api/profile/${wallet}`);
 export const saveLook = (token: string, look: Partial<Look>) => call<Look>('/api/profile', { method: 'POST', token, body: JSON.stringify(look) });
 export const ownedItems = (wallet: string) => call<{ owned: number[] }>(`/api/shop/${wallet}`).then((r) => r.owned);
+
+// ── rap beats ──
+export interface BeatInfo {
+  id: string;
+  url: string;
+  title: string;
+  by: string;
+  shared: boolean;
+  createdAt: number;
+}
+export const listBeats = (wallet?: string) => call<{ studio: BeatInfo[]; shared: BeatInfo[]; mine: BeatInfo[]; fee: number }>(`/api/beats${wallet ? `?wallet=${wallet}` : ''}`);
+export const makeBeat = (token: string, b: { beatId: string; prompt: string; title: string; share: boolean }) => call<BeatInfo>('/api/beats', { method: 'POST', token, body: JSON.stringify(b) });
+export const shareBeat = (token: string, id: string, share: boolean) => call<BeatInfo>(`/api/beats/${id}/share`, { method: 'POST', token, body: JSON.stringify({ share }) });
 
 // ── sign-in and voices ──
 export const authChallenge = (wallet: string) => call<{ nonce: string; message: string }>('/api/auth/challenge', { method: 'POST', body: JSON.stringify({ wallet }) });
