@@ -489,7 +489,8 @@ const tok = (b) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFraction
 const PH0 = { waiting: 'Waiting for an opponent', betting: 'Bets are open', question: 'Round 2 · The host picks', verdict: 'The verdict', over: 'Final result', cancelled: 'Cancelled — refunds open' };
 // Forecast shows wait for the real SOL price (Pyth) after the talking: the verdict line shows the line and a countdown.
 let FC = null, FC_SETTLED = false, ROOM_BEAT = null;
-const fcLabel = () => { const left = FC.resolveAt ? FC.resolveAt - Date.now() : null; return '🔮 SOL vs $' + (FC.cents / 100).toFixed(2) + ' on Pyth' + (left && left > 0 ? ' · outcome in ' + clock(left) : ' · reading the price…'); };
+const fcUsd = (u) => '$' + u.toFixed(u >= 10 ? 2 : u >= 1 ? 3 : u >= 0.1 ? 4 : 5);
+const fcLabel = () => { const left = FC.resolveAt ? FC.resolveAt - Date.now() : null; return '🔮 ' + (FC.asset || 'SOL') + ' vs ' + fcUsd(FC.micro ? FC.micro / 1e6 : FC.cents / 100) + ' on Pyth' + (left && left > 0 ? ' · outcome in ' + clock(left) : ' · reading the price…'); };
 const PH = new Proxy(PH0, { get: (o, k) => (k === 'opening' ? 'Round 1 · ' + MD.rounds[0] : k === 'answers' ? 'Round 2 · ' + MD.rounds[1] : k === 'closing' ? 'Round 3 · ' + MD.rounds[2] : k === 'verdict' && FC && !FC_SETTLED ? fcLabel() : o[k]) });
 function clock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 

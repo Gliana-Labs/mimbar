@@ -6,7 +6,7 @@ import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side
 import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
-import { FORECAST_MS, forecastOutcome, parseForecast } from './forecast';
+import { ASSETS, FORECAST_MS, fmtUsd, forecastOutcome, parseForecast, type Asset } from './forecast';
 import { ensureRapBeats, getBeat } from './beats';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
@@ -169,7 +169,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     show = {
       theme,
       mode: md0.id,
-      ...(fc ? { forecast: { cents: fc.cents } } : {}),
+      ...(fc ? { forecast: { asset: fc.asset, micro: fc.micro } } : {}),
       ...(beat ? { beat } : {}),
       room: input.room,
       roomId: room.roomId.toString(),
@@ -348,7 +348,7 @@ export function hostOptions(s: Show, now: number): { can: ('ask_question' | 'sco
     return { can: ['wait'], waitingFor: left ? 'bets to close and the show to start' : 'the room to fill' };
   }
   if (s.phase === 'question') return { can: ['wait'], waitingFor: 'the host questions' };
-  if (s.phase === 'verdict') return { can: ['wait'], waitingFor: s.forecast && !s.txs.settle ? 'the real SOL price at the end of the 15-minute timer' : 'the result to settle on Solana' };
+  if (s.phase === 'verdict') return { can: ['wait'], waitingFor: s.forecast && !s.txs.settle ? 'the real Pyth price at the end of the 15-minute timer' : 'the result to settle on Solana' };
   return { can: ['wait'], waitingFor: s.phase === 'waiting' ? 'an opponent to join' : null };
 }
 
@@ -508,11 +508,12 @@ async function finish(deps: Deps, room: string) {
     const resolveAt = Number(chainRoom.startedAt) * 1000 + FORECAST_MS;
     if (!s.forecast.resolveAt) await mutate(deps, room, (x) => (x.forecast ? ((x.forecast.resolveAt = resolveAt), x) : null));
     if (deps.now() < resolveAt) return;
-    const out = await forecastOutcome(deps.env, s.forecast.cents, deps.now()).catch(() => null);
+    const asset = ((s.forecast.asset ?? 'SOL') in ASSETS ? (s.forecast.asset ?? 'SOL') : 'SOL') as Asset;
+    const micro = s.forecast.micro ?? (s.forecast.cents ?? 0) * 10_000;
+    const out = await forecastOutcome(deps.env, asset, micro, deps.now()).catch(() => null);
     if (!out) return;
     const w = out.winner;
-    const line = `$${(s.forecast.cents / 100).toFixed(2)}`;
-    const said = `SOL was $${out.price.toFixed(2)} on Pyth at the end of the timer: ${w === 1 ? 'above' : 'not above'} ${line}.`;
+    const said = `${asset} was ${fmtUsd(out.price)} on Pyth at the end of the timer: ${w === 1 ? 'above' : 'not above'} ${fmtUsd(micro / 1e6)}.`;
     const updated = await mutate(deps, room, (x) => {
       x.scores = [w, w, w];
       x.reasons = [said, said, said];

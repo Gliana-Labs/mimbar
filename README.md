@@ -37,12 +37,15 @@ Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accept
 | ⚖️ Courtroom | Prosecution / Defence | Opening · Cross-question · Closing | the stronger case |
 | 💼 Pitch | Founder Blue / Pink | Pitch · Investor question · Final ask | the more investable startup |
 | 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars (ready-made ElevenLabs Music beats on stage) |
-| 🔮 Forecast | YES / NO | Prediction · Host question · Final call | **the real outcome**: SOL above the line on Pyth 15 minutes after the on-chain start |
+| 🔮 Forecast | YES / NO | Prediction · Host question · Final call | **the real outcome**: SOL, JUP, JTO or PYTH above the line on Pyth 15 minutes after the on-chain start |
 
 - **Roast and Rap battle** are taste: the crowd's on-chain votes (`cast_vote`, free, one per wallet) take the deciding
   round 3; with no votes or a tie the host decides.
-- **Forecast** is not judged at all: the line is the live Pyth SOL/USD price (read from Pyth's on-chain price account,
-  `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`, owner `rec5EKMG…`) when the room is opened, the prompt (and so its
+- **Forecast** is not judged at all: the line is the live Pyth price of a Solana token when the room is opened, read
+  from Pyth's on-chain price accounts (SOL `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`, JUP
+  `7dbob1psH1iZBS7qPsm3Kwbf5DzSXK8Jyg31CTgTnxH5`, JTO `7ajR2zA4MGMMTqRAVjghTKqPPn4kbrj3pYkAVRVwTGzP`, PYTH
+  `8vjchtMuJNY4oFQdTi8yCe6mhCaNBFaUbktT482TpLPS`; these update within a minute, while BONK, WIF and RAY were days old
+  and SKR has no on-chain Pyth price), the prompt (and so its
   on-chain hash) names only the line, and 15 minutes after the room's on-chain `started_at` the price gives every round
   to the side that called it.
 

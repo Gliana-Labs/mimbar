@@ -20,6 +20,9 @@ const LIVE: api.Phase[] = ['opening', 'question', 'answers', 'closing', 'verdict
 const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`
 
 /** A room: who's debating, bets and votes, the live transcript, and the claims at the end. */
+/** A price with the digits that make it meaningful: $70.89, $2.037, $0.2416, $0.04643 (server forecast.ts). */
+const usd = (u: number) => `$${u.toFixed(u >= 10 ? 2 : u >= 1 ? 3 : u >= 0.1 ? 4 : 5)}`
+
 export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const insets = useSafeAreaInsets()
@@ -240,9 +243,9 @@ export default function RoomScreen() {
           <Card style={{ gap: 4, backgroundColor: c.hostSoft, borderColor: c.host }}>
             <Label>🔮 The real price decides</Label>
             <Body>
-              Line: SOL ${(show.forecast.cents / 100).toFixed(2)} on Pyth.{' '}
+              Line: {show.forecast.asset ?? 'SOL'} {usd(show.forecast.micro ? show.forecast.micro / 1e6 : (show.forecast.cents ?? 0) / 100)} on Pyth.{' '}
               {show.forecast.price !== undefined
-                ? `It was $${show.forecast.price.toFixed(2)}: ${show.winner === 1 ? md.sides.pro : md.sides.contra} called it.`
+                ? `It was ${usd(show.forecast.price)}: ${show.winner === 1 ? md.sides.pro : md.sides.contra} called it.`
                 : show.forecast.resolveAt
                   ? `Outcome at ${new Date(show.forecast.resolveAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
                   : 'The 15-minute timer starts with the show.'}

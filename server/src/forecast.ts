@@ -8,10 +8,23 @@ import { base64Bytes } from './chain';
  * without a key (2026-11-28), so we read the account directly.
  *
  * The prompt names only the line, never a clock time, so its hash (on-chain) does not depend on when the room fills:
- * "Will SOL be above $71.32, 15 minutes after the show starts?". The outcome is read FORECAST_MS after the room's
- * on-chain start. Topic ids carry the line: "fc_SOL_<cents>".
+ * "Will JUP be above $0.2416, 15 minutes after the show starts?". The outcome is read FORECAST_MS after the room's
+ * on-chain start. Topic ids carry the asset and the line in micro-dollars: "fc_<ASSET>_<micro>".
  */
-export const SOL_USD_ACCOUNT = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
+/**
+ * Assets a forecast can be about: Solana tokens whose Pyth price is pushed on-chain often (checked 2026-11-28: these
+ * update within a minute; BONK, WIF, RAY and others were days old, and SKR has no on-chain Pyth account). Each account
+ * is the Pyth push-oracle PDA for the feed (program pythWSns…, shard 0).
+ */
+export const ASSETS = {
+  SOL: '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE',
+  JUP: '7dbob1psH1iZBS7qPsm3Kwbf5DzSXK8Jyg31CTgTnxH5',
+  JTO: '7ajR2zA4MGMMTqRAVjghTKqPPn4kbrj3pYkAVRVwTGzP',
+  PYTH: '8vjchtMuJNY4oFQdTi8yCe6mhCaNBFaUbktT482TpLPS',
+} as const;
+export type Asset = keyof typeof ASSETS;
+export const ASSET_IDS = Object.keys(ASSETS) as Asset[];
+export const SOL_USD_ACCOUNT = ASSETS.SOL;
 export const FORECAST_MS = 15 * 60_000;
 /** A price older than this is not trusted for the outcome (the read is retried on the next tick). */
 const MAX_AGE_S = 120;
@@ -37,31 +50,43 @@ export function decodePythPrice(data: Uint8Array): { price: number; publishTime:
   return { price: Number(price) * 10 ** expo, publishTime };
 }
 
-export async function solPrice(env: Env): Promise<{ price: number; publishTime: number }> {
-  const { value } = await mainnetRpc(env).getAccountInfo(address(SOL_USD_ACCOUNT), { encoding: 'base64' }).send();
-  if (!value) throw new Error('Pyth SOL/USD account not found');
+export async function assetPrice(env: Env, asset: Asset): Promise<{ price: number; publishTime: number }> {
+  const { value } = await mainnetRpc(env).getAccountInfo(address(ASSETS[asset]), { encoding: 'base64' }).send();
+  if (!value) throw new Error(`Pyth ${asset}/USD account not found`);
   return decodePythPrice(base64Bytes(value.data[0]));
 }
+export const solPrice = (env: Env) => assetPrice(env, 'SOL');
 
-export const forecastText = (cents: number) => `Will SOL be above $${(cents / 100).toFixed(2)}, 15 minutes after the show starts?`;
-export const forecastId = (cents: number) => `fc_SOL_${cents}`;
-export function parseForecast(id: string | null | undefined, text: string): { cents: number } | null {
-  const m = /^fc_SOL_(\d{1,9})$/.exec(id ?? '');
-  if (!m) return null;
-  const cents = Number(m[1]);
-  return forecastText(cents) === text ? { cents } : null;
+/** Digits that make the line meaningful: $70.89, $2.037, $0.2416, $0.04643. */
+const decimals = (usd: number) => (usd >= 10 ? 2 : usd >= 1 ? 3 : usd >= 0.1 ? 4 : 5);
+export const fmtUsd = (usd: number) => `$${usd.toFixed(decimals(usd))}`;
+/** The line, rounded to the digits the prompt shows, in micro-dollars (what the id and the outcome compare). */
+const lineMicro = (usd: number) => Math.round(Number(usd.toFixed(decimals(usd))) * 1e6);
+export const forecastText = (asset: Asset, micro: number) => `Will ${asset} be above ${fmtUsd(micro / 1e6)}, 15 minutes after the show starts?`;
+export const forecastId = (asset: Asset, micro: number) => `fc_${asset}_${micro}`;
+export function parseForecast(id: string | null | undefined, text: string): { asset: Asset; micro: number } | null {
+  const m = /^fc_([A-Z]+)_(\d{1,12})$/.exec(id ?? '');
+  if (!m || !(m[1] in ASSETS)) return null;
+  const asset = m[1] as Asset, micro = Number(m[2]);
+  return forecastText(asset, micro) === text ? { asset, micro } : null;
 }
 
-/** A fresh prompt with the line at the current price. */
-export async function newForecast(env: Env): Promise<{ id: string; text: string; price: number }> {
-  const { price } = await solPrice(env);
-  const cents = Math.round(price * 100);
-  return { id: forecastId(cents), text: forecastText(cents), price };
+/** A fresh prompt per asset, the line at its current price. */
+export async function newForecasts(env: Env): Promise<{ id: string; text: string; asset: Asset; price: number }[]> {
+  const out = await Promise.all(
+    ASSET_IDS.map(async (asset) => {
+      const p = await assetPrice(env, asset).catch(() => null);
+      if (!p || Date.now() / 1000 - p.publishTime > MAX_AGE_S) return null;
+      const micro = lineMicro(p.price);
+      return { id: forecastId(asset, micro), text: forecastText(asset, micro), asset, price: p.price };
+    }),
+  );
+  return out.filter((x): x is NonNullable<typeof x> => !!x);
 }
 
 /** The outcome, once the price is fresh: 1 = YES (above the line), 2 = NO. */
-export async function forecastOutcome(env: Env, cents: number, now: number): Promise<{ winner: 1 | 2; price: number } | null> {
-  const p = await solPrice(env);
+export async function forecastOutcome(env: Env, asset: Asset, micro: number, now: number): Promise<{ winner: 1 | 2; price: number } | null> {
+  const p = await assetPrice(env, asset);
   if (now / 1000 - p.publishTime > MAX_AGE_S) return null;
-  return { winner: Math.round(p.price * 100) > cents ? 1 : 2, price: p.price };
+  return { winner: Math.round(p.price * 1e6) > micro ? 1 : 2, price: p.price };
 }
