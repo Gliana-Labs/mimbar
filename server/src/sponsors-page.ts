@@ -12,7 +12,8 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
         .map((a) => {
           const host = a.link ? new URL(a.link).hostname : '';
           const left = Math.max(0, Math.round((a.until - Date.now()) / 3.6e6));
-          return `<div class="card"><small>📣 ${esc(a.by)} · ${left}h left</small><p>${esc(a.text)}</p>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${esc(host)} ↗</a>` : ''}</div>`;
+          const star = (a.featuredUntil ?? 0) > Date.now() ? '⭐ FEATURED · ' : '';
+          return `<div class="card${star ? ' star' : ''}"><small>${star}📣 ${esc(a.by)} · ${left}h left</small><p>${esc(a.text)}</p>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${esc(host)} ↗</a>` : ''}</div>`;
         })
         .join('')
     : '<div class="card"><p>No sponsors right now. Yours could be the first.</p></div>';
@@ -26,7 +27,7 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
 * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font-family:Fredoka, system-ui, sans-serif; }
 main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:clamp(30px,6vw,46px); margin:10px 0 6px; }
 .lead { color:var(--ink2); font-size:18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:18px; }
-.card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
+.card.star { border-color:var(--gold); box-shadow:0 5px 0 var(--goldD); } .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
 .card p { font-size:18px; font-weight:600; margin:8px 0; } .card a { color:var(--hostD); font-weight:700; }
 .note { background:#FFF3CC; border:3px solid var(--gold); border-radius:18px; padding:12px 16px; color:var(--ink2); margin-top:24px; }
 a.back { color:var(--hostD); font-weight:600; text-decoration:none; }

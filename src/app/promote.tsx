@@ -44,13 +44,15 @@ export default function PromoteScreen() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   // A payment the server has not applied yet: retried with "Send again", never paid twice.
   const [pending, setPending] = useState<{ kind: 'boost' | 'ad'; id: string } | null>(null)
+  // Boosting one of your own ads instead of a room (same 0.50 USDC boost).
+  const [adTarget, setAdTarget] = useState<string | null>(null)
   // For the "hours left" labels; read once (render must stay pure).
   const [now] = useState(() => Date.now())
   const fees = promos.data?.fees ?? { boost: 0.5, ad: 2 }
   const balance = usdc.data ?? 0
 
   const withToken = async () => token ?? (await signIn.mutateAsync())
-  const run = async (kind: 'boost' | 'ad') => {
+  const run = async (kind: 'boost' | 'ad', ad?: string) => {
     if (!account) return void connect().catch(() => undefined)
     if (!config.data) return
     setBusy(kind)
@@ -62,7 +64,10 @@ export default function PromoteScreen() {
         setPending({ kind, id })
       }
       const t = await withToken()
-      if (kind === 'boost') {
+      if (kind === 'boost' && ad) {
+        await api.applyPromo(t, { kind, promoId: id, ad })
+        setMsg({ ok: true, text: 'Boosted! Your ad is first on Sponsors and shows twice as often for an hour ⭐' })
+      } else if (kind === 'boost') {
         await api.applyPromo(t, { kind, promoId: id, room: room! })
         setMsg({ ok: true, text: 'Boosted! Your room is first in every list for the next hour ⭐' })
       } else {
@@ -72,6 +77,7 @@ export default function PromoteScreen() {
         setLink('')
       }
       setPending(null)
+      setAdTarget(null)
       void qc.invalidateQueries({ queryKey: ['mimbar', 'rooms'] })
       void qc.invalidateQueries({ queryKey: ['mimbar', 'promos'] })
       void qc.invalidateQueries({ queryKey: ['mimbar', 'usdc'] })
@@ -137,6 +143,22 @@ export default function PromoteScreen() {
             <Small style={{ fontFamily: f.bold }}>{`📣 ${a.by} · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left`}</Small>
             <Body>{a.text}</Body>
             {a.link ? <Small style={{ color: c.hostDeep }}>{a.link.replace(/^https:\/\//, '')}</Small> : null}
+            {(a.featuredUntil ?? 0) > now ? <Small style={{ fontFamily: f.bold, color: c.goldDeep }}>⭐ Featured</Small> : null}
+            {account && a.owner === account.address ? (
+              <GameButton
+                small
+                label={busy === 'boost' && adTarget === a.id ? 'Working…' : pending?.kind === 'boost' && adTarget === a.id ? 'Send again (already paid)' : `⭐ Boost this ad · ${fees.boost.toFixed(2)} USDC`}
+                busy={busy === 'boost' && adTarget === a.id}
+                disabled={balance < fees.boost && !(pending?.kind === 'boost' && adTarget === a.id)}
+                color={c.gold}
+                deep={c.goldDeep}
+                textColor={c.ink}
+                onPress={() => {
+                  setAdTarget(a.id)
+                  void run('boost', a.id)
+                }}
+              />
+            ) : null}
           </Card>
         ))}
       </KeyboardAwareScrollView>

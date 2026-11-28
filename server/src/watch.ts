@@ -909,7 +909,8 @@ function crowdReact(moment) {
 }
 // Paid stage ads (promos.ts): fetched every minute, one shown at a time for 9 seconds each.
 let ads = [], adIdx = 0;
-async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) ads = (await r.json()).ads || []; } catch {} }
+// A boosted ad (featuredUntil) is in the rotation twice, so it shows twice as often.
+async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) ads = ((await r.json()).ads || []).flatMap((a) => (a.featuredUntil > Date.now() ? [a, a] : [a])); } catch {} }
 function rotateAd() {
   const el = $('ad');
   if (!ads.length) { el.classList.add('hide'); return; }

@@ -22,6 +22,10 @@ export interface Ad {
   /** Optional https link (the sponsor's product or project), shown with its domain. */
   link?: string;
   until: number;
+  /** Wallet that paid for it (only its owner can boost it). */
+  owner?: string;
+  /** Boosted (a paid boost on the ad): first on /sponsors and twice as often on the stage until then. */
+  featuredUntil?: number;
 }
 
 const boostKey = (room: string) => `boost:${room}`;
@@ -41,7 +45,8 @@ export async function boostedUntil(deps: Deps, room: string): Promise<number> {
 export async function activeAds(deps: Deps): Promise<Ad[]> {
   try {
     const all = JSON.parse((await deps.store.getKey(ADS)) ?? '[]') as Ad[];
-    return all.filter((a) => a.until > deps.now());
+    const now = deps.now();
+    return all.filter((a) => a.until > now).sort((a, b) => Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now));
   } catch {
     return [];
   }
@@ -58,6 +63,20 @@ export async function applyBoost(deps: Deps, wallet: string, idHex: string, room
   return until;
 }
 
+/** Records a paid boost on one of the wallet's own running ads. Returns when the boost ends. */
+export async function applyAdBoost(deps: Deps, wallet: string, idHex: string, adId: string): Promise<number> {
+  const p = await readPromo(deps.env, wallet, idHex);
+  if (!p || p.kind !== PROMO_BOOST) throw new PromoError('not_paid', 'Pay for the boost first (0.50 USDC on Solana).', 402);
+  const all = await activeAds(deps);
+  const ad = all.find((a) => a.id === adId);
+  if (!ad) throw new PromoError('not_found', 'That ad is not running.', 404);
+  if (ad.owner !== wallet) throw new PromoError('not_yours', 'Only the ad\'s owner can boost it.', 403);
+  if (!(await deps.store.claimKey(`promo:${idHex}`, `ad:${adId}`, 400 * DAY_S))) return ad.featuredUntil ?? 0; // already applied
+  ad.featuredUntil = Math.max(ad.featuredUntil ?? 0, deps.now()) + BOOST_MS;
+  await deps.store.putKey(ADS, JSON.stringify(all.slice(-50)), 2 * DAY_S);
+  return ad.featuredUntil;
+}
+
 /** Records a paid stage ad (text already through the content check). */
 export async function applyAd(deps: Deps, wallet: string, idHex: string, text: string, by: string, link?: string): Promise<Ad> {
   const p = await readPromo(deps.env, wallet, idHex);
@@ -66,7 +85,7 @@ export async function applyAd(deps: Deps, wallet: string, idHex: string, text: s
   const existing = ads.find((a) => a.id === idHex);
   if (existing) return existing;
   if (!(await deps.store.claimKey(`promo:${idHex}`, 'ad', 400 * DAY_S))) throw new PromoError('used', 'This payment was already used.', 409);
-  const ad: Ad = { id: idHex, text, by, ...(link ? { link } : {}), until: deps.now() + AD_MS };
+  const ad: Ad = { id: idHex, text, by, owner: wallet, ...(link ? { link } : {}), until: deps.now() + AD_MS };
   await deps.store.putKey(ADS, JSON.stringify([...ads, ad].slice(-50)), 2 * DAY_S);
   return ad;
 }

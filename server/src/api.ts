@@ -6,7 +6,7 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
-import { activeAds, AD_MS, applyAd, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
+import { activeAds, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
 import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
@@ -259,9 +259,10 @@ api.post('/api/promos', async (c) => {
   const deps = depsOf(c);
   const wallet = await walletOf(c.env, c.req.header('authorization'));
   if (!wallet) return c.json({ error: 'sign_in' }, 401);
-  const b = (await c.req.json().catch(() => ({}))) as { kind?: string; promoId?: string; room?: string; text?: string; name?: string; link?: string };
+  const b = (await c.req.json().catch(() => ({}))) as { kind?: string; promoId?: string; room?: string; ad?: string; text?: string; name?: string; link?: string };
   if (!/^[0-9a-f]{32}$/.test(b.promoId ?? '')) return c.json({ error: 'bad_input', detail: 'promoId is 16 bytes in hex' }, 400);
   try {
+    if (b.kind === 'boost' && b.ad) return c.json({ ad: b.ad, featuredUntil: await applyAdBoost(deps, wallet, b.promoId!, String(b.ad)) }, 201);
     if (b.kind === 'boost') {
       address(String(b.room));
       return c.json({ room: b.room, featuredUntil: await applyBoost(deps, wallet, b.promoId!, b.room!) }, 201);

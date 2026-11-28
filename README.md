@@ -98,6 +98,27 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
 - **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
   `@solana-mobile/skr-genesis-token`.
 
+## Business model
+
+Every payment is an on-chain instruction that pays straight into the treasury wallet `TREASURY_WALLET` (fixed in the
+program); Mimbar never holds players' money. Stakes and crowd bets carry **no fee**: winners take the whole pot,
+and Mimbar is never the house.
+
+| Revenue | Price | Paid in | Instruction |
+|---|---|---|---|
+| Cosmetics (skins, eyes, effects, premium hats) | 15–120 SKR | SKR | `buy_item` |
+| A voice of your own (designed / cloned) | 0.50 / 1.00 USDC | Solana USDC | `register_voice` |
+| A custom rap beat (shareable with everyone) | 0.50 USDC | Solana USDC | `buy_beat` |
+| ⭐ Boost a room or an ad: first in every list for an hour | 0.50 USDC | Solana USDC | `buy_promo` (kind 0) |
+| 📣 Stage ad: a sponsored message (+ https link) on every stage and on [/sponsors](https://mimbar.glianalabs.com/sponsors) for 24 hours | 2 USDC | Solana USDC | `buy_promo` (kind 1) |
+
+The server shows a boost or an ad only after reading its on-chain `Promo` record, once per payment. Next: a monthly
+SKR season pass (premium cosmetics and a free voice), sponsored house shows, and a share of beat sales for the
+beat's maker.
+
+- **No opponent? Battle the house AI:** the creator of a free room nobody joined can call in the house as the
+  other side (stake 0 only, so the house never risks tokens).
+
 ## What is where
 
 ```
