@@ -103,3 +103,39 @@ export function BoostSheet({
     </Modal>
   )
 }
+
+/**
+ * A confirmation sheet in the app's style (instead of the plain system dialog), for actions that cannot be undone,
+ * e.g. taking a sponsor listing down.
+ */
+export function ConfirmSheet({
+  open,
+  title,
+  body,
+  confirmLabel,
+  danger,
+  busy,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean
+  title: string
+  body: string
+  confirmLabel: string
+  danger?: boolean
+  busy?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(45,33,80,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <View style={{ backgroundColor: c.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 36, gap: 12 }}>
+        <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{title}</Text>
+        <Text style={{ fontFamily: f.medium, fontSize: 16, color: c.ink2, lineHeight: 22 }}>{body}</Text>
+        <GameButton label={busy ? 'Working…' : confirmLabel} busy={busy} color={danger ? c.red : c.host} deep={danger ? '#B4123C' : c.hostDeep} onPress={onConfirm} />
+        <GameButton label="Keep it" color="#fff" deep={c.line} textColor={c.ink} onPress={onClose} />
+      </View>
+    </Modal>
+  )
+}

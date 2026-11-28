@@ -10,7 +10,7 @@
  * the server cannot apply it right away, the paid id is kept and the button retries without paying twice.
  */
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -21,7 +21,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { useMimbarConfig, useMyLook, useRooms, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Body, Card, Chip, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
-import { BoostSheet, confirmBoost } from '../features/mimbar/ui/boost-amount'
+import { BoostSheet, ConfirmSheet, confirmBoost } from '../features/mimbar/ui/boost-amount'
 import { c, f } from '../features/mimbar/ui/theme'
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -105,24 +105,23 @@ export default function PromoteScreen() {
       setBusy(null)
     }
   }
-  // Taking a listing down: confirmed first (no refund; its shows and rank are gone).
-  const takeDown = (a: api.Ad) =>
-    Alert.alert('Take down your listing?', `"${a.text}" leaves Sponsors and the room banners. There is no refund, and its ${a.quota ?? 0} remaining shows and its rank are lost.`, [
-      { text: 'Keep it', style: 'cancel' },
-      {
-        text: 'Take it down',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.removeSponsor(await withToken(), a.id)
-            setMsg({ ok: true, text: 'Your listing is down.' })
-            void qc.invalidateQueries({ queryKey: ['mimbar', 'promos'] })
-          } catch (e) {
-            setMsg({ ok: false, text: friendlyError(e) })
-          }
-        },
-      },
-    ])
+  // Taking a listing down: confirmed in a sheet first (no refund; its shows and rank are gone).
+  const [downing, setDowning] = useState<api.Ad | null>(null)
+  const [downBusy, setDownBusy] = useState(false)
+  const takeDown = async () => {
+    if (!downing) return
+    setDownBusy(true)
+    try {
+      await api.removeSponsor(await withToken(), downing.id)
+      setMsg({ ok: true, text: 'Your listing is down.' })
+      void qc.invalidateQueries({ queryKey: ['mimbar', 'promos'] })
+      setDowning(null)
+    } catch (e) {
+      setMsg({ ok: false, text: friendlyError(e) })
+    } finally {
+      setDownBusy(false)
+    }
+  }
   const isBusy = (t: Target) => sameTarget(busy, t)
   const isPending = (t: Target) => !!pending && sameTarget(pending.target, t)
   const listing: Target = { kind: 'listing' }
@@ -204,7 +203,7 @@ export default function PromoteScreen() {
                   <GameButton small label={isPending(boost) ? 'Send again' : '⚡ Boost'} busy={isBusy(boost)} color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => setSheet({ target: boost, title: a.text })} />
                 </View>
               </View>
-              <Pressable onPress={() => takeDown(a)} hitSlop={8} accessibilityRole="button">
+              <Pressable onPress={() => setDowning(a)} hitSlop={8} accessibilityRole="button">
                 <Text style={{ fontFamily: f.bold, color: c.red, textAlign: 'center', paddingTop: 4 }}>Take down</Text>
               </Pressable>
             </Card>
@@ -216,6 +215,16 @@ export default function PromoteScreen() {
         </Pressable>
       </KeyboardAwareScrollView>
 
+      <ConfirmSheet
+        open={!!downing}
+        title="Take down your listing?"
+        body={downing ? `"${downing.text}" leaves Sponsors and the room banners. There is no refund, and its ${downing.quota ?? 0} remaining shows and its rank are lost.` : ''}
+        confirmLabel="Take it down"
+        danger
+        busy={downBusy}
+        onConfirm={() => void takeDown()}
+        onClose={() => setDowning(null)}
+      />
       <BoostSheet
         title={sheet?.title ?? null}
         balance={balance}
