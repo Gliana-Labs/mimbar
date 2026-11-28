@@ -185,6 +185,21 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
+// Sponsor ticker (promos.ts): a gold band along the bottom of the big screen, its text scrolling sideways. Hidden
+// until there is an ad; the canvas repeats, so the run of ads loops seamlessly.
+const tickerCanvas = document.createElement('canvas'); tickerCanvas.width = 4096; tickerCanvas.height = 128;
+const tickerTex = new THREE.CanvasTexture(tickerCanvas); tickerTex.colorSpace = THREE.SRGBColorSpace; tickerTex.wrapS = THREE.RepeatWrapping; tickerTex.repeat.x = 0.45;
+const ticker = new THREE.Mesh(new THREE.PlaneGeometry(12, 0.62), new THREE.MeshBasicMaterial({ map: tickerTex })); ticker.position.set(0, -2.29, 0.27); ticker.visible = false; screenGroup.add(ticker);
+function drawTicker(list) {
+  ticker.visible = list.length > 0; if (!list.length) return;
+  const g = tickerCanvas.getContext('2d');
+  g.fillStyle = '#FFC93C'; g.fillRect(0, 0, 4096, 128);
+  g.fillStyle = '#2D2150'; g.font = '700 64px Fredoka, sans-serif'; g.textBaseline = 'middle';
+  const items = list.map((a) => '📣 ' + a.by + ': ' + a.text + (a.link ? '  ' + new URL(a.link).hostname : ''));
+  let x = 40, i = 0;
+  while (x < 4096) { const t = items[i % items.length] + '     ★     '; g.fillText(t, x, 66); x += g.measureText(t).width; i++; if (i > 40) break; }
+  tickerTex.needsUpdate = true;
+}
 // A panel closes the gap under the screen, so backstage is only seen by swinging the camera round.
 const skirt = new THREE.Mesh(new THREE.BoxGeometry(12.8, 2.5, 0.45), toon(0xFFFFFF)); skirt.position.set(0, -4.2, 0); screenGroup.add(skirt);
 const screenLegs = [];
@@ -910,7 +925,7 @@ function crowdReact(moment) {
 // Paid stage ads (promos.ts): fetched every minute, one shown at a time for 9 seconds each.
 let ads = [], adIdx = 0;
 // A boosted ad (featuredUntil) is in the rotation twice, so it shows twice as often.
-async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) ads = ((await r.json()).ads || []).flatMap((a) => (a.featuredUntil > Date.now() ? [a, a] : [a])); } catch {} }
+async function loadAds() { try { const r = await fetch('/api/promos'); if (r.ok) { const list = (await r.json()).ads || []; ads = list.flatMap((a) => (a.featuredUntil > Date.now() ? [a, a] : [a])); drawTicker(list); } } catch {} }
 function rotateAd() {
   const el = $('ad');
   if (!ads.length) { el.classList.add('hide'); return; }
@@ -964,6 +979,7 @@ function animateBlob(b, t, speaking, phase) {
 }
 function frameLoop() {
   const t = clk.getElapsedTime(), now = performance.now();
+  if (ticker.visible) tickerTex.offset.x = (t * 0.02) % 1;
   const p = progress();
   if (current) {
     const words = $('line').querySelectorAll('span'); const n = Math.ceil(p * words.length);
