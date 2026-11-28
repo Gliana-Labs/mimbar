@@ -318,7 +318,11 @@ export default function RoomScreen() {
           <Card style={{ gap: 4, backgroundColor: c.hostSoft, borderColor: c.host }}>
             <Label>🔮 The real price decides</Label>
             <Body>
-              Line: {show.forecast.asset ?? 'SOL'} {usd(show.forecast.micro ? show.forecast.micro / 1e6 : (show.forecast.cents ?? 0) / 100)} on Pyth.{' '}
+              {show.forecast.micro || show.forecast.cents
+                ? `Line: ${show.forecast.asset ?? 'SOL'} ${usd(show.forecast.micro ? show.forecast.micro / 1e6 : (show.forecast.cents ?? 0) / 100)} on Pyth. `
+                : show.forecast.startMicro
+                  ? `${show.forecast.asset ?? 'SOL'} started at ${usd(show.forecast.startMicro / 1e6)} on Pyth. Higher in 15 minutes = 🟢 UP, otherwise 🔴 DOWN. `
+                  : `${show.forecast.asset ?? 'SOL'} on Pyth: higher 15 minutes after the start = 🟢 UP, otherwise 🔴 DOWN. `}
               {show.forecast.price !== undefined
                 ? `It was ${usd(show.forecast.price)}: ${show.winner === 1 ? md.sides.pro : md.sides.contra} called it.`
                 : show.forecast.resolveAt

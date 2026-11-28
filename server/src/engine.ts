@@ -6,7 +6,7 @@ import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side
 import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
-import { ASSETS, FORECAST_MS, fmtUsd, forecastOutcome, parseForecast, type Asset } from './forecast';
+import { ASSETS, FORECAST_MS, fmtUsd, forecastOutcome, freshMicro, parseForecast, type Asset } from './forecast';
 import { ensureRapBeats, getBeat } from './beats';
 import { assignSponsor } from './promos';
 import type { Room } from './generated';
@@ -174,7 +174,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     show = {
       theme,
       mode: md0.id,
-      ...(fc ? { forecast: { asset: fc.asset, micro: fc.micro } } : {}),
+      ...(fc ? { forecast: { asset: fc.asset, ...(fc.micro ? { micro: fc.micro } : {}) } } : {}),
       ...(beat ? { beat } : {}),
       ...(input.wait && (WAIT_CHOICES_S as readonly number[]).includes(Number(input.wait)) ? { waitS: Number(input.wait) } : {}),
       room: input.room,
@@ -518,11 +518,15 @@ async function finish(deps: Deps, room: string) {
     if (!s.forecast.resolveAt) await mutate(deps, room, (x) => (x.forecast ? ((x.forecast.resolveAt = resolveAt), x) : null));
     if (deps.now() < resolveAt) return;
     const asset = ((s.forecast.asset ?? 'SOL') in ASSETS ? (s.forecast.asset ?? 'SOL') : 'SOL') as Asset;
-    const micro = s.forecast.micro ?? (s.forecast.cents ?? 0) * 10_000;
-    const out = await forecastOutcome(deps.env, asset, micro, deps.now()).catch(() => null);
+    // UP/DOWN shows compare with the start price (read at the on-chain start); older shows had a fixed line.
+    const line = s.forecast.micro ?? (s.forecast.cents ? s.forecast.cents * 10_000 : s.forecast.startMicro);
+    if (!line) return;
+    const out = await forecastOutcome(deps.env, asset, line, deps.now()).catch(() => null);
     if (!out) return;
     const w = out.winner;
-    const said = `${asset} was ${fmtUsd(out.price)} on Pyth at the end of the timer: ${w === 1 ? 'above' : 'not above'} ${fmtUsd(micro / 1e6)}.`;
+    const said = s.forecast.startMicro && !s.forecast.micro
+      ? `${asset} went from ${fmtUsd(line / 1e6)} to ${fmtUsd(out.price)} on Pyth in 15 minutes: ${w === 1 ? 'UP' : 'DOWN'}.`
+      : `${asset} was ${fmtUsd(out.price)} on Pyth at the end of the timer: ${w === 1 ? 'above' : 'not above'} ${fmtUsd(line / 1e6)}.`;
     const updated = await mutate(deps, room, (x) => {
       x.scores = [w, w, w];
       x.reasons = [said, said, said];
@@ -562,6 +566,14 @@ async function start(deps: Deps, room: string, host: HostInfo) {
       return;
     }
   } else if (chainRoom?.status !== STATUS.LIVE) return;
+  // UP/DOWN forecast: its start price, read from Pyth as the show starts (retried by the next tick if Pyth is stale).
+  const cur = await deps.store.getShow(room);
+  if (cur?.forecast && !cur.forecast.micro && !cur.forecast.cents && !cur.forecast.startMicro) {
+    const a = ((cur.forecast.asset ?? 'SOL') in ASSETS ? cur.forecast.asset : 'SOL') as Asset;
+    const m = await freshMicro(deps.env, a, deps.now());
+    if (!m) return;
+    await mutate(deps, room, (x) => (x.forecast ? ((x.forecast.startMicro = m), x) : null));
+  }
   const started = await mutate(deps, room, (x) => {
     if (x.phase !== 'betting') return null;
     x.phase = 'opening';

@@ -60,31 +60,42 @@ export const solPrice = (env: Env) => assetPrice(env, 'SOL');
 /** Digits that make the line meaningful: $70.89, $2.037, $0.2416, $0.04643. */
 const decimals = (usd: number) => (usd >= 10 ? 2 : usd >= 1 ? 3 : usd >= 0.1 ? 4 : 5);
 export const fmtUsd = (usd: number) => `$${usd.toFixed(decimals(usd))}`;
-/** The line, rounded to the digits the prompt shows, in micro-dollars (what the id and the outcome compare). */
-const lineMicro = (usd: number) => Math.round(Number(usd.toFixed(decimals(usd))) * 1e6);
-export const forecastText = (asset: Asset, micro: number) => `Will ${asset} be above ${fmtUsd(micro / 1e6)}, 15 minutes after the show starts?`;
-export const forecastId = (asset: Asset, micro: number) => `fc_${asset}_${micro}`;
-export function parseForecast(id: string | null | undefined, text: string): { asset: Asset; micro: number } | null {
+/**
+ * UP or DOWN (2026-11-29): "Will SOL go up in the 15 minutes after the show starts?". No price in the prompt (so its
+ * on-chain hash never depends on timing): the start price is read from Pyth when the show starts on-chain, the end
+ * price FORECAST_MS later, and UP wins when the end is higher. Ids: "fc_<ASSET>_up". Older shows had a fixed line
+ * ("fc_<ASSET>_<micro>", "above $X") and still parse, with micro set.
+ */
+export const forecastText = (asset: Asset) => `Will ${asset} go up in the 15 minutes after the show starts?`;
+export const forecastId = (asset: Asset) => `fc_${asset}_up`;
+const oldText = (asset: Asset, micro: number) => `Will ${asset} be above ${fmtUsd(micro / 1e6)}, 15 minutes after the show starts?`;
+export function parseForecast(id: string | null | undefined, text: string): { asset: Asset; micro?: number } | null {
+  const up = /^fc_([A-Z]+)_up$/.exec(id ?? '');
+  if (up && up[1] in ASSETS) return forecastText(up[1] as Asset) === text ? { asset: up[1] as Asset } : null;
   const m = /^fc_([A-Z]+)_(\d{1,12})$/.exec(id ?? '');
   if (!m || !(m[1] in ASSETS)) return null;
   const asset = m[1] as Asset, micro = Number(m[2]);
-  return forecastText(asset, micro) === text ? { asset, micro } : null;
+  return oldText(asset, micro) === text ? { asset, micro } : null;
+}
+/** The price now, in micro-dollars, when Pyth's is fresh; null otherwise (the start price of an UP/DOWN show). */
+export async function freshMicro(env: Env, asset: Asset, now: number): Promise<number | null> {
+  const p = await assetPrice(env, asset).catch(() => null);
+  return p && now / 1000 - p.publishTime <= MAX_AGE_S ? Math.round(p.price * 1e6) : null;
 }
 
-/** A fresh prompt per asset, the line at its current price. */
+/** A prompt per asset whose Pyth price is fresh right now. */
 export async function newForecasts(env: Env): Promise<{ id: string; text: string; asset: Asset; price: number }[]> {
   const out = await Promise.all(
     ASSET_IDS.map(async (asset) => {
       const p = await assetPrice(env, asset).catch(() => null);
       if (!p || Date.now() / 1000 - p.publishTime > MAX_AGE_S) return null;
-      const micro = lineMicro(p.price);
-      return { id: forecastId(asset, micro), text: forecastText(asset, micro), asset, price: p.price };
+      return { id: forecastId(asset), text: forecastText(asset), asset, price: p.price };
     }),
   );
   return out.filter((x): x is NonNullable<typeof x> => !!x);
 }
 
-/** The outcome, once the price is fresh: 1 = YES (above the line), 2 = NO. */
+/** The outcome, once the price is fresh: 1 = UP / YES (above the start price or line), 2 = DOWN / NO. */
 export async function forecastOutcome(env: Env, asset: Asset, micro: number, now: number): Promise<{ winner: 1 | 2; price: number } | null> {
   const p = await assetPrice(env, asset);
   if (now / 1000 - p.publishTime > MAX_AGE_S) return null;

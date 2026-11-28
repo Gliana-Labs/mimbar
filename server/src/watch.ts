@@ -600,7 +600,7 @@ const PH0 = { waiting: 'Waiting for an opponent', betting: 'Bets are open', ques
 // Forecast shows wait for the real SOL price (Pyth) after the talking: the verdict line shows the line and a countdown.
 let FC = null, FC_SETTLED = false, ROOM_BEAT = null, ROOM_SPONSOR = null;
 const fcUsd = (u) => '$' + u.toFixed(u >= 10 ? 2 : u >= 1 ? 3 : u >= 0.1 ? 4 : 5);
-const fcLabel = () => { const left = FC.resolveAt ? FC.resolveAt - Date.now() : null; return '🔮 ' + (FC.asset || 'SOL') + ' vs ' + fcUsd(FC.micro ? FC.micro / 1e6 : FC.cents / 100) + ' on Pyth' + (left && left > 0 ? ' · outcome in ' + clock(left) : ' · reading the price…'); };
+const fcLabel = () => { const left = FC.resolveAt ? FC.resolveAt - Date.now() : null; const line = FC.micro ? FC.micro / 1e6 : FC.cents ? FC.cents / 100 : 0; return '🔮 ' + (FC.asset || 'SOL') + (line ? ' vs ' + fcUsd(line) : FC.startMicro ? ' from ' + fcUsd(FC.startMicro / 1e6) + ': up or down?' : ' up or down?') + ' on Pyth' + (left && left > 0 ? ' · outcome in ' + clock(left) : ' · reading the price…'); };
 const PH = new Proxy(PH0, { get: (o, k) => (k === 'opening' ? 'Round 1 · ' + MD.rounds[0] : k === 'answers' ? 'Round 2 · ' + MD.rounds[1] : k === 'closing' ? 'Round 3 · ' + MD.rounds[2] : k === 'verdict' && FC && !FC_SETTLED ? fcLabel() : o[k]) });
 function clock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 

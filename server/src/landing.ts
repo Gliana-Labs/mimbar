@@ -16,7 +16,7 @@ const FORMATS: [string, string, string, string, string, string, string, string, 
   ['court', 'Courtroom', '⚖️', '#FFC93C', '#2D2150', '#E0A20E', 'Prosecution vs Defence', 'The cat is accused of stealing the fish. Opening, cross-question, closing. Gavel.', 'The judge rules each round.'],
   ['pitch', 'Pitch', '💼', '#34D399', '#2D2150', '#0FA874', 'Founder Blue vs Founder Pink', 'Two startups, one everyday problem. Pitch, survive the investor question, make the ask.', 'The host backs the more investable idea.'],
   ['rap', 'Rap battle', '🎵', '#38BDF8', '#2D2150', '#0EA5E9', 'MC Blue vs MC Pink', 'Bars over a real beat: three studio beats, or make your own with ElevenLabs Music and share it.', 'The crowd picks the final verse.'],
-  ['forecast', 'Forecast', '🔮', '#2D2150', '#FFFFFF', '#14102B', 'YES vs NO', 'Will SOL, JUP, JTO or PYTH be above the line in 15 minutes? Argue it, then watch the price.', 'The real Pyth price decides. No judge.'],
+  ['forecast', 'Forecast', '🔮', '#2D2150', '#FFFFFF', '#14102B', 'UP vs DOWN', 'Will SOL, JUP, JTO or PYTH go up in the next 15 minutes? Argue it, then watch the price.', 'The real Pyth price decides. No judge.'],
 ];
 
 export function landingPage(env: Env): string {

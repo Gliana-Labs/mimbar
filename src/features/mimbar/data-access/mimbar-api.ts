@@ -37,7 +37,7 @@ export interface Show {
   /** Show format (server modes.ts); missing = debate. */
   mode?: string;
   /** Forecast shows: the asset and the line in micro-dollars (old shows: `cents`, SOL), and the outcome time and price once known. */
-  forecast?: { asset?: string; micro?: number; cents?: number; resolveAt?: number; price?: number };
+  forecast?: { asset?: string; micro?: number; cents?: number; startMicro?: number; resolveAt?: number; price?: number };
   theme?: string;
   room: string;
   roomId: string;

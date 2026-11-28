@@ -38,7 +38,7 @@ Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accept
 | ⚖️ Courtroom | Prosecution / Defence | Opening · Cross-question · Closing | the stronger case |
 | 💼 Pitch | Founder Blue / Pink | Pitch · Investor question · Final ask | the more investable startup |
 | 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars, over a beat: three studio beats, or make your own (0.50 USDC, ElevenLabs Music) and share it with everyone |
-| 🔮 Forecast | YES / NO | Prediction · Host question · Final call | **the real outcome**: SOL, JUP, JTO or PYTH above the line on Pyth 15 minutes after the on-chain start |
+| 🔮 Forecast | UP / DOWN | Prediction · Host question · Final call | **the real outcome**: does SOL, JUP, JTO or PYTH go up on Pyth in the 15 minutes after the on-chain start (start price vs end price) |
 
 - **Roast and Rap battle** are taste: the crowd's on-chain votes (`cast_vote`, free, one per wallet) take the deciding
   round 3; with no votes or a tie the host decides.

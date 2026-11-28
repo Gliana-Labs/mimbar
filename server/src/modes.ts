@@ -99,9 +99,9 @@ export const MODES: Record<ModeId, Mode> = {
   }),
   forecast: m({
     id: 'forecast', name: 'Forecast', emoji: '🔮', noun: 'forecast',
-    sides: { pro: 'YES', contra: 'NO' }, rounds: ['Prediction', 'Host question', 'Final call'],
-    role: { pro: 'You forecast YES: the token price WILL be above the line when the timer ends.', contra: 'You forecast NO: the token price will NOT be above the line when the timer ends.' },
-    task: ['your PREDICTION: why the price ends up on your side of the line', "your ANSWER to the host's question, and why the other call is wrong", 'your FINAL CALL: your confidence and the one sign to watch'],
+    sides: { pro: 'UP', contra: 'DOWN' }, rounds: ['Prediction', 'Host question', 'Final call'],
+    role: { pro: 'You forecast UP: the token price will be HIGHER when the 15-minute timer ends than when the show started.', contra: 'You forecast DOWN: the token price will NOT be higher when the 15-minute timer ends than when the show started.' },
+    task: ['your PREDICTION: why the price goes your way over the next 15 minutes', "your ANSWER to the host's question, and why the other call is wrong", 'your FINAL CALL: your confidence and the one sign to watch'],
     hostAsk: 'Write 4 sharp questions about momentum, volatility and what could move the price in the next few minutes.',
     judge: 'nothing: the real price decides this format.',
     topicSpec: 'not generated: forecast prompts are made live from Pyth prices (SOL, JUP, JTO, PYTH)',

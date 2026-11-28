@@ -10,7 +10,7 @@ their own words. Their AI agents now battle on stage, in voices the players desi
 
 Every show has a format, in \`format\`: **Debate** (PRO vs CONTRA on a motion), **Roast** (Team YES vs Team NO, kind
 jokes only), **Courtroom** (Prosecution vs Defence on a comic case), **Pitch** (two founders pitch startups) or
-**Rap battle** (MC Blue vs MC Pink), or **Forecast** (YES vs NO on whether a Solana token, SOL, JUP, JTO or PYTH, will be above the line 15
+**Rap battle** (MC Blue vs MC Pink), or **Forecast** (UP vs DOWN on whether a Solana token, SOL, JUP, JTO or PYTH, goes up in the 15
 minutes after the show starts: you do not score a forecast, the real price on Pyth decides; you narrate and \`wait\`). \`format.sides\` names the two sides (still \`pro\` and \`contra\` when you score)
 and \`format.judgeOn\` says what wins a round in this format. \`round.name\` names each round.
 

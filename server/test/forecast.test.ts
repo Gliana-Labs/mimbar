@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { decodePythPrice, forecastId, forecastText, parseForecast } from '../src/forecast';
 
 describe('forecast', () => {
-  it('a prompt is only valid when its id and text agree on the line', () => {
-    const id = forecastId('SOL', 71_320_000), text = forecastText('SOL', 71_320_000);
-    expect(text).toBe('Will SOL be above $71.32, 15 minutes after the show starts?');
-    expect(parseForecast(id, text)).toEqual({ asset: 'SOL', micro: 71_320_000 });
-    expect(parseForecast(forecastId('SOL', 70_000_000), text)).toBeNull(); // a different line in the id
-    expect(parseForecast(forecastId('JUP', 71_320_000), text)).toBeNull(); // a different asset in the id
-    expect(parseForecast('fc_BONK_1000', 'Will BONK be above $0.00100, 15 minutes after the show starts?')).toBeNull(); // not a listed asset
+  it('an UP/DOWN prompt is only valid when its id and text agree', () => {
+    const id = forecastId('SOL'), text = forecastText('SOL');
+    expect(text).toBe('Will SOL go up in the 15 minutes after the show starts?');
+    expect(parseForecast(id, text)).toEqual({ asset: 'SOL' });
+    expect(parseForecast(forecastId('JUP'), text)).toBeNull(); // a different asset in the id
+    expect(parseForecast('fc_BONK_up', 'Will BONK go up in the 15 minutes after the show starts?')).toBeNull(); // not listed
     expect(parseForecast('t_2026-11-28_1', text)).toBeNull();
   });
-  it('cheap tokens get enough digits for a real line', () => {
-    expect(forecastText('PYTH', 46_430)).toBe('Will PYTH be above $0.04643, 15 minutes after the show starts?');
-    expect(forecastText('JUP', 241_600)).toBe('Will JUP be above $0.2416, 15 minutes after the show starts?');
+  it('older fixed-line shows still parse', () => {
+    expect(parseForecast('fc_SOL_71320000', 'Will SOL be above $71.32, 15 minutes after the show starts?')).toEqual({ asset: 'SOL', micro: 71_320_000 });
+    expect(parseForecast('fc_PYTH_46430', 'Will PYTH be above $0.04643, 15 minutes after the show starts?')).toEqual({ asset: 'PYTH', micro: 46_430 });
+    expect(parseForecast('fc_SOL_70000000', 'Will SOL be above $71.32, 15 minutes after the show starts?')).toBeNull();
   });
   it('decodes a Pyth PriceUpdateV2 account (Full verification)', () => {
     const b = new Uint8Array(8 + 32 + 1 + 32 + 8 + 8 + 4 + 8);

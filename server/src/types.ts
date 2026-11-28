@@ -54,7 +54,7 @@ export interface Show {
    * Forecast shows: the asset and the line in micro-dollars, and once known the time and price of the outcome
    * (forecast.ts). Shows made before 2026-11-28 carry `cents` instead (SOL only).
    */
-  forecast?: { asset?: string; micro?: number; cents?: number; resolveAt?: number; price?: number };
+  forecast?: { asset?: string; micro?: number; cents?: number; startMicro?: number; resolveAt?: number; price?: number };
   /** Seconds the creator chose to keep bets open after an opponent joins (env.ts WAIT_CHOICES_S); default the minimum. */
   waitS?: number;
   /** The room's sponsor, taken when it went on air (promos.ts assignSponsor): shown on its banners. */
