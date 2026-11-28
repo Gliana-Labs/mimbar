@@ -4,7 +4,7 @@ import { betWindowMs } from './env';
 import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
-import { faucet, hex, sha256 } from './chain';
+import { faucet, hex, sha256, usdcBalance } from './chain';
 import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { cleanLook, COLORS, getLook, HATS, HOUSE_VOICES, PREVIEW_LINE, putLook } from './look';
@@ -139,6 +139,15 @@ api.post('/api/auth/verify', async (c) => {
   return token ? c.json({ token }) : c.json({ error: 'bad_signature', detail: 'Sign the latest challenge with this wallet.' }, 401);
 });
 
+/**
+ * ElevenLabs work (design previews, a clone) only for a wallet that can pay the voice's USDC fee: the fee is taken
+ * on-chain when the voice is kept, and without this check a wallet with no USDC could use our credits for free.
+ * An RPC failure lets the request through (the on-chain fee still gates using the voice in a show).
+ */
+async function canPayVoice(env: Parameters<typeof usdcBalance>[0], wallet: string, fee: bigint) {
+  return (await usdcBalance(env, wallet).catch(() => fee)) >= fee;
+}
+
 // ── characters (look.ts): colour, hat, stage name, free house voice ──
 
 /** The choices, with a short spoken preview of each house voice (made once through the gateway, then cached). */
@@ -202,6 +211,7 @@ api.post('/api/voices/design', async (c) => {
   const wallet = await walletOf(c.env, c.req.header('authorization'));
   if (!wallet) return c.json({ error: 'sign_in' }, 401);
   if (!deps.voices.direct) return c.json({ error: 'voices_off', detail: 'Voice design is not switched on yet.' }, 503);
+  if (!(await canPayVoice(c.env, wallet, VOICE_FEE_DESIGNED))) return c.json({ error: 'needs_usdc', detail: 'Designing a voice costs 0.50 USDC, paid when you keep it. Add USDC first.' }, 402);
   const { description } = (await c.req.json<{ description?: string }>().catch(() => ({}))) as { description?: string };
   const d = String(description ?? '').trim();
   if (d.length < 12 || d.length > 400) return c.json({ error: 'bad_input', detail: 'Describe the voice in 12 to 400 characters.' }, 400);
@@ -258,6 +268,7 @@ api.post('/api/voices/clone', async (c) => {
   const wallet = await walletOf(c.env, c.req.header('authorization'));
   if (!wallet) return c.json({ error: 'sign_in' }, 401);
   if (!deps.voices.direct) return c.json({ error: 'voices_off', detail: 'Voice cloning is not switched on yet.' }, 503);
+  if (!(await canPayVoice(c.env, wallet, VOICE_FEE_CLONE))) return c.json({ error: 'needs_usdc', detail: 'Cloning a voice costs 1 USDC, paid when you keep it. Add USDC first.' }, 402);
   const code = await deps.store.getKey(`consent:${wallet}`);
   if (!code) return c.json({ error: 'no_consent', detail: 'Ask for a consent code first; it is valid for 15 minutes.' }, 400);
   if (!(await allow(deps.store, `clone:${wallet}`, 3))) return c.json({ error: 'limit', detail: 'Three clone attempts a day.' }, 429);

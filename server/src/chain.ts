@@ -251,6 +251,13 @@ export async function faucet(env: Env, wallet: string): Promise<{ signature: str
   return { signature: await send(env, host, ixs), usdc };
 }
 
+/** A wallet's USDC in base units (0 when it has no USDC account). */
+export async function usdcBalance(env: Env, wallet: string): Promise<bigint> {
+  const ata = await ataOf(address(wallet), USDC_MINT);
+  const bal = await rpcFor(env).getTokenAccountBalance(ata).send().catch(() => null);
+  return bal ? BigInt(bal.value.amount) : 0n;
+}
+
 /** SPL Token TransferChecked (instruction 12). */
 export function transferCheckedIx(source: Address, mint: Address, dest: Address, authority: KeyPairSigner, amount: bigint, decimals: number): Instruction {
   return {

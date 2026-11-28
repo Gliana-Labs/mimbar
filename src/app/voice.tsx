@@ -1,10 +1,10 @@
 /**
- * Buat Suara — the voice studio (ElevenLabs "Create Voices").
+ * The voice studio (ElevenLabs "Create Voices"): an optional, paid voice of your own.
  *
- *   Suaraku  clone YOUR OWN voice. The server gives a sentence with a fresh code; you read it aloud and keep
+ *   My voice  clone YOUR OWN voice. The server gives a sentence with a fresh code; you read it aloud and keep
  *            talking for 30+ seconds; ElevenLabs speech-to-text must hear the code before anything is cloned. The
  *            recording is sent once and never stored. Only your own agent ever speaks with it.
- *   Desain   describe a voice; ElevenLabs designs three; you pick one.
+ *   Design    describe a voice; ElevenLabs designs three; you pick one.
  *
  * Either way the wallet registers the voice on-chain (a hash of its id, never the id) and pays the fee there in
  * USDC: 0.50 for a designed voice, 1 for a clone (it costs us ElevenLabs credits). SKR is for stakes and bets. Unpaid voices are not used in shows. House
@@ -28,7 +28,7 @@ import {
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useMimbarConfig, useMyProfile, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useMimbarConfig, useMyLook, useMyProfile, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { Blob } from '../features/mimbar/ui/blob'
 import { Body, Card, Chip, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
@@ -50,6 +50,7 @@ export default function VoiceStudio() {
 
   const profile = useMyProfile()
   const usdc = useUsdc()
+  const look = useMyLook()
   // The program's fees (VOICE_FEE_DESIGNED / VOICE_FEE_CLONE), served by /api/config in whole USDC.
   const fees = config.data?.voiceFees ?? { designed: 0.5, clone: 1 }
   const usd = (n: number) => `${n.toFixed(2)} USDC`
@@ -91,9 +92,9 @@ export default function VoiceStudio() {
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Blob color={account ? colorFor(account.address) : c.host} size={72} mood="talk" mic />
+        <Blob color={look.data?.color ?? (account ? colorFor(account.address) : c.host)} hat={look.data?.hat} size={72} mood="talk" />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: f.black, fontSize: 30, color: c.ink }}>Buat Suara</Text>
+          <Text style={{ fontFamily: f.black, fontSize: 30, color: c.ink }}>Voice studio</Text>
           <Small>Give your debate agent a voice. Powered by ElevenLabs.</Small>
         </View>
       </View>
@@ -140,8 +141,8 @@ export default function VoiceStudio() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {(
               [
-                ['clone', 'Suaraku', 'my own voice', '🎙'],
-                ['design', 'Desain', 'from a description', '🎨'],
+                ['clone', 'My voice', 'clone your own', '🎙'],
+                ['design', 'Design', 'from a description', '🎨'],
               ] as const
             ).map(([k, title, sub, icon]) => {
               const on = mode === k
@@ -162,7 +163,7 @@ export default function VoiceStudio() {
               </Body>
             </Card>
           ) : null}
-          {mode === 'clone' ? <ClonePanel token={token} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} /> : <DesignPanel token={token} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} />}
+          {mode === 'clone' ? <ClonePanel token={token} canPay={canAfford('clone')} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} /> : <DesignPanel token={token} canPay={canAfford('designed')} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} />}
         </>
       )}
       {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
@@ -170,7 +171,7 @@ export default function VoiceStudio() {
   )
 }
 
-function ClonePanel({ token, onDone, onError }: { token: string; onDone: (v: api.MyVoice) => Promise<void>; onError: (t: string) => void }) {
+function ClonePanel({ token, canPay, onDone, onError }: { token: string; canPay: boolean; onDone: (v: api.MyVoice) => Promise<void>; onError: (t: string) => void }) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const rec = useAudioRecorderState(recorder, 250)
   const [consent, setConsent] = useState<{ code: string; sentence: string; after: string } | null>(null)
@@ -246,13 +247,13 @@ function ClonePanel({ token, onDone, onError }: { token: string; onDone: (v: api
           <GameButton small label="Record again" color="#fff" deep={c.line} textColor={c.ink2} onPress={start} />
         </View>
       ) : (
-        <GameButton label="🎙  Start recording" onPress={start} disabled={!agree} color={c.contra} deep={c.contraDeep} />
+        <GameButton label="🎙  Start recording" onPress={start} disabled={!agree || !canPay} color={c.contra} deep={c.contraDeep} />
       )}
     </Card>
   )
 }
 
-function DesignPanel({ token, onDone, onError }: { token: string; onDone: (v: api.MyVoice) => Promise<void>; onError: (t: string) => void }) {
+function DesignPanel({ token, canPay, onDone, onError }: { token: string; canPay: boolean; onDone: (v: api.MyVoice) => Promise<void>; onError: (t: string) => void }) {
   const [description, setDescription] = useState('')
   const [previews, setPreviews] = useState<api.VoicePreview[] | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -312,7 +313,7 @@ function DesignPanel({ token, onDone, onError }: { token: string; onDone: (v: ap
           </Pressable>
         ))}
       </View>
-      <GameButton label="🎨  Design 3 voices" onPress={design} busy={busy === 'design'} disabled={description.trim().length < 12} />
+      <GameButton label="🎨  Design 3 voices" onPress={design} busy={busy === 'design'} disabled={description.trim().length < 12 || !canPay} />
       {busy === 'design' ? <Small style={{ textAlign: 'center' }}>Mixing voices… about 10 seconds</Small> : null}
       {previews ? (
         <View style={{ gap: 8 }}>
