@@ -111,12 +111,17 @@ and Mimbar is never the house.
 | A custom rap beat (shareable with everyone) | 0.50 USDC | Solana USDC | `buy_beat` |
 | 📣 Sponsor: listed forever on [/sponsors](https://mimbar.glianalabs.com/sponsors) (+ https link), and its banner on the stage of the next 10 shows (each room going on air takes one sponsor with shows left) | 2 USDC | Solana USDC | `buy_promo` (kind 1) |
 | ➕ Sponsor top-up: 10 more shows | 2 USDC | Solana USDC | `buy_promo` (kind 1) |
-| ⭐ Boost a room or a sponsor listing: first in its list (and first on air) for an hour | 0.50 USDC | Solana USDC | `buy_promo` (kind 0) |
+| ⚡ Boost a room or a sponsor listing, an amount you pick (0.50 USDC or more; the app confirms above 1000): on top of its list for an hour, the biggest boost first; a sponsor's boost also counts toward its rank | 0.50+ USDC | Solana USDC | `buy_boost` |
 
 The server shows a boost or a sponsor only after reading its on-chain `Promo` record, once per payment. With no sponsor quota left, rooms show the house sponsors (GlianaAI and GlianaMotion, labelled as Gliana Labs' own). Next: a monthly
 SKR season pass (premium cosmetics and a free voice), sponsored house shows, and a share of beat sales for the
 beat's maker.
 
+- **Sponsors** are ranked by total paid; the owner can take a listing down (no refund). Boost from the create or join
+  form, from a room, or from Promote.
+- **Voice:** each player picks their own (designed or cloned with ElevenLabs) or a free house voice in their character;
+  the create screen plays a sample.
+- **Start time:** the creator keeps bets open 1, 5 or 15 minutes after an opponent joins, to gather a crowd.
 - **No opponent? Battle the house AI:** the creator of a free room nobody joined can call in the house as the
   other side (stake 0 only, so the house never risks tokens).
 
