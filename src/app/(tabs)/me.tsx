@@ -71,7 +71,7 @@ export default function Me() {
             <Text style={{ fontSize: 34 }}>🎨</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{look.data ? 'Edit my character' : 'Make my character'}</Text>
-              <Small>Colour, hat, stage name and a free voice</Small>
+              <Small>Colour, hat, name and voice (house or your own)</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
           </Card>
@@ -92,7 +92,7 @@ export default function Me() {
             <Text style={{ fontSize: 34 }}>📣</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>Promote</Text>
-              <Small>Boost your room to the top, or run an ad on every stage (USDC)</Small>
+              <Small>Boost your rooms, or become a sponsor (USDC)</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.hostDeep, fontSize: 18 }}>›</Text>
           </Card>
@@ -108,16 +108,6 @@ export default function Me() {
           </Card>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/voice')} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ fontSize: 34 }}>🎙</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{profile.data?.voice ? profile.data.voice.name : 'A voice of your own (optional)'}</Text>
-              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Design one (0.50 USDC) or clone yours (1 USDC)'}</Small>
-            </View>
-            <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
-          </Card>
-        </Pressable>
 
         <Label>Your rooms</Label>
         {rooms.data?.length ? <RoomList rooms={rooms.data} /> : <Body style={{ color: c.muted }}>None yet. Pick a motion on Today.</Body>}
