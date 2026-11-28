@@ -10,7 +10,7 @@
  * the server cannot apply it right away, the paid id is kept and the button retries without paying twice.
  */
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -105,6 +105,24 @@ export default function PromoteScreen() {
       setBusy(null)
     }
   }
+  // Taking a listing down: confirmed first (no refund; its shows and rank are gone).
+  const takeDown = (a: api.Ad) =>
+    Alert.alert('Take down your listing?', `"${a.text}" leaves Sponsors and the room banners. There is no refund, and its ${a.quota ?? 0} remaining shows and its rank are lost.`, [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Take it down',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await api.removeSponsor(await withToken(), a.id)
+            setMsg({ ok: true, text: 'Your listing is down.' })
+            void qc.invalidateQueries({ queryKey: ['mimbar', 'promos'] })
+          } catch (e) {
+            setMsg({ ok: false, text: friendlyError(e) })
+          }
+        },
+      },
+    ])
   const isBusy = (t: Target) => sameTarget(busy, t)
   const isPending = (t: Target) => !!pending && sameTarget(pending.target, t)
   const listing: Target = { kind: 'listing' }
@@ -186,6 +204,9 @@ export default function PromoteScreen() {
                   <GameButton small label={isPending(boost) ? 'Send again' : '⚡ Boost'} busy={isBusy(boost)} color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => setSheet({ target: boost, title: a.text })} />
                 </View>
               </View>
+              <Pressable onPress={() => takeDown(a)} hitSlop={8} accessibilityRole="button">
+                <Text style={{ fontFamily: f.bold, color: c.red, textAlign: 'center', paddingTop: 4 }}>Take down</Text>
+              </Pressable>
             </Card>
           )
         })}

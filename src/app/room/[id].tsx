@@ -116,7 +116,7 @@ export default function RoomScreen() {
               <Text style={{ fontFamily: f.black, color: c.ink }}>{`Boosted · ${((show.boostAmount ?? 0) / 1e6).toFixed(2)} USDC`}</Text>
               <Small>{`On top of every room list for ${Math.max(1, Math.ceil(((show.featuredUntil ?? 0) - now) / 60000))} more min`}</Small>
             </View>
-            {me === show.creator ? (
+            {me && (me === show.creator || me === show.pro?.wallet || me === show.contra?.wallet) ? (
               <Pressable onPress={() => router.push({ pathname: '/promote', params: { room: id } })} hitSlop={8} accessibilityRole="button">
                 <Text style={{ fontFamily: f.black, color: c.goldDeep }}>Boost more ›</Text>
               </Pressable>

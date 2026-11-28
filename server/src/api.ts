@@ -6,7 +6,7 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, readVoiceHash, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
-import { activeAds, shownAds, sponsorDetail, topUpAd, AD_SHOWS, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, roomBoost, BOOST_MS, cleanLink, PromoError } from './promos';
+import { activeAds, removeAd, shownAds, sponsorDetail, topUpAd, AD_SHOWS, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, roomBoost, BOOST_MS, cleanLink, PromoError } from './promos';
 import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
@@ -266,6 +266,17 @@ api.post('/api/profile', async (c) => {
 
 // ── paid promotion (promos.ts): boost a room, or run an ad on every stage; paid on-chain with buy_promo ──
 api.get('/api/promos', async (c) => c.json({ ads: await shownAds(depsOf(c)), fees: { boost: Number(PROMO_BOOST_FEE) / 1e6, ad: Number(PROMO_AD_FEE) / 1e6 }, hours: { boost: BOOST_MS / 3.6e6, ad: AD_MS / 3.6e6 }, adShows: AD_SHOWS }));
+// The owner takes their sponsor listing down (no refund).
+api.post('/api/promos/:id/remove', async (c) => {
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  try {
+    return c.json({ removed: await removeAd(depsOf(c), wallet, c.req.param('id')) });
+  } catch (err) {
+    if (err instanceof PromoError) return c.json({ error: err.code, detail: err.detail }, err.status as 400);
+    throw err;
+  }
+});
 api.get('/api/promos/:id', async (c) => {
   const d = await sponsorDetail(depsOf(c), c.req.param('id'));
   return d ? c.json(d) : c.json({ error: 'not_found' }, 404);

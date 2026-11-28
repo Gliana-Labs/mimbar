@@ -217,6 +217,8 @@ export interface SponsorDetail extends Ad {
   sponsors: number
   roomsShown: { room: string; topic: string; mode: string; phase: string }[]
 }
+/** The owner takes their sponsor listing down (no refund). */
+export const removeSponsor = (token: string, id: string) => call<{ removed: boolean }>(`/api/promos/${id}/remove`, { method: 'POST', token })
 export const getSponsor = (id: string) => call<SponsorDetail>(`/api/promos/${id}`)
 export const listPromos = () => call<{ ads: Ad[]; fees: { boost: number; ad: number }; hours: { boost: number; ad: number } }>('/api/promos')
 export const applyPromo = (token: string, b: { kind: 'boost' | 'ad'; promoId: string; room?: string; ad?: string; text?: string; name?: string; link?: string; about?: string }) =>

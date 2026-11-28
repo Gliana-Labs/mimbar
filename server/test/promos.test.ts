@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { activeAds, assignSponsor, HOUSE_ADS, rankOf, type Ad } from '../src/promos';
+import { activeAds, assignSponsor, HOUSE_ADS, rankOf, removeAd, type Ad } from '../src/promos';
 import { MemoryStore } from '../src/store';
 import type { Deps } from '../src/engine';
 
@@ -49,5 +49,16 @@ describe('boost amounts', () => {
     const soon = clock + 1000;
     await d.store.putKey('sponsors', JSON.stringify([ad('a', 1, { paid: 9_000_000, featuredUntil: soon, boost: 500_000 }), ad('b', 1, { paid: 2_000_000, featuredUntil: soon, boost: 3_000_000 }), ad('c', 1, { paid: 20_000_000 })]), 1000);
     expect((await activeAds(d)).map((x) => x.id)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('taking a listing down', () => {
+  beforeEach(() => MemoryStore.reset());
+  it('only its owner can, and it is gone from the list', async () => {
+    const d = deps();
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 3, { owner: 'alice' }), ad('b', 3, { owner: 'bob' })]), 1000);
+    await expect(removeAd(d, 'bob', 'a')).rejects.toThrow(/owner/);
+    expect(await removeAd(d, 'alice', 'a')).toBe(true);
+    expect((await activeAds(d)).map((x) => x.id)).toEqual(['b']);
   });
 });

@@ -243,6 +243,16 @@ export function cleanLink(raw: unknown): string | undefined {
   }
 }
 
+/** The owner takes their listing down: gone from Sponsors and from room banners. No refund; the payments stay on-chain. */
+export async function removeAd(deps: Deps, wallet: string, adId: string): Promise<boolean> {
+  const ads = await activeAds(deps);
+  const ad = ads.find((a) => a.id === adId);
+  if (!ad) throw new PromoError('not_found', 'No such sponsor listing.', 404);
+  if (ad.owner !== wallet) throw new PromoError('not_yours', 'Only the listing\'s owner can take it down.', 403);
+  await saveAds(deps, ads.filter((a) => a.id !== adId));
+  return true;
+}
+
 export class PromoError extends Error {
   constructor(public code: string, public detail: string, public status: number) {
     super(detail);
