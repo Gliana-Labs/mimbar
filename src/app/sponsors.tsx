@@ -40,7 +40,7 @@ export default function SponsorsScreen() {
                     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
                     <View style={{ width: 40, alignItems: 'center' }}><RankBadge rank={a.rank} /></View>
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
+                      <Small style={{ fontFamily: f.bold }}>{`${featured ? `⚡ ${((a.boost ?? 0) / 1e6).toFixed(2)} boost · ` : ''}${a.by}${!a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ''}`}</Small>
                       <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>
                       {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{a.link.replace(/^https:\/\//, '').replace(/\/$/, '')}</Small> : null}
                     </View>
