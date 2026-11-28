@@ -82,7 +82,7 @@ export default function Me() {
             <Text style={{ fontSize: 34 }}>🎙</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>{profile.data?.voice ? profile.data.voice.name : 'A voice of your own (optional)'}</Text>
-              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Design one (10 tSKR) or clone yours (25 tSKR)'}</Small>
+              <Small>{profile.data?.voice ? (profile.data.voice.kind === 'clone' ? 'Your own voice (AI clone)' : 'A designed voice') : 'Design one (0.50 USDC) or clone yours (1 USDC)'}</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
           </Card>

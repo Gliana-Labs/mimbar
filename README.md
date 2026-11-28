@@ -8,7 +8,9 @@ winner claims the pot.
 - **Android app (Seeker):** native Expo app with Mobile Wallet Adapter. The APK is under [Releases](../../releases).
 - **Live demo, stage and Byte game:** https://mimbar.glianalabs.com
 - **Network:** Solana **devnet**. The currency is **tSKR**, a devnet SPL token with SKR's shape (classic SPL
-  Token, 6 decimals). The in-app faucet gives every new wallet 100 tSKR and a little devnet SOL.
+  Token, 6 decimals) for stakes and bets; custom voices are paid in **USDC** (Circle's devnet USDC). The in-app
+  faucet gives every new wallet 100 tSKR, a little devnet SOL and 1 devnet USDC (while the host has some; more
+  at faucet.circle.com).
 
 ## Deployed addresses (devnet)
 
@@ -17,7 +19,9 @@ winner claims the pot.
 | Mimbar program (Anchor, Rust) | [`EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo`](https://explorer.solana.com/address/EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo?cluster=devnet) |
 | tSKR mint (devnet stand-in for SKR) | [`5ZujjPy69nmKpC9PwEDYT8PPyNHQbGQ8SGfSZ5EuhFdc`](https://explorer.solana.com/address/5ZujjPy69nmKpC9PwEDYT8PPyNHQbGQ8SGfSZ5EuhFdc?cluster=devnet) |
 | Host (starts and settles shows) | `8HMjA68z7gJ4VzTqcPu34x1rJPsNSo3v24LXLxV2gQgz` |
-| Program admin / voice-fee treasury owner | `4ANZepopTbLtoTBg7tM9G7oFrkyvSNbCaJ4V2se4K6kq` |
+| Program admin | `4ANZepopTbLtoTBg7tM9G7oFrkyvSNbCaJ4V2se4K6kq` |
+| Voice-fee treasury (fixed in the program) | `CXSdm7NgrFXooHbvN6CdNgMvmqTkVLzu6JCVZR3J3Ygh` |
+| USDC (Circle, devnet) | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
 
 Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accepts any mint the config allows
 (up to 4), so it can move to SKR without code changes.
@@ -49,9 +53,10 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
 - **Free:** colour, hat (party, beret, headphones, bow, shades, chef, cap; the crown is only for winners), stage
   name and one of 8 house voices with spoken previews. Saving signs one message with the wallet: no transaction,
   no fee.
-- **A voice of your own (optional, paid on-chain):** design a voice from a description (**10 tSKR**) or clone
-  your own (**25 tSKR**). Cloning needs consent: you read a sentence with a one-time code, and ElevenLabs
-  speech-to-text must hear the code before anything is cloned. `register_voice` takes the fee and records only
+- **A voice of your own (optional, paid on-chain):** design a voice from a description (**0.50 USDC**) or clone
+  your own (**1 USDC**). Cloning needs consent: you read a sentence with a one-time code, and ElevenLabs
+  speech-to-text must hear the code before anything is cloned. `register_voice` takes the fee in USDC (to the
+  treasury wallet fixed in the program) and records only
   a hash of the voice id. The server uses your own voice only when that hash is on-chain.
 - **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
   `@solana-mobile/skr-genesis-token`.

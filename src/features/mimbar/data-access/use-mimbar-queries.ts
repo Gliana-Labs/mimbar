@@ -57,7 +57,11 @@ export function useFaucet() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api.useFaucet(account!.address),
-    onSuccess: () => setTimeout(() => void qc.invalidateQueries({ queryKey: ['mimbar', 'tskr'] }), 2500),
+    onSuccess: () =>
+      setTimeout(() => {
+        void qc.invalidateQueries({ queryKey: ['mimbar', 'tskr'] })
+        void qc.invalidateQueries({ queryKey: ['mimbar', 'usdc'] })
+      }, 2500),
   })
 }
 
@@ -127,5 +131,17 @@ export function useSeekerGenesis() {
     queryFn: async () => (await getSeekerGenesisTokens(createSolanaRpc(MAINNET_RPC), address(account!.address))).map((t) => String(t.mint)),
     staleTime: 3600_000,
     retry: 1,
+  })
+}
+
+/** The wallet's devnet USDC: custom voices are paid in it. */
+export function useUsdc() {
+  const { account, client } = useMobileWallet()
+  const config = useMimbarConfig()
+  return useQuery({
+    enabled: !!account && !!config.data?.usdcMint,
+    queryKey: ['mimbar', 'usdc', account?.address],
+    queryFn: () => tokenBalance(client.rpc, account!.address, config.data!.usdcMint),
+    refetchInterval: 15000,
   })
 }

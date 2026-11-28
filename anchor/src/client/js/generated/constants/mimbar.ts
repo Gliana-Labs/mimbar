@@ -16,6 +16,8 @@ export const ROOM_SEED: ReadonlyUint8Array = new Uint8Array([114, 111, 111, 109]
 
 export const STATS_SEED: ReadonlyUint8Array = new Uint8Array([115, 116, 97, 116, 115])
 
+export const TREASURY_WALLET: Address = address('CXSdm7NgrFXooHbvN6CdNgMvmqTkVLzu6JCVZR3J3Ygh')
+
 export const USDC_MINT: Address = address('4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU')
 
 export const VAULT_SEED: ReadonlyUint8Array = new Uint8Array([118, 97, 117, 108, 116])

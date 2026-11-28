@@ -67,6 +67,10 @@ export interface Config {
   rpc: string;
   programId: string;
   mint: string;
+  /** Custom voices are paid in USDC (stakes and bets in SKR). */
+  usdcMint: string;
+  /** Voice fees in whole USDC. */
+  voiceFees: { designed: number; clone: number };
   betWindowSeconds: number;
   voices: boolean;
 }
@@ -110,7 +114,7 @@ export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', w
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
 export const syncRoom = (input: { room: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
-export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
+export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number; usdc?: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
 
 // ── characters ──

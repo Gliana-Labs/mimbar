@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use super::token::pay_in;
-use crate::{constants::*, error::MimbarError, state::{Config, Voice}};
+use crate::{constants::*, error::MimbarError, state::Voice};
 
 #[derive(Accounts)]
 pub struct RegisterVoice<'info> {
@@ -10,15 +10,13 @@ pub struct RegisterVoice<'info> {
     pub owner: Signer<'info>,
     #[account(init_if_needed, payer = owner, space = 8 + Voice::INIT_SPACE, seeds = [VOICE_SEED, owner.key().as_ref()], bump)]
     pub voice: Account<'info, Voice>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
     /// The fee is paid in USDC only.
     #[account(address = USDC_MINT @ MimbarError::NotUsdc)]
     pub mint: Account<'info, Mint>,
     #[account(mut, token::mint = mint, token::authority = owner)]
     pub owner_token: Account<'info, TokenAccount>,
-    /// The fee goes to the admin's token account. Checked by owner, so any account of the admin's works.
-    #[account(mut, token::mint = mint, constraint = treasury.owner == config.admin @ MimbarError::NotTreasury)]
+    /// The fee goes to the TREASURY_WALLET's USDC account. Checked by owner, so any USDC account of it works.
+    #[account(mut, token::mint = mint, constraint = treasury.owner == TREASURY_WALLET @ MimbarError::NotTreasury)]
     pub treasury: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,

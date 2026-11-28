@@ -50,7 +50,7 @@ pub enum MimbarError {
     NotHost,
     #[msg("Arithmetic overflow")]
     Overflow,
-    #[msg("The fee must go to the admin's token account")]
+    #[msg("The fee must go to the treasury's USDC account")]
     NotTreasury,
     #[msg("Voices are paid in USDC")]
     NotUsdc,

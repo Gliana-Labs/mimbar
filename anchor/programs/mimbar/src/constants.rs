@@ -39,6 +39,10 @@ pub const DRAW: u8 = 3;
 /// changes it to mainnet USDC. House voices are free.
 #[constant]
 pub const USDC_MINT: Pubkey = pubkey!("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
+/// Where voice fees go: the operator's wallet (its USDC token account). Fixed in the program, so no admin key can
+/// redirect them.
+#[constant]
+pub const TREASURY_WALLET: Pubkey = pubkey!("CXSdm7NgrFXooHbvN6CdNgMvmqTkVLzu6JCVZR3J3Ygh");
 /// Voice fees in USDC base units (6 decimals): 0.50 USDC to design, 1 USDC to clone. They cover the ElevenLabs cost.
 #[constant]
 pub const VOICE_FEE_DESIGNED: u64 = 500_000;

@@ -32,6 +32,7 @@ import {
   findVaultPda,
   findVoicePda,
   USDC_MINT,
+  TREASURY_WALLET,
   findVotePda,
   getCancelRoomInstruction,
   getCastVoteInstructionAsync,
@@ -399,14 +400,14 @@ describe('payouts', () => {
 })
 
 describe('voices', () => {
-  it('one voice per wallet, paid in USDC (0.50 designed / 1 cloned, to the admin), replaceable and closable', async () => {
+  it('one voice per wallet, paid in USDC (0.50 designed / 1 cloned, to TREASURY_WALLET), replaceable and closable', async () => {
     const usdc = await putMint(admin.address, USDC_MINT)
     const p = await player()
     const pUsdc = await putTokenAccount(p.kp.address, 5_000_000n, usdc)
     const callsign = new Uint8Array(32)
     callsign.set(new TextEncoder().encode('cocoanut'))
     const [voice] = await findVoicePda({ owner: p.kp.address })
-    const treasury = await putTokenAccount(admin.address, 0n, usdc)
+    const treasury = await putTokenAccount(TREASURY_WALLET, 0n, usdc)
     const reg = async (kind: number, id: string, to = treasury, from = pUsdc, feeMint: Address = usdc) =>
       send(p.kp, [await getRegisterVoiceInstructionAsync({ owner: p.kp, voice, mint: feeMint, ownerToken: from, treasury: to, kind, callsign, voiceHash: await sha(id) })])
     await reg(1, 'voice-a')
@@ -418,8 +419,10 @@ describe('voices', () => {
     expect(v.exists && getVoiceDecoder().decode(v.data).kind).toBe(0)
     await expect(reg(2, 'x')).rejects.toThrow(/BadKind/)
     // Not in SKR: stakes and bets use SKR, voices use USDC.
-    await expect(reg(0, 'skr', await putTokenAccount(admin.address, 0n), p.ata, mint)).rejects.toThrow(/NotUsdc/)
-    // The fee cannot be sent to the player's own account (or anyone's but the admin's).
+    await expect(reg(0, 'skr', await putTokenAccount(TREASURY_WALLET, 0n), p.ata, mint)).rejects.toThrow(/NotUsdc/)
+    // Not to the admin either: only the fixed treasury wallet.
+    await expect(reg(0, 'adm', await putTokenAccount(admin.address, 0n, usdc))).rejects.toThrow(/NotTreasury/)
+    // The fee cannot be sent to the player's own account.
     await expect(reg(0, 'y', await putTokenAccount(p.kp.address, 0n, usdc))).rejects.toThrow(/NotTreasury/)
     // Too poor to pay: no voice change.
     const poor = await player()

@@ -42,7 +42,7 @@ import {
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from '@solana/kit/program-client-core'
-import { findConfigPda, findVoicePda } from '../pdas'
+import { findVoicePda } from '../pdas'
 import { MIMBAR_PROGRAM_ADDRESS } from '../programs'
 
 export const REGISTER_VOICE_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([127, 199, 12, 48, 208, 174, 127, 180])
@@ -55,7 +55,6 @@ export type RegisterVoiceInstruction<
   TProgram extends string = typeof MIMBAR_PROGRAM_ADDRESS,
   TAccountOwner extends string | AccountMeta<string> = string,
   TAccountVoice extends string | AccountMeta<string> = string,
-  TAccountConfig extends string | AccountMeta<string> = string,
   TAccountMint extends string | AccountMeta<string> = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
   TAccountOwnerToken extends string | AccountMeta<string> = string,
   TAccountTreasury extends string | AccountMeta<string> = string,
@@ -70,7 +69,6 @@ export type RegisterVoiceInstruction<
         ? WritableSignerAccount<TAccountOwner> & AccountSignerMeta<TAccountOwner>
         : TAccountOwner,
       TAccountVoice extends string ? WritableAccount<TAccountVoice> : TAccountVoice,
-      TAccountConfig extends string ? ReadonlyAccount<TAccountConfig> : TAccountConfig,
       TAccountMint extends string ? ReadonlyAccount<TAccountMint> : TAccountMint,
       TAccountOwnerToken extends string ? WritableAccount<TAccountOwnerToken> : TAccountOwnerToken,
       TAccountTreasury extends string ? WritableAccount<TAccountTreasury> : TAccountTreasury,
@@ -124,7 +122,6 @@ export function getRegisterVoiceInstructionDataCodec(): FixedSizeCodec<
 export type RegisterVoiceAsyncInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountVoice extends InstructionAccountInput = InstructionAccountInput,
-  TAccountConfig extends InstructionAccountInput = InstructionAccountInput,
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountTreasury extends InstructionAccountInput = InstructionAccountInput,
@@ -133,11 +130,10 @@ export type RegisterVoiceAsyncInput<
 > = {
   owner: TAccountOwner
   voice?: TAccountVoice
-  config?: TAccountConfig
   /** The fee is paid in USDC only. */
   mint?: TAccountMint
   ownerToken: TAccountOwnerToken
-  /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */
+  /** The fee goes to the TREASURY_WALLET's USDC account. Checked by owner, so any USDC account of it works. */
   treasury: TAccountTreasury
   tokenProgram?: TAccountTokenProgram
   systemProgram?: TAccountSystemProgram
@@ -149,7 +145,6 @@ export type RegisterVoiceAsyncInput<
 export async function getRegisterVoiceInstructionAsync<
   TAccountOwner extends InstructionSignerInput,
   TAccountVoice extends InstructionAccountInput,
-  TAccountConfig extends InstructionAccountInput,
   TAccountMint extends InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput,
   TAccountTreasury extends InstructionAccountInput,
@@ -160,7 +155,6 @@ export async function getRegisterVoiceInstructionAsync<
   input: RegisterVoiceAsyncInput<
     TAccountOwner,
     TAccountVoice,
-    TAccountConfig,
     TAccountMint,
     TAccountOwnerToken,
     TAccountTreasury,
@@ -173,7 +167,6 @@ export async function getRegisterVoiceInstructionAsync<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountOwner, InstructionAccountInputAddress<TAccountOwner>>,
     ResolvedInstructionAccountMeta<TAccountVoice, InstructionAccountInputAddress<TAccountVoice>>,
-    ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
     ResolvedInstructionAccountMeta<TAccountMint, InstructionAccountInputAddress<TAccountMint>>,
     ResolvedInstructionAccountMeta<TAccountOwnerToken, InstructionAccountInputAddress<TAccountOwnerToken>>,
     ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
@@ -192,7 +185,6 @@ export async function getRegisterVoiceInstructionAsync<
   const originalAccounts = {
     owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
     voice: { value: input.voice ?? null, isSigner: false, isWritable: true },
-    config: { value: input.config ?? null, isSigner: false, isWritable: false },
     mint: { value: input.mint ?? null, isSigner: false, isWritable: false },
     ownerToken: { value: input.ownerToken ?? null, isSigner: false, isWritable: true },
     treasury: { value: input.treasury ?? null, isSigner: false, isWritable: true },
@@ -211,9 +203,6 @@ export async function getRegisterVoiceInstructionAsync<
       { programAddress },
     )
   }
-  if (!accounts.config.value) {
-    accounts.config.value = await findConfigPda({ programAddress })
-  }
   if (!accounts.mint.value) {
     accounts.mint.value =
       '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' as Address<'4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'>
@@ -230,7 +219,6 @@ export async function getRegisterVoiceInstructionAsync<
     accounts: [
       getAccountMeta('owner', accounts.owner),
       getAccountMeta('voice', accounts.voice),
-      getAccountMeta('config', accounts.config),
       getAccountMeta('mint', accounts.mint),
       getAccountMeta('ownerToken', accounts.ownerToken),
       getAccountMeta('treasury', accounts.treasury),
@@ -243,7 +231,6 @@ export async function getRegisterVoiceInstructionAsync<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountOwner, InstructionAccountInputAddress<TAccountOwner>>,
     ResolvedInstructionAccountMeta<TAccountVoice, InstructionAccountInputAddress<TAccountVoice>>,
-    ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
     ResolvedInstructionAccountMeta<TAccountMint, InstructionAccountInputAddress<TAccountMint>>,
     ResolvedInstructionAccountMeta<TAccountOwnerToken, InstructionAccountInputAddress<TAccountOwnerToken>>,
     ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
@@ -255,7 +242,6 @@ export async function getRegisterVoiceInstructionAsync<
 export type RegisterVoiceInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountVoice extends InstructionAccountInput = InstructionAccountInput,
-  TAccountConfig extends InstructionAccountInput = InstructionAccountInput,
   TAccountMint extends InstructionAccountInput = InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput = InstructionAccountInput,
   TAccountTreasury extends InstructionAccountInput = InstructionAccountInput,
@@ -264,11 +250,10 @@ export type RegisterVoiceInput<
 > = {
   owner: TAccountOwner
   voice: TAccountVoice
-  config: TAccountConfig
   /** The fee is paid in USDC only. */
   mint?: TAccountMint
   ownerToken: TAccountOwnerToken
-  /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */
+  /** The fee goes to the TREASURY_WALLET's USDC account. Checked by owner, so any USDC account of it works. */
   treasury: TAccountTreasury
   tokenProgram?: TAccountTokenProgram
   systemProgram?: TAccountSystemProgram
@@ -280,7 +265,6 @@ export type RegisterVoiceInput<
 export function getRegisterVoiceInstruction<
   TAccountOwner extends InstructionSignerInput,
   TAccountVoice extends InstructionAccountInput,
-  TAccountConfig extends InstructionAccountInput,
   TAccountMint extends InstructionAccountInput,
   TAccountOwnerToken extends InstructionAccountInput,
   TAccountTreasury extends InstructionAccountInput,
@@ -291,7 +275,6 @@ export function getRegisterVoiceInstruction<
   input: RegisterVoiceInput<
     TAccountOwner,
     TAccountVoice,
-    TAccountConfig,
     TAccountMint,
     TAccountOwnerToken,
     TAccountTreasury,
@@ -303,7 +286,6 @@ export function getRegisterVoiceInstruction<
   TProgramAddress,
   ResolvedInstructionAccountMeta<TAccountOwner, InstructionAccountInputAddress<TAccountOwner>>,
   ResolvedInstructionAccountMeta<TAccountVoice, InstructionAccountInputAddress<TAccountVoice>>,
-  ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
   ResolvedInstructionAccountMeta<TAccountMint, InstructionAccountInputAddress<TAccountMint>>,
   ResolvedInstructionAccountMeta<TAccountOwnerToken, InstructionAccountInputAddress<TAccountOwnerToken>>,
   ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
@@ -321,7 +303,6 @@ export function getRegisterVoiceInstruction<
   const originalAccounts = {
     owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
     voice: { value: input.voice ?? null, isSigner: false, isWritable: true },
-    config: { value: input.config ?? null, isSigner: false, isWritable: false },
     mint: { value: input.mint ?? null, isSigner: false, isWritable: false },
     ownerToken: { value: input.ownerToken ?? null, isSigner: false, isWritable: true },
     treasury: { value: input.treasury ?? null, isSigner: false, isWritable: true },
@@ -350,7 +331,6 @@ export function getRegisterVoiceInstruction<
     accounts: [
       getAccountMeta('owner', accounts.owner),
       getAccountMeta('voice', accounts.voice),
-      getAccountMeta('config', accounts.config),
       getAccountMeta('mint', accounts.mint),
       getAccountMeta('ownerToken', accounts.ownerToken),
       getAccountMeta('treasury', accounts.treasury),
@@ -363,7 +343,6 @@ export function getRegisterVoiceInstruction<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountOwner, InstructionAccountInputAddress<TAccountOwner>>,
     ResolvedInstructionAccountMeta<TAccountVoice, InstructionAccountInputAddress<TAccountVoice>>,
-    ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
     ResolvedInstructionAccountMeta<TAccountMint, InstructionAccountInputAddress<TAccountMint>>,
     ResolvedInstructionAccountMeta<TAccountOwnerToken, InstructionAccountInputAddress<TAccountOwnerToken>>,
     ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
@@ -380,14 +359,13 @@ export type ParsedRegisterVoiceInstruction<
   accounts: {
     owner: TAccountMetas[0]
     voice: TAccountMetas[1]
-    config: TAccountMetas[2]
     /** The fee is paid in USDC only. */
-    mint: TAccountMetas[3]
-    ownerToken: TAccountMetas[4]
-    /** The fee goes to the admin's token account. Checked by owner, so any account of the admin's works. */
-    treasury: TAccountMetas[5]
-    tokenProgram: TAccountMetas[6]
-    systemProgram: TAccountMetas[7]
+    mint: TAccountMetas[2]
+    ownerToken: TAccountMetas[3]
+    /** The fee goes to the TREASURY_WALLET's USDC account. Checked by owner, so any USDC account of it works. */
+    treasury: TAccountMetas[4]
+    tokenProgram: TAccountMetas[5]
+    systemProgram: TAccountMetas[6]
   }
   data: RegisterVoiceInstructionData
 }
@@ -395,10 +373,10 @@ export type ParsedRegisterVoiceInstruction<
 export function parseRegisterVoiceInstruction<TProgram extends string, TAccountMetas extends readonly AccountMeta[]>(
   instruction: Instruction<TProgram> & InstructionWithAccounts<TAccountMetas> & InstructionWithData<ReadonlyUint8Array>,
 ): ParsedRegisterVoiceInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 8) {
+  if (instruction.accounts.length < 7) {
     throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
       actualAccountMetas: instruction.accounts.length,
-      expectedAccountMetas: 8,
+      expectedAccountMetas: 7,
     })
   }
   let accountIndex = 0
@@ -412,7 +390,6 @@ export function parseRegisterVoiceInstruction<TProgram extends string, TAccountM
     accounts: {
       owner: getNextAccount(),
       voice: getNextAccount(),
-      config: getNextAccount(),
       mint: getNextAccount(),
       ownerToken: getNextAccount(),
       treasury: getNextAccount(),

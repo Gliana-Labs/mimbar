@@ -63,7 +63,7 @@ export const MIMBAR_ERROR__NOT_ADMIN = 0x1785 // 6021
 export const MIMBAR_ERROR__NOT_HOST = 0x1786 // 6022
 /** Overflow: Arithmetic overflow */
 export const MIMBAR_ERROR__OVERFLOW = 0x1787 // 6023
-/** NotTreasury: The fee must go to the admin's token account */
+/** NotTreasury: The fee must go to the treasury's USDC account */
 export const MIMBAR_ERROR__NOT_TREASURY = 0x1788 // 6024
 /** NotUsdc: Voices are paid in USDC */
 export const MIMBAR_ERROR__NOT_USDC = 0x1789 // 6025
@@ -116,7 +116,7 @@ if (process.env['NODE_ENV'] !== 'production') {
     [MIMBAR_ERROR__NOT_LIVE]: `The show is not live`,
     [MIMBAR_ERROR__NOT_OPEN]: `The room is not open`,
     [MIMBAR_ERROR__NOT_READY]: `The room is not filled yet, or already started`,
-    [MIMBAR_ERROR__NOT_TREASURY]: `The fee must go to the admin's token account`,
+    [MIMBAR_ERROR__NOT_TREASURY]: `The fee must go to the treasury's USDC account`,
     [MIMBAR_ERROR__NOT_USDC]: `Voices are paid in USDC`,
     [MIMBAR_ERROR__NOT_YOUR_BET]: `Not your bet`,
     [MIMBAR_ERROR__OTHER_SIDE]: `You already bet on the other side`,

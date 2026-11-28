@@ -10,7 +10,7 @@ import { c, colorFor, f } from './theme'
 
 /**
  * The top bar on every tab: the Mimbar wordmark with its blob, a gold coin pill with the wallet's test SKR (tap it
- * for the daily faucet: 100 tSKR and a little devnet SOL), and the wallet blob (tap to connect).
+ * for the daily faucet: 100 tSKR, a little devnet SOL and 1 devnet USDC while the host has some), and the wallet blob (tap to connect).
  */
 export function AppHeader({ subtitle }: { subtitle?: string }) {
   const insets = useSafeAreaInsets()
@@ -60,7 +60,7 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
         )}
       </View>
       {faucet.isError ? <Text style={{ fontFamily: f.medium, color: c.red, fontSize: 12, marginTop: 4, textAlign: 'right' }}>{friendlyError(faucet.error)}</Text> : null}
-      {faucet.isSuccess ? <Text style={{ fontFamily: f.medium, color: c.mintDeep, fontSize: 12, marginTop: 4, textAlign: 'right' }}>+100 tSKR on the way 🎉</Text> : null}
+      {faucet.isSuccess ? <Text style={{ fontFamily: f.medium, color: c.mintDeep, fontSize: 12, marginTop: 4, textAlign: 'right' }}>{faucet.data?.usdc ? '+100 tSKR and +1 USDC on the way 🎉' : '+100 tSKR on the way 🎉'}</Text> : null}
     </View>
   )
 }

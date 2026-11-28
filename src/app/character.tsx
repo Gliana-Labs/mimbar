@@ -195,7 +195,7 @@ export default function CharacterScreen() {
             <Text style={{ fontSize: 28 }}>✨</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink }}>A voice of your own</Text>
-              <Small>Design one from a description (10 tSKR) or clone your own voice (25 tSKR). Optional.</Small>
+              <Small>Design one from a description (0.50 USDC) or clone your own voice (1 USDC). Optional.</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
           </Card>

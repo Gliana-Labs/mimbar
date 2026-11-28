@@ -29,8 +29,7 @@ import {
   getJoinRoomInstructionAsync,
   getPlaceBetInstructionAsync,
   getRegisterVoiceInstructionAsync,
-  fetchConfig,
-  findConfigPda,
+  TREASURY_WALLET,
 } from '@project/anchor'
 import { ataOf, hexToBytes, sha256, toBase } from './mimbar-chain'
 import type { Side } from './mimbar-api'
@@ -157,22 +156,21 @@ export function useMimbarProgram() {
       }),
     ),
     cancelRoom: m((room: string) => send(async (signer) => [getCancelRoomInstruction({ caller: signer, room: address(room) })])),
-    // Pays the voice fee (VOICE_FEE_DESIGNED / VOICE_FEE_CLONE whole tokens) to the admin's token account and records
-    // the voice's hash. The server only speaks with a player's own voice once this is on-chain.
+    // Pays the voice fee in USDC (VOICE_FEE_DESIGNED / VOICE_FEE_CLONE base units) to TREASURY_WALLET's USDC account
+    // and records the voice's hash. The server only speaks with a player's own voice once this is on-chain.
     registerVoice: m((a: { kind: 'clone' | 'designed'; name: string; voiceHash: string; mint: string }) =>
       send(async (signer) => {
         const callsign = new Uint8Array(32)
         callsign.set(new TextEncoder().encode(a.name).slice(0, 32))
         const mint = address(a.mint)
         const [voice] = await findVoicePda({ owner: signer.address })
-        const cfg = await fetchConfig(client.rpc, (await findConfigPda())[0])
         return [
           await getRegisterVoiceInstructionAsync({
             owner: signer,
             voice,
             mint,
             ownerToken: await ataOf(signer.address, mint),
-            treasury: await ataOf(cfg.data.admin, mint),
+            treasury: await ataOf(TREASURY_WALLET, mint),
             kind: a.kind === 'clone' ? 1 : 0,
             callsign,
             voiceHash: hexToBytes(a.voiceHash),
