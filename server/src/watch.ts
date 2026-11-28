@@ -537,7 +537,7 @@ function render(raw) {
   const prevPhase = show && show.phase; show = s;
   $('motion').textContent = s.topic;
   const live = ['opening', 'question', 'answers', 'closing', 'verdict'].includes(s.phase);
-  $('phaseLabel').innerHTML = live ? '<span class="pill live"><i></i>LIVE</span> ' + esc(PH[s.phase]) : esc(PH[s.phase] || s.phase);
+  $('phaseLabel').innerHTML = live ? (REPLAY ? '<span class="pill">↻ REPLAY</span> ' : '<span class="pill live"><i></i>LIVE</span> ') + esc(PH[s.phase]) : esc(PH[s.phase] || s.phase);
   $('q').textContent = s.question && s.phase === 'answers' ? '🎤 ' + s.question : '';
   drawWall(s.topic, s.phase === 'over' ? 'FINAL RESULT' : live ? 'LIVE ' + MD.name.toUpperCase() : s.phase === 'betting' ? 'BETS OPEN' : 'MIMBAR', s.phase === 'over' ? '#FFC93C' : live ? '#FF5C8A' : '#38BDF8');
   const names = MD.rounds;
