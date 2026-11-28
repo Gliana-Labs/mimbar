@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { publicModes } from './modes';
 
 /**
  * The 3D stage: a cosy game-show arena that plays a Mimbar debate. Byte embeds it (watchUrl) next to its own avatar,
@@ -18,6 +19,8 @@ export function watchPage(env: Env, target: { room?: string; runId?: string }): 
     cluster: env.CLUSTER,
     supabaseUrl: env.SUPABASE_URL ?? null,
     supabaseAnon: env.SUPABASE_ANON_KEY ?? null,
+    // Show formats: side and round names per mode (modes.ts).
+    modes: Object.fromEntries(publicModes().map((m) => [m.id, m])),
   };
   const html = PAGE.replace('__CONFIG__', JSON.stringify(cfg).replace(/</g, '\\u003c'));
   return new Response(html, {
@@ -94,11 +97,11 @@ const PAGE = /* html */ `<!doctype html>
     <div class="motion"><small id="phaseLabel"><span class="pill" id="live">MIMBAR</span></small><b id="motion">…</b><div class="q" id="q"></div><div class="rounds" id="rounds"></div></div>
   </div>
   <div class="bottom">
-    <div class="card pro" id="cardPro"><div class="side">PRO</div><div class="name" id="nPro">Waiting…</div><div class="why" id="wPro"></div><span class="tag" id="tPro">voice</span></div>
+    <div class="card pro" id="cardPro"><div class="side" id="sidePro">PRO</div><div class="name" id="nPro">Waiting…</div><div class="why" id="wPro"></div><span class="tag" id="tPro">voice</span></div>
     <div class="subs"><div class="who" id="who">Host <em>AI voice</em></div><p id="line">The stage is warming up…</p>
       <div class="bets"><div class="bar"><i class="bp" id="bp" style="width:50%"></i><i class="bc" id="bc" style="width:50%"></i></div><div class="betline"><span id="betPro"></span><span id="betMid"></span><span id="betContra"></span></div></div>
     </div>
-    <div class="card contra" id="cardContra"><div class="side">CONTRA</div><div class="name" id="nContra">Waiting…</div><div class="why" id="wContra"></div><span class="tag" id="tContra">voice</span></div>
+    <div class="card contra" id="cardContra"><div class="side" id="sideContra">CONTRA</div><div class="name" id="nContra">Waiting…</div><div class="why" id="wContra"></div><span class="tag" id="tContra">voice</span></div>
   </div>
 </div>
 <div class="score"><span class="p" id="sp">0</span><span>–</span><span class="c" id="sc">0</span></div>
@@ -441,7 +444,7 @@ const portrait = () => innerHeight > innerWidth;
 let show = null, room = CFG.room, soundOn = false, firstLoad = true, lastToast = '', seenScores = [0, 0, 0], seenOver = false;
 const played = new Set(); const queue = []; let current = null;
 const audio = new Audio(); audio.preload = 'auto';
-$('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); };
+$('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); beatCtx.resume(); } catch {} };
 // Inside the app the WebView may autoplay: try sound at once and hide the button if it works.
 if (document.body.classList.contains('app')) { soundOn = true; $('sound').classList.add('hide'); }
 
@@ -461,7 +464,7 @@ function startNext() {
   shot = x.side; shotUntil = performance.now() + 1e9;
   $('line').innerHTML = x.text.split(' ').map((w) => '<span>' + esc(w) + '</span>').join(' ');
   const d = x.side === 'pro' ? show.pro : show.contra;
-  $('who').innerHTML = '<span style="color:var(--' + (x.side === 'pro' ? 'proD' : 'conD') + ')">' + (x.side === 'pro' ? 'PRO' : 'CONTRA') + ' · ' + esc(d ? d.name : '') + '</span><em>AI voice</em><em>Round ' + x.round + '</em>';
+  $('who').innerHTML = '<span style="color:var(--' + (x.side === 'pro' ? 'proD' : 'conD') + ')">' + (x.side === 'pro' ? MD.sides.pro : MD.sides.contra) + ' · ' + esc(d ? d.name : '') + '</span><em>AI voice</em><em>Round ' + x.round + '</em>';
   $('cardPro').classList.toggle('speaking', x.side === 'pro'); $('cardContra').classList.toggle('speaking', x.side === 'contra');
 }
 function progress() {
@@ -477,7 +480,8 @@ function toast(kind, text, color) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 6000);
 }
 const tok = (b) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const PH = { waiting: 'Waiting for an opponent', betting: 'Bets are open', opening: 'Round 1 · Openings', question: 'Round 2 · The judge picks a question', answers: 'Round 2 · Answers', closing: 'Round 3 · Closings', verdict: 'The verdict', over: 'Final result', cancelled: 'Cancelled — refunds open' };
+const PH0 = { waiting: 'Waiting for an opponent', betting: 'Bets are open', question: 'Round 2 · The host picks', verdict: 'The verdict', over: 'Final result', cancelled: 'Cancelled — refunds open' };
+const PH = new Proxy(PH0, { get: (o, k) => (k === 'opening' ? 'Round 1 · ' + MD.rounds[0] : k === 'answers' ? 'Round 2 · ' + MD.rounds[1] : k === 'closing' ? 'Round 3 · ' + MD.rounds[2] : o[k]) });
 function clock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 
 /** In replay, hide what has not "happened" yet: later scores, the question, the verdict. */
@@ -490,8 +494,15 @@ function viewOf(raw) {
   return s;
 }
 let rawShow = null;
+// The show's format (modes.ts via CFG.modes): side names, round names. Set on every render.
+let MD = (CFG.modes && CFG.modes.debate) || { id: 'debate', name: 'Debate', sides: { pro: 'PRO', contra: 'CONTRA' }, rounds: ['Opening', 'Host question', 'Closing'] };
 function render(raw) {
   applyTheme((raw && raw.theme) || 'candy');
+  MD = (CFG.modes && CFG.modes[(raw && raw.mode) || 'debate']) || MD;
+  $('sidePro').textContent = MD.sides.pro; $('sideContra').textContent = MD.sides.contra;
+  if (!raw || !raw.pro) podPro.setName(MD.sides.pro, '#38BDF8');
+  if (!raw || !raw.contra) podCon.setName(MD.sides.contra, '#FF5C8A');
+  rapBeat(MD.id === 'rap' && ['opening', 'answers', 'closing'].includes(raw && raw.phase));
   rawShow = raw;
   const s = viewOf(raw);
   const prevPhase = show && show.phase; show = s;
@@ -499,9 +510,9 @@ function render(raw) {
   const live = ['opening', 'question', 'answers', 'closing', 'verdict'].includes(s.phase);
   $('phaseLabel').innerHTML = live ? '<span class="pill live"><i></i>LIVE</span> ' + esc(PH[s.phase]) : esc(PH[s.phase] || s.phase);
   $('q').textContent = s.question && s.phase === 'answers' ? '🎤 ' + s.question : '';
-  drawWall(s.topic, s.phase === 'over' ? 'FINAL RESULT' : live ? 'LIVE DEBATE' : s.phase === 'betting' ? 'BETS OPEN' : 'MIMBAR', s.phase === 'over' ? '#FFC93C' : live ? '#FF5C8A' : '#38BDF8');
-  const names = ['Opening', 'Question', 'Closing'];
-  $('rounds').innerHTML = s.scores.map((w, i) => '<span class="chip ' + (w === 1 ? 'pro' : w === 2 ? 'contra' : '') + '">' + names[i] + (w ? (w === 1 ? ' · PRO' : ' · CONTRA') : '') + '</span>').join('');
+  drawWall(s.topic, s.phase === 'over' ? 'FINAL RESULT' : live ? 'LIVE ' + MD.name.toUpperCase() : s.phase === 'betting' ? 'BETS OPEN' : 'MIMBAR', s.phase === 'over' ? '#FFC93C' : live ? '#FF5C8A' : '#38BDF8');
+  const names = MD.rounds;
+  $('rounds').innerHTML = s.scores.map((w, i) => '<span class="chip ' + (w === 1 ? 'pro' : w === 2 ? 'contra' : '') + '">' + esc(names[i]) + (w ? ' · ' + esc(w === 1 ? MD.sides.pro : MD.sides.contra) : '') + '</span>').join('');
   $('sp').textContent = s.scores.filter((x) => x === 1).length; $('sc').textContent = s.scores.filter((x) => x === 2).length;
   for (const [side, d] of [['Pro', s.pro], ['Contra', s.contra]]) {
     $('n' + side).textContent = d ? d.name : 'Waiting…';
@@ -520,12 +531,12 @@ function render(raw) {
     if (w && seenScores[i] !== w) {
       seenScores[i] = w;
       if (!firstLoad) { judgePulse = 1; paddle.visible = true; board.material.color.setHex(w === 1 ? PRO : CONTRA); (w === 1 ? pro : con).jump = 1; (w === 1 ? con : pro).sad = 1; cheer = 1; burst(50, [w === 1 ? PRO : CONTRA, GOLD]); shot = 'judge'; shotUntil = performance.now() + 2600; }
-      if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? 'PRO' : 'CONTRA') + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
+      if (s.reasons[i]) toast(hostName + ' · round ' + (i + 1), (w === 1 ? MD.sides.pro : MD.sides.contra) + ' — ' + s.reasons[i], w === 1 ? '#0E8FCB' : '#D63A68');
     }
   });
   if (s.question && prevPhase === 'question') toast(hostName + ' asks', s.question);
   if (s.phase === 'over') {
-    const w = s.winner === 1 ? 'PRO wins! 🏆' : s.winner === 2 ? 'CONTRA wins! 🏆' : "It's a draw 🤝";
+    const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
@@ -785,6 +796,22 @@ function applyTheme(name) {
   if (themeExtras) scene.add(themeExtras);
 }
 applyTheme('candy');
+
+// A simple boom-bap beat under rap battles (WebAudio, no files): kick, snare, hat at 90 bpm, quiet under the voices.
+let beatCtx = null, beatTimer = null, beatOn = false;
+function rapBeat(on) {
+  if (on === beatOn) return; beatOn = on;
+  if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; return; }
+  try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  const ctx = beatCtx, gain = ctx.createGain(); gain.gain.value = 0.16; gain.connect(ctx.destination);
+  const hit = (type, t) => {
+    if (type === 'kick') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g); g.connect(gain); o.start(t); o.stop(t + 0.22); return; }
+    const len = type === 'snare' ? 0.15 : 0.04; const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = ctx.createBufferSource(); src.buffer = buf; const f = ctx.createBiquadFilter(); f.type = type === 'snare' ? 'bandpass' : 'highpass'; f.frequency.value = type === 'snare' ? 1800 : 7000; const g = ctx.createGain(); g.gain.value = type === 'snare' ? 0.7 : 0.3; src.connect(f); f.connect(g); g.connect(gain); src.start(t);
+  };
+  let step = 0; const spb = 60 / 90 / 2;
+  beatTimer = setInterval(() => { if (ctx.state !== 'running') return; const t = ctx.currentTime + 0.05; if (step % 8 === 0 || step % 8 === 5) hit('kick', t); if (step % 8 === 4) hit('snare', t); hit('hat', t); step++; }, spb * 1000);
+}
 
 // ── animation ─────────────────────────────────────────────────────────────
 const clk = new THREE.Clock();
