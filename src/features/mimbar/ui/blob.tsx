@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Animated, Easing } from 'react-native'
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg'
 
@@ -39,7 +39,7 @@ export function Blob({
 }) {
   // Gradient ids must be unique per blob on a screen; useId has colons, which url(#…) does not accept.
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const t = useRef(new Animated.Value(0)).current
+  const [t] = useState(() => new Animated.Value(0))
   useEffect(() => {
     if (!bounce) return
     const loop = Animated.loop(

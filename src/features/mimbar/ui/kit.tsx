@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics'
-import { useRef, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { c, f } from './theme'
 
@@ -30,7 +30,7 @@ export function GameButton({
   icon?: ReactNode
   style?: StyleProp<ViewStyle>
 }) {
-  const press = useRef(new Animated.Value(0)).current
+  const [press] = useState(() => new Animated.Value(0))
   const off = disabled || busy
   const ledge = small ? 4 : 6
   const to = (v: number) => Animated.spring(press, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start()

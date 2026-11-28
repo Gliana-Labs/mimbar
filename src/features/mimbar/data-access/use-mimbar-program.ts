@@ -86,11 +86,11 @@ export function useMimbarProgram() {
   }
 
   const onSettled = () => queryClient.invalidateQueries({ queryKey: ['mimbar'] })
-  const m = <A,>(fn: (a: A) => Promise<unknown>) => useMutation({ mutationFn: fn, onSettled })
+  const useM = <A,>(fn: (a: A) => Promise<unknown>) => useMutation({ mutationFn: fn, onSettled })
 
   return {
     chain,
-    createRoom: m(async (a: { mint: string; topic: string; side: Side; reason: string; stakeTokens: number }) => {
+    createRoom: useM(async (a: { mint: string; topic: string; side: Side; reason: string; stakeTokens: number }) => {
       let room = ''
       await send(async (signer) => {
         const mint = address(a.mint)
@@ -115,7 +115,7 @@ export function useMimbarProgram() {
       })
       return room
     }),
-    joinRoom: m((a: { room: string; mint: string; reason: string }) =>
+    joinRoom: useM((a: { room: string; mint: string; reason: string }) =>
       send(async (signer) => {
         const room = address(a.room)
         return [
@@ -129,7 +129,7 @@ export function useMimbarProgram() {
         ]
       }),
     ),
-    placeBet: m((a: { room: string; mint: string; side: Side; tokens: number }) =>
+    placeBet: useM((a: { room: string; mint: string; side: Side; tokens: number }) =>
       send(async (signer) => {
         const room = address(a.room)
         return [
@@ -144,23 +144,23 @@ export function useMimbarProgram() {
         ]
       }),
     ),
-    castVote: m((a: { room: string; side: Side }) => send(async (signer) => [await getCastVoteInstructionAsync({ voter: signer, room: address(a.room), side: side(a.side) })])),
-    claimStake: m((a: { room: string; mint: string }) =>
+    castVote: useM((a: { room: string; side: Side }) => send(async (signer) => [await getCastVoteInstructionAsync({ voter: signer, room: address(a.room), side: side(a.side) })])),
+    claimStake: useM((a: { room: string; mint: string }) =>
       send(async (signer) => {
         const room = address(a.room)
         return [await getClaimStakeInstructionAsync({ owner: signer, room, vault: (await findVaultPda({ room }))[0], ownerToken: await ataOf(signer.address, address(a.mint)) })]
       }),
     ),
-    claimBet: m((a: { room: string; mint: string }) =>
+    claimBet: useM((a: { room: string; mint: string }) =>
       send(async (signer) => {
         const room = address(a.room)
         return [await getClaimBetInstructionAsync({ owner: signer, room, vault: (await findVaultPda({ room }))[0], ownerToken: await ataOf(signer.address, address(a.mint)) })]
       }),
     ),
-    cancelRoom: m((room: string) => send(async (signer) => [getCancelRoomInstruction({ caller: signer, room: address(room) })])),
+    cancelRoom: useM((room: string) => send(async (signer) => [getCancelRoomInstruction({ caller: signer, room: address(room) })])),
     // Pays the voice fee in USDC (VOICE_FEE_DESIGNED / VOICE_FEE_CLONE base units) to TREASURY_WALLET's USDC account
     // and records the voice's hash. The server only speaks with a player's own voice once this is on-chain.
-    registerVoice: m((a: { kind: 'clone' | 'designed'; name: string; voiceHash: string; mint: string }) =>
+    registerVoice: useM((a: { kind: 'clone' | 'designed'; name: string; voiceHash: string; mint: string }) =>
       send(async (signer) => {
         const callsign = new Uint8Array(32)
         callsign.set(new TextEncoder().encode(a.name).slice(0, 32))
@@ -182,7 +182,7 @@ export function useMimbarProgram() {
     ),
     // Buys a shop cosmetic: pays its SKR price (program constant ITEM_PRICES) to TREASURY_WALLET and creates the Item
     // record that proves ownership.
-    buyItem: m((a: { itemId: number; mint: string }) =>
+    buyItem: useM((a: { itemId: number; mint: string }) =>
       send(async (signer) => {
         const mint = address(a.mint)
         return [
@@ -197,7 +197,7 @@ export function useMimbarProgram() {
         ]
       }),
     ),
-    closeVoice: m(() =>
+    closeVoice: useM(() =>
       send(async (signer) => {
         const [voice] = await findVoicePda({ owner: signer.address })
         return [await getCloseVoiceInstructionAsync({ owner: signer, voice })]

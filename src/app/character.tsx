@@ -60,10 +60,13 @@ export default function CharacterScreen() {
   useEffect(() => {
     if (loaded || !account || mine.isLoading) return
     const l = mine.data
+    // Seeding the form once from the saved character (loaded is the guard), not a render loop.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setName(l?.name ?? '')
     setColor(l?.color ?? null)
     setHat((l?.hat as HatKind) ?? 'none')
     setVoice(l?.voice ?? 'professor')
+    /* eslint-enable react-hooks/set-state-in-effect */
     setSkin(l?.skin ?? 'none')
     setEyes(l?.eyes ?? 'none')
     setEffect(l?.effect ?? 'none')

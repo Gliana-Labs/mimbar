@@ -30,7 +30,7 @@ export default function RoomScreen() {
   const md = useMode(showQ.data?.mode)
   const sideName = (k: Side) => md.sides[k]
   const program = useMimbarProgram()
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [reason, setReason] = useState('')
   const [betSide, setBetSide] = useState<Side>('pro')
   const [betAmt, setBetAmt] = useState(5)
@@ -217,7 +217,7 @@ export default function RoomScreen() {
                   ))}
                 </View>
                 <GameButton label={`Bet 🪙 ${betAmt} on ${sideName(betSide)}`} color={sideColor(betSide)} deep={sideDeep(betSide)} busy={busy === 'bet'} onPress={() => act('bet', () => program.placeBet.mutateAsync({ room: id, mint: show.mint, side: betSide, tokens: betAmt }), 'Bet placed on Solana! 🎲')} />
-                <Small>Winners split the losing side's pool by how much they bet. A draw refunds everyone.</Small>
+                <Small>Winners split the losing side’s pool by how much they bet. A draw refunds everyone.</Small>
               </>
             ) : null}
           </Card>

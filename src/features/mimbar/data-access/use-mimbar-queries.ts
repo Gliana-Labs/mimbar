@@ -83,6 +83,8 @@ export function useSession() {
   const key = account ? `mimbar:session:${account.address}` : null
   const [token, setToken] = useState<string | null>(null)
   useEffect(() => {
+    // A different wallet: forget the old session before reading this wallet's (an external store, not derived state).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(null)
     if (key) void AsyncStorage.getItem(key).then(setToken)
   }, [key])

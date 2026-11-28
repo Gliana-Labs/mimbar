@@ -23,7 +23,7 @@ export default function Me() {
         <View style={{ padding: 16 }}>
           <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 28 }}>
             <Blob color={c.host} size={96} mood="wow" />
-            <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>Who's debating?</Text>
+            <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>Who’s debating?</Text>
             <Body style={{ textAlign: 'center', color: c.ink2 }}>Your record, your voice and your rooms live on Solana under your wallet.</Body>
             <GameButton label="Connect wallet" onPress={() => void connect().catch(() => undefined)} style={{ alignSelf: 'stretch' }} />
           </Card>

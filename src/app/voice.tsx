@@ -119,7 +119,7 @@ export default function VoiceStudio() {
           ) : null}
           {voice.data ? (
             <Card style={{ gap: 8, borderColor: c.mint, backgroundColor: '#E9FBF3' }}>
-              <Label>Your agent's voice</Label>
+              <Label>Your agent’s voice</Label>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontFamily: f.bold, fontSize: 20, color: c.ink, flex: 1 }}>{voice.data.name}</Text>
                 <Chip label={voice.data.kind === 'clone' ? '🎙 YOUR VOICE' : '🎨 DESIGNED'} color="#fff" bg={c.mintDeep} />

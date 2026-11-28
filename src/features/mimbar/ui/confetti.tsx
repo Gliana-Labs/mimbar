@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native'
 import { c } from './theme'
 
@@ -7,7 +7,8 @@ const COLORS = [c.pro, c.contra, c.gold, c.host, c.mint]
 /** A burst of falling confetti, for wins and claims. Pointer-transparent; mount it with a new `key` to replay. */
 export function Confetti({ count = 46 }: { count?: number }) {
   const { width, height } = Dimensions.get('window')
-  const pieces = useMemo(
+  // Random once, at mount (state initialiser), not on every render.
+  const [pieces] = useState(
     () =>
       Array.from({ length: count }, (_, i) => ({
         x: Math.random() * width,
@@ -19,7 +20,6 @@ export function Confetti({ count = 46 }: { count?: number }) {
         round: Math.random() > 0.5,
         v: new Animated.Value(0),
       })),
-    [count, width],
   )
   const done = useRef(false)
   useEffect(() => {
