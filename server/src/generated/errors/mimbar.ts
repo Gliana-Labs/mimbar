@@ -71,9 +71,12 @@ export const MIMBAR_ERROR__NOT_USDC = 0x1789 // 6025
 export const MIMBAR_ERROR__NO_SUCH_ITEM = 0x178a // 6026
 /** NoSuchPromo: No such promotion */
 export const MIMBAR_ERROR__NO_SUCH_PROMO = 0x178b // 6027
+/** BadBoost: A boost is 0.50 to 1000 USDC */
+export const MIMBAR_ERROR__BAD_BOOST = 0x178c // 6028
 
 export type MimbarError =
   | typeof MIMBAR_ERROR__ALREADY_CLAIMED
+  | typeof MIMBAR_ERROR__BAD_BOOST
   | typeof MIMBAR_ERROR__BAD_KIND
   | typeof MIMBAR_ERROR__BAD_MINTS
   | typeof MIMBAR_ERROR__BAD_SIDE
@@ -106,6 +109,7 @@ let mimbarErrorMessages: Record<MimbarError, string> | undefined
 if (process.env['NODE_ENV'] !== 'production') {
   mimbarErrorMessages = {
     [MIMBAR_ERROR__ALREADY_CLAIMED]: `Already claimed`,
+    [MIMBAR_ERROR__BAD_BOOST]: `A boost is 0.50 to 1000 USDC`,
     [MIMBAR_ERROR__BAD_KIND]: `Voice kind is 0 (designed) or 1 (clone)`,
     [MIMBAR_ERROR__BAD_MINTS]: `Between 1 and 4 token mints`,
     [MIMBAR_ERROR__BAD_SIDE]: `Side is 1 (PRO) or 2 (CONTRA)`,

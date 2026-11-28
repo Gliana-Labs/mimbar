@@ -57,6 +57,12 @@ pub mod mimbar {
         instructions::shop::handle_buy_item(ctx, item_id)
     }
 
+    /// A boost of the buyer's own amount (0.50 to 1000 USDC) to TREASURY_WALLET; boosted rooms and sponsors are
+    /// ordered by how much was boosted.
+    pub fn buy_boost(ctx: Context<BuyBoost>, promo_id: [u8; 16], amount: u64) -> Result<()> {
+        instructions::promote::handle_buy_boost(ctx, promo_id, amount)
+    }
+
     /// Paid promotion in USDC to TREASURY_WALLET: a room boost (kind 0) or a stage ad (kind 1).
     pub fn buy_promo(ctx: Context<BuyPromo>, kind: u8, promo_id: [u8; 16]) -> Result<()> {
         instructions::promote::handle_buy_promo(ctx, kind, promo_id)

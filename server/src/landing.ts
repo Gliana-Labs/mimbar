@@ -222,7 +222,7 @@ Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/co
     const live = PHASE[s.phase] === 'LIVE';
     const win = s.phase === 'over' ? (s.winner === 1 ? '<span class="pill pro">' + esc(md.sides.pro) + ' won</span>' : s.winner === 2 ? '<span class="pill con">' + esc(md.sides.contra) + ' won</span>' : '<span class="pill">draw</span>') : '';
     const href = '/watch/' + encodeURIComponent(s.room) + (s.phase === 'over' ? '?replay=1' : '');
-    return '<a class="room" href="' + href + '">' + (s.featuredUntil > 0 ? '<span class="pill star">⭐ Featured</span>' : '') + '<span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
+    return '<a class="room" href="' + href + '">' + (s.featuredUntil > 0 ? '<span class="pill star">⚡ ' + (s.boostAmount / 1e6).toFixed(2) + ' boost</span>' : '') + '<span class="pill' + (live ? ' live' : '') + '">' + (live ? '● LIVE' : esc(PHASE[s.phase])) + '</span><span class="t">' + md.emoji + ' ' + esc(s.topic) + '</span>' + win + '</a>';
   }).join('') || '<div class="room"><span class="t">No shows right now. Open the app and start one.</span></div>';
   // The live thing: on a wide screen the hero plays the newest show (live if one is on, else its replay).
   const top = list.find((s) => PHASE[s.phase] === 'LIVE') || list.find((s) => s.phase === 'over');

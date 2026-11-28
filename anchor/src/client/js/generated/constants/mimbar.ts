@@ -14,6 +14,8 @@ export const BEAT_SEED: ReadonlyUint8Array = new Uint8Array([98, 101, 97, 116])
 
 export const BET_SEED: ReadonlyUint8Array = new Uint8Array([98, 101, 116])
 
+export const BOOST_MAX: bigint = 1000000000n
+
 export const CONFIG_SEED: ReadonlyUint8Array = new Uint8Array([99, 111, 110, 102, 105, 103])
 
 export const ITEM_SEED: ReadonlyUint8Array = new Uint8Array([105, 116, 101, 109])
@@ -21,6 +23,8 @@ export const ITEM_SEED: ReadonlyUint8Array = new Uint8Array([105, 116, 101, 109]
 export const PROMO_AD: number = 1
 
 export const PROMO_AD_FEE: bigint = 2000000n
+
+export const PROMO_BID: number = 2
 
 export const PROMO_BOOST: number = 0
 

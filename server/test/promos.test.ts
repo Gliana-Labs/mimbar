@@ -41,3 +41,13 @@ describe('sponsor leaderboard', () => {
     expect(rankOf(list, HOUSE_ADS[0].id)).toBe(4); // house sponsors rank after every paid one
   });
 });
+
+describe('boost amounts', () => {
+  beforeEach(() => MemoryStore.reset());
+  it('boosted listings are ordered by the amount boosted while their boost runs', async () => {
+    const d = deps();
+    const soon = clock + 1000;
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 1, { paid: 9_000_000, featuredUntil: soon, boost: 500_000 }), ad('b', 1, { paid: 2_000_000, featuredUntil: soon, boost: 3_000_000 }), ad('c', 1, { paid: 20_000_000 })]), 1000);
+    expect((await activeAds(d)).map((x) => x.id)).toEqual(['b', 'a', 'c']);
+  });
+});

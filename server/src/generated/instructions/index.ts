@@ -7,6 +7,7 @@
  */
 
 export * from './buyBeat'
+export * from './buyBoost'
 export * from './buyItem'
 export * from './buyPromo'
 export * from './cancelRoom'

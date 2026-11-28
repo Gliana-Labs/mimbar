@@ -6,7 +6,7 @@ import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
 import { faucet, hex, ownedItems, ownsBeat, readVoiceHash, sha256, usdcBalance } from './chain';
 import { beatChoices, makeBeat, shareBeat } from './beats';
-import { activeAds, shownAds, sponsorDetail, topUpAd, AD_SHOWS, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, BOOST_MS, cleanLink, PromoError } from './promos';
+import { activeAds, shownAds, sponsorDetail, topUpAd, AD_SHOWS, AD_MS, applyAd, applyAdBoost, applyBoost, boostedUntil, roomBoost, BOOST_MS, cleanLink, PromoError } from './promos';
 import { BEAT_FEE, PROMO_AD_FEE, PROMO_BOOST_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
@@ -99,11 +99,13 @@ api.get('/api/rooms', async (c) => {
           .filter((s) => !wallet || s.creator === wallet || s.pro?.wallet === wallet || s.contra?.wallet === wallet)
           .map(async (s) => {
             const p = publicShow(s, c.env, now);
-            const until = ACTIVE_PHASES.includes(s.phase) ? await boostedUntil(deps, s.room) : 0;
-            return { ...p, speeches: undefined, speechCount: s.speeches.length, featuredUntil: until > now ? until : 0 };
+            const b = ACTIVE_PHASES.includes(s.phase) ? await roomBoost(deps, s.room) : { until: 0, amount: 0 };
+            const on = b.until > now;
+            return { ...p, speeches: undefined, speechCount: s.speeches.length, featuredUntil: on ? b.until : 0, boostAmount: on ? b.amount : 0 };
           }),
       )
-    ).sort((a, b) => Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0)),
+    // Boosted rooms first, the most boosted on top.
+    ).sort((a, b) => Number(b.featuredUntil > 0) - Number(a.featuredUntil > 0) || b.boostAmount - a.boostAmount),
     // The cursor for the next page: the oldest updatedAt on this one (null when this page was not full).
     next: shows.length === limit ? shows[shows.length - 1].updatedAt : null,
   });

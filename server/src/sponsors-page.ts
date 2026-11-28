@@ -13,7 +13,7 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
         .map((a) => {
           const host = a.link ? new URL(a.link).hostname : '';
           const status = !a.owner ? '' : (a.quota ?? 0) > 0 ? ` · on air: ${a.quota} show${a.quota === 1 ? '' : 's'} left` : ' · listed';
-          const star = (a.featuredUntil ?? 0) > Date.now() ? '⭐ FEATURED · ' : '';
+          const star = (a.featuredUntil ?? 0) > Date.now() ? `⚡ ${((a.boost ?? 0) / 1e6).toFixed(2)} BOOST · ` : '';
           // Rank badge (by total paid) and the row opens the sponsor's detail page.
           const r = (a as Ad & { rank?: number }).rank ?? 0;
           const badge = r ? `<span class="coin c${Math.min(r, 4)}">${r}</span>` : '';

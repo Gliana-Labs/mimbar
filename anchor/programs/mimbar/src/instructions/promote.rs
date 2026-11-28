@@ -40,3 +40,37 @@ pub fn handle_buy_promo(ctx: Context<BuyPromo>, kind: u8, promo_id: [u8; 16]) ->
     p.bump = ctx.bumps.promo;
     Ok(())
 }
+
+/// A boost of the buyer's own amount (at least PROMO_BOOST_FEE, at most BOOST_MAX), in USDC to TREASURY_WALLET. The
+/// Promo record (kind PROMO_BID, price = the amount) is what the server reads: boosted rooms and sponsors are ordered
+/// by how much was boosted.
+pub fn handle_buy_boost(ctx: Context<BuyBoost>, promo_id: [u8; 16], amount: u64) -> Result<()> {
+    require!(amount >= PROMO_BOOST_FEE && amount <= BOOST_MAX, MimbarError::BadBoost);
+    pay_in(&ctx.accounts.token_program, &ctx.accounts.buyer_token, &ctx.accounts.treasury, &ctx.accounts.buyer, amount)?;
+    let p = &mut ctx.accounts.promo;
+    p.owner = ctx.accounts.buyer.key();
+    p.kind = PROMO_BID;
+    p.promo_id = promo_id;
+    p.price = amount;
+    p.bought_at = Clock::get()?.unix_timestamp;
+    p.bump = ctx.bumps.promo;
+    Ok(())
+}
+
+/// Accounts for buy_boost: the same as BuyPromo, keyed by promo id alone (buy_boost takes no kind).
+#[derive(Accounts)]
+#[instruction(promo_id: [u8; 16])]
+pub struct BuyBoost<'info> {
+    #[account(mut)]
+    pub buyer: Signer<'info>,
+    #[account(address = USDC_MINT @ MimbarError::NotUsdc)]
+    pub mint: Account<'info, Mint>,
+    #[account(init, payer = buyer, space = 8 + Promo::INIT_SPACE, seeds = [PROMO_SEED, buyer.key().as_ref(), &promo_id], bump)]
+    pub promo: Account<'info, Promo>,
+    #[account(mut, token::mint = mint, token::authority = buyer)]
+    pub buyer_token: Account<'info, TokenAccount>,
+    #[account(mut, token::mint = mint, constraint = treasury.owner == TREASURY_WALLET @ MimbarError::NotTreasury)]
+    pub treasury: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}

@@ -81,3 +81,9 @@ pub const PROMO_BOOST_FEE: u64 = 500_000;
 /// A sponsored message on every stage for a day. 2 USDC.
 #[constant]
 pub const PROMO_AD_FEE: u64 = 2_000_000;
+
+/// A boost of the buyer's chosen amount (buy_boost): from PROMO_BOOST_FEE up to BOOST_MAX (1000 USDC).
+#[constant]
+pub const PROMO_BID: u8 = 2;
+#[constant]
+pub const BOOST_MAX: u64 = 1_000_000_000;

@@ -2,7 +2,7 @@ import { address } from '@solana/kit';
 import type { Deps } from './engine';
 import type { Env } from './env';
 import { rpcFor } from './chain';
-import { fetchMaybePromo, findPromoPda, PROMO_AD, PROMO_BOOST } from './generated';
+import { fetchMaybePromo, findPromoPda, PROMO_AD, PROMO_BID, PROMO_BOOST } from './generated';
 
 /**
  * Paid promotion (program: buy_promo, USDC to TREASURY_WALLET). The server shows a promotion only after reading its
@@ -43,6 +43,8 @@ export interface Ad {
   owner?: string;
   /** Boosted (a paid boost on the ad): first on /sponsors and twice as often on the stage until then. */
   featuredUntil?: number;
+  /** Micro-USDC boosted while the current boost runs (boosted listings are ordered by it). */
+  boost?: number;
 }
 
 const boostKey = (room: string) => `boost:${room}`;
@@ -55,9 +57,22 @@ export async function readPromo(env: Env, wallet: string, idHex: string) {
   return acc.exists ? acc.data : null;
 }
 
-export async function boostedUntil(deps: Deps, room: string): Promise<number> {
-  return Number((await deps.store.getKey(boostKey(room)).catch(() => null)) ?? 0);
+/** A room's running boost: until when, and how much (micro-USDC) was boosted while it runs. */
+export async function roomBoost(deps: Deps, room: string): Promise<{ until: number; amount: number }> {
+  const raw = (await deps.store.getKey(boostKey(room)).catch(() => null)) ?? '';
+  try {
+    const j = JSON.parse(raw) as { until?: number; amount?: number } | number;
+    // Older records were a bare "until" number (a fixed 0.50 boost).
+    return typeof j === 'number' ? { until: j, amount: 500_000 } : { until: j.until ?? 0, amount: j.amount ?? 0 };
+  } catch {
+    return { until: 0, amount: 0 };
+  }
 }
+export async function boostedUntil(deps: Deps, room: string): Promise<number> {
+  return (await roomBoost(deps, room)).until;
+}
+/** A boost payment: the fixed 0.50 (kind PROMO_BOOST) or a chosen amount (buy_boost, kind PROMO_BID); null otherwise. */
+const boostAmount = (p: { kind: number; price: number | bigint } | null) => (p && (p.kind === PROMO_BOOST || p.kind === PROMO_BID) ? Number(p.price) : null);
 
 /** Every sponsor listing (kept forever): boosted ones first, then by total paid (the leaderboard), then the newest. */
 export async function activeAds(deps: Deps): Promise<Ad[]> {
@@ -67,6 +82,7 @@ export async function activeAds(deps: Deps): Promise<Ad[]> {
     return all.sort(
       (a, b) =>
         Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now) ||
+        ((b.featuredUntil ?? 0) > now ? (b.boost ?? 0) - (a.boost ?? 0) : 0) ||
         (b.paid ?? 0) - (a.paid ?? 0) ||
         (b.createdAt ?? 0) - (a.createdAt ?? 0),
     );
@@ -103,11 +119,15 @@ export async function assignSponsor(deps: Deps, room?: string): Promise<Ad> {
 /** Records a paid boost (the caller checked the wallet signed in). Returns when it ends. */
 export async function applyBoost(deps: Deps, wallet: string, idHex: string, room: string): Promise<number> {
   const p = await readPromo(deps.env, wallet, idHex);
-  if (!p || p.kind !== PROMO_BOOST) throw new PromoError('not_paid', 'Pay for the boost first (0.50 USDC on Solana).', 402);
+  const amount = boostAmount(p);
+  if (amount === null) throw new PromoError('not_paid', 'Pay for the boost first (from 0.50 USDC on Solana).', 402);
   if (!(await deps.store.getShow(room))) throw new PromoError('not_found', 'No such room.', 404);
   if (!(await deps.store.claimKey(`promo:${idHex}`, room, YEARS_S))) return boostedUntil(deps, room); // already applied
-  const until = Math.max(await boostedUntil(deps, room), deps.now()) + BOOST_MS;
-  await deps.store.putKey(boostKey(room), String(until), Math.ceil((until - deps.now()) / 1000) + 60);
+  // Boosted rooms are ordered by the amount boosted while the boost runs; a new boost adds an hour and its amount.
+  const cur = await roomBoost(deps, room);
+  const live = cur.until > deps.now();
+  const until = Math.max(cur.until, deps.now()) + BOOST_MS;
+  await deps.store.putKey(boostKey(room), JSON.stringify({ until, amount: (live ? cur.amount : 0) + amount }), Math.ceil((until - deps.now()) / 1000) + 60);
   return until;
 }
 
@@ -153,14 +173,17 @@ export async function shownAds(deps: Deps): Promise<(Ad & { rank: number })[]> {
 /** Records a paid boost on one of the wallet's own running ads. Returns when the boost ends. */
 export async function applyAdBoost(deps: Deps, wallet: string, idHex: string, adId: string): Promise<number> {
   const p = await readPromo(deps.env, wallet, idHex);
-  if (!p || p.kind !== PROMO_BOOST) throw new PromoError('not_paid', 'Pay for the boost first (0.50 USDC on Solana).', 402);
+  const amount = boostAmount(p);
+  if (amount === null) throw new PromoError('not_paid', 'Pay for the boost first (from 0.50 USDC on Solana).', 402);
   const all = await activeAds(deps);
   const ad = all.find((a) => a.id === adId);
   if (!ad) throw new PromoError('not_found', 'That ad is not running.', 404);
   if (ad.owner !== wallet) throw new PromoError('not_yours', 'Only the ad\'s owner can boost it.', 403);
   if (!(await deps.store.claimKey(`promo:${idHex}`, `ad:${adId}`, YEARS_S))) return ad.featuredUntil ?? 0; // already applied
+  const live = (ad.featuredUntil ?? 0) > deps.now();
   ad.featuredUntil = Math.max(ad.featuredUntil ?? 0, deps.now()) + BOOST_MS;
-  ad.paid = (ad.paid ?? 0) + Number(p.price);
+  ad.boost = (live ? (ad.boost ?? 0) : 0) + amount;
+  ad.paid = (ad.paid ?? 0) + amount; // a boost also counts toward the sponsor's rank
   await saveAds(deps, all);
   return ad.featuredUntil;
 }
