@@ -146,9 +146,11 @@ sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -12
 const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), toon(0xFFE9C9)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 // A cake-layer stage.
 const layers = [[7.2, 0.5, 0xFFFFFF], [6.6, 0.45, 0xFFC7DD], [6.0, 0.35, 0xFFFFFF]];
-let y = 0; for (const [r, h, col] of layers) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64), toon(col)); m.position.y = y + h / 2; m.receiveShadow = true; m.castShadow = true; scene.add(m); y += h; }
+const stageLayers = [];
+let y = 0; for (const [r, h, col] of layers) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64), toon(col)); m.position.y = y + h / 2; m.receiveShadow = true; m.castShadow = true; scene.add(m); stageLayers.push(m); y += h; }
 const STAGE_Y = y;
-for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), toon([PRO, CONTRA, GOLD, HOST][i % 4])); dot.position.set(Math.cos(a) * 6.62, 0.75, Math.sin(a) * 6.62); scene.add(dot); }
+const stageDots = [];
+for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), toon([PRO, CONTRA, GOLD, HOST][i % 4])); dot.position.set(Math.cos(a) * 6.62, 0.75, Math.sin(a) * 6.62); scene.add(dot); stageDots.push(dot); }
 
 // The big screen: the motion, drawn to a canvas.
 const wallCanvas = document.createElement('canvas'); wallCanvas.width = 2048; wallCanvas.height = 900;
@@ -156,7 +158,8 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
-for (const x of [-5.6, 5.6]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3.2, 12), toon(0xFFFFFF)); leg.position.set(x, -4.2, 0); screenGroup.add(leg); }
+const screenLegs = [];
+for (const x of [-5.6, 5.6]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3.2, 12), toon(0xFFFFFF)); leg.position.set(x, -4.2, 0); screenGroup.add(leg); screenLegs.push(leg); }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawWall(title, sub, accent) {
   const g = wallCanvas.getContext('2d');
@@ -382,10 +385,11 @@ let judgePulse = 0;
 
 // The crowd: rows of mini blobs in front of the stage, bobbing and cheering.
 const crowd = [];
+const steps = [];
 // Two bleachers, left and right of the stage, three rows each, stepping up.
 for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
   const step = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 6.2), toon(row % 2 ? 0xFFFFFF : 0xFFD6E8));
-  step.position.set(side * (9.2 + row * 1.6), row * 0.5 + 0.25, -0.5); step.receiveShadow = true; scene.add(step);
+  step.position.set(side * (9.2 + row * 1.6), row * 0.5 + 0.25, -0.5); step.receiveShadow = true; scene.add(step); steps.push(step);
   for (let i = 0; i < 5; i++) {
     const b = makeBlob(AVATAR[(row * 5 + i * 3 + (side > 0 ? 2 : 0)) % AVATAR.length], 0.42);
     b.g.position.set(side * (9.2 + row * 1.6), row * 0.5 + 0.5, -2.8 + i * 1.15); b.g.lookAt(0, 2, 2);
@@ -485,6 +489,7 @@ function viewOf(raw) {
 }
 let rawShow = null;
 function render(raw) {
+  applyTheme((raw && raw.theme) || 'candy');
   rawShow = raw;
   const s = viewOf(raw);
   const prevPhase = show && show.phase; show = s;
@@ -547,6 +552,108 @@ async function subscribe() {
 }
 subscribe();
 
+
+// ── stages (look.ts THEMES): the room creator's pick. Same chibi toon style, different place ──
+const THEME = {
+  candy: { sky: ['#C9B8FF', '#FFD6E8', '#FFF1DC'], fog: 0xFFE4EE, ground: 0xFFE9C9, layers: [0xFFFFFF, 0xFFC7DD, 0xFFFFFF], frame: 0xFFFFFF, steps: [0xFFFFFF, 0xFFD6E8], dots: [PRO, CONTRA, GOLD, HOST], bunting: true, balloons: true },
+  agora: { sky: ['#8CC8FF', '#CFE8FF', '#FFF4D6'], fog: 0xF2EAD8, ground: 0xEBDDBE, layers: [0xF7F3EA, 0xE4DCCB, 0xF7F3EA], frame: 0xF7F3EA, steps: [0xF7F3EA, 0xE4DCCB], dots: [0xD4A23C, 0x3B6EA5], bunting: false, balloons: false },
+  keraton: { sky: ['#5B3FA8', '#E9866A', '#FFD9A8'], fog: 0xF2B48C, ground: 0xD9B88C, layers: [0x5A3A22, 0xFFF1DC, 0x6E4528], frame: 0x5A3A22, steps: [0x8B5A3C, 0xD9B07A], dots: [0xC9962E, 0x8B1E1E], bunting: false, balloons: false },
+};
+let themeName = '', themeExtras = null, banners = [];
+function paintSky(stops) { const g = skyCanvas.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, stops[0]); gr.addColorStop(0.55, stops[1]); gr.addColorStop(1, stops[2]); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); sky.needsUpdate = true; }
+const kawungTex = canvasTex(256, (g, n) => {
+  // Kawung batik: four-petal ovals around a dot, in sogan browns on cream.
+  g.fillStyle = '#FFF1DC'; g.fillRect(0, 0, n, n);
+  const c = 64; for (let yy = 0; yy < n; yy += c) for (let xx = 0; xx < n; xx += c) {
+    const cx = xx + c / 2, cy = yy + c / 2;
+    for (let k = 0; k < 4; k++) { g.save(); g.translate(cx, cy); g.rotate((k * Math.PI) / 2 + Math.PI / 4); g.fillStyle = k % 2 ? '#8B5A2B' : '#5A3A22'; g.beginPath(); g.ellipse(0, -15, 9, 15, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#FFF1DC'; g.beginPath(); g.ellipse(0, -15, 3, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+    g.fillStyle = '#C9962E'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
+  }
+});
+kawungTex.wrapS = kawungTex.wrapT = THREE.RepeatWrapping; kawungTex.repeat.set(10, 1);
+function buildAgora() {
+  const g = new THREE.Group(); const marble = toon(0xF7F3EA), shade = toon(0xE4DCCB);
+  // A half ring of Doric columns behind the stage, with an architrave and a pediment over the screen.
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + (i / 8) * Math.PI; const x = Math.cos(a) * 11.5, z = Math.sin(a) * 6 - 4;
+    const col = new THREE.Group(); col.position.set(x, 0, z);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 6.4, 16), marble); shaft.position.y = 3.2; shaft.castShadow = true; col.add(shaft);
+    for (let f = 0; f < 8; f++) { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 6.2, 0.05), shade); const fa = (f / 8) * Math.PI * 2; fl.position.set(Math.cos(fa) * 0.46, 3.2, Math.sin(fa) * 0.46); col.add(fl); }
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), marble); base.position.y = 0.15; col.add(base);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 1.3), marble); cap.position.y = 6.55; col.add(cap);
+    g.add(col);
+  }
+  const arch = new THREE.Mesh(new THREE.BoxGeometry(15, 0.7, 1.2), marble); arch.position.set(0, 8.7, -6.4); g.add(arch);
+  const tri = new THREE.Shape(); tri.moveTo(-7.8, 0); tri.lineTo(7.8, 0); tri.lineTo(0, 2.4); tri.closePath();
+  const ped = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: false }), marble); ped.position.set(0, 9.05, -6.9); g.add(ped);
+  const tym = new THREE.Shape(); tym.moveTo(-6.6, 0); tym.lineTo(6.6, 0); tym.lineTo(0, 1.8); tym.closePath();
+  const inner = new THREE.Mesh(new THREE.ShapeGeometry(tym), toon(0x3B6EA5)); inner.position.set(0, 9.25, -5.88); g.add(inner);
+  // Olive trees and amphorae.
+  for (const [x, z] of [[-14, -2], [14, -2], [-12.5, 3], [12.5, 3]]) {
+    const tr = new THREE.Group(); tr.position.set(x, 0, z);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.6, 8), toon(0x8B6B4A)); trunk.position.y = 1.3; trunk.rotation.z = 0.12; tr.add(trunk);
+    for (const [dx, dy, r] of [[0, 3, 1.3], [-0.8, 2.6, 0.9], [0.9, 2.7, 1]]) { const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), toon(0x8DA05A)); leaf.position.set(dx, dy, 0); tr.add(leaf); }
+    g.add(tr);
+  }
+  const vase = (x, z) => { const pts = [[0, 0], [0.35, 0.05], [0.55, 0.5], [0.5, 1.0], [0.25, 1.3], [0.3, 1.55], [0.2, 1.6]].map(([a, b]) => new THREE.Vector2(a, b)); const v = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), toon(0xD9773A)); v.position.set(x, 0, z); v.scale.setScalar(1.3); g.add(v); const band = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.06, 6, 24), toon(0x2D2150)); band.rotation.x = Math.PI / 2; band.position.set(x, 0.95, z); g.add(band); };
+  vase(-8, 5); vase(8, 5);
+  return g;
+}
+function buildKeraton() {
+  const g = new THREE.Group(); const wood = toon(0x6E4528), gold = toon(0xC9962E);
+  // A joglo pavilion: four carved pillars and a stacked, steep tiled roof above the stage.
+  for (const [x, z] of [[-7.6, -4.6], [7.6, -4.6], [-7.6, 3.6], [7.6, 3.6]]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 9.6, 10), wood); p.position.set(x, 4.8, z); p.castShadow = true; g.add(p);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.07, 6, 16), gold); ring.rotation.x = Math.PI / 2; ring.position.set(x, 1.2, z); g.add(ring);
+  }
+  const roof1 = new THREE.Mesh(new THREE.ConeGeometry(12.5, 1.8, 4, 1, true), toon(0xB5523B, { side: THREE.DoubleSide })); roof1.rotation.y = Math.PI / 4; roof1.position.set(0, 10.4, -0.5); roof1.scale.set(1, 1, 0.75); g.add(roof1);
+  const roof2 = new THREE.Mesh(new THREE.ConeGeometry(5.8, 3.4, 4), toon(0x9C4431)); roof2.rotation.y = Math.PI / 4; roof2.position.set(0, 12.4, -0.5); roof2.scale.set(1, 1, 0.75); g.add(roof2);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), gold); top.position.set(0, 14.2, -0.5); g.add(top);
+  // Gunungan (the wayang kayon) on both sides of the screen.
+  const kayonTex = canvasTex(256, (c, n) => {
+    const gr = c.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, '#8B1E1E'); gr.addColorStop(1, '#3B1C0F'); c.fillStyle = gr; c.fillRect(0, 0, n, n);
+    c.strokeStyle = '#E8B84A'; c.lineWidth = 5; c.beginPath(); c.moveTo(n / 2, n); c.lineTo(n / 2, n * 0.18); c.stroke();
+    for (let k = 0; k < 7; k++) { const yy = n * (0.3 + k * 0.09); c.beginPath(); c.moveTo(n / 2, yy); c.quadraticCurveTo(n * (0.22 + k * 0.02), yy - 18, n * (0.12 + k * 0.03), yy - 34); c.moveTo(n / 2, yy); c.quadraticCurveTo(n * (0.78 - k * 0.02), yy - 18, n * (0.88 - k * 0.03), yy - 34); c.stroke(); }
+    c.fillStyle = '#E8B84A'; c.beginPath(); c.arc(n / 2, n * 0.82, 16, 0, 7); c.fill();
+  });
+  const kayon = new THREE.Shape(); kayon.moveTo(-1.5, 0); kayon.lineTo(1.5, 0); kayon.quadraticCurveTo(1.7, 2.4, 0.9, 3.4); kayon.quadraticCurveTo(0.4, 4.2, 0, 4.9); kayon.quadraticCurveTo(-0.4, 4.2, -0.9, 3.4); kayon.quadraticCurveTo(-1.7, 2.4, -1.5, 0);
+  const kGeo = new THREE.ShapeGeometry(kayon); kGeo.computeBoundingBox(); const bb = kGeo.boundingBox; const uv = kGeo.attributes.uv; const pos = kGeo.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x), (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y));
+  for (const x of [-8.6, 8.6]) { const k = new THREE.Mesh(kGeo, new THREE.MeshToonMaterial({ map: kayonTex, gradientMap: toonRamp, side: THREE.DoubleSide })); k.position.set(x, 0.3, -6); g.add(k); const edge = new THREE.Mesh(new THREE.ShapeGeometry(kayon), gold); edge.scale.setScalar(1.06); edge.position.set(x, 0.15, -6.05); g.add(edge); }
+  // Gamelan gongs on their frames.
+  for (const x of [-6.2, 6.2]) {
+    const fr = new THREE.Group(); fr.position.set(x, 0, 4.8);
+    for (const dx of [-0.9, 0.9]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.4, 0.18), toon(0x8B1E1E)); post.position.set(dx, 1.2, 0); fr.add(post); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 0.22), gold); bar.position.y = 2.4; fr.add(bar);
+    const gong = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.14, 24), gold); gong.rotation.x = Math.PI / 2; gong.position.y = 1.35; fr.add(gong);
+    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), toon(0xE8B84A)); boss.position.set(0, 1.35, 0.1); fr.add(boss);
+    fr.rotation.y = x < 0 ? 0.5 : -0.5; g.add(fr);
+  }
+  // Umbul-umbul: tall bamboo poles with long banners, swaying.
+  banners = [];
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 ? 1 : -1; const x = side * (12 + Math.floor(i / 2) * 1.8), z = -3 + Math.floor(i / 2) * 2.5;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 9, 6), toon(0xD9C27A)); pole.position.set(x, 4.5, z); pole.userData.sideX = x; g.add(pole);
+    const bt = canvasTex(64, (c, n) => { const cols = [['#C81E4A', '#FFC93C', '#FFFFFF'], ['#1F7A4D', '#FFC93C', '#C81E4A'], ['#FFC93C', '#8B1E1E', '#FFFFFF']][i % 3]; for (let k = 0; k < 6; k++) { c.fillStyle = cols[k % 3]; c.fillRect(0, (k * n) / 6, n, n / 6 + 1); } });
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 5.5, 1, 8), new THREE.MeshToonMaterial({ map: bt, gradientMap: toonRamp, side: THREE.DoubleSide })); ban.position.set(x + 0.36, 5.6, z); ban.userData.sideX = x; g.add(ban); banners.push(ban);
+  }
+  return g;
+}
+function applyTheme(name) {
+  if (!THEME[name]) name = 'candy';
+  if (name === themeName) return; themeName = name;
+  const T = THEME[name];
+  paintSky(T.sky); scene.fog.color.setHex(T.fog); ground.material.color.setHex(T.ground);
+  stageLayers.forEach((m, i) => { m.material.color.setHex(T.layers[i]); m.material.map = name === 'keraton' && i === 1 ? kawungTex : null; m.material.needsUpdate = true; });
+  stageDots.forEach((d, i) => d.material.color.setHex(T.dots[i % T.dots.length]));
+  frame.material.color.setHex(T.frame); screenLegs.forEach((l) => l.material.color.setHex(T.frame));
+  steps.forEach((st, i) => st.material.color.setHex(T.steps[i % 2]));
+  bunting.visible = T.bunting; balloons.forEach((b) => (b.userData.themeOn = T.balloons));
+  if (themeExtras) { scene.remove(themeExtras); themeExtras = null; banners = []; }
+  themeExtras = name === 'agora' ? buildAgora() : name === 'keraton' ? buildKeraton() : null;
+  if (themeExtras) scene.add(themeExtras);
+}
+
 // ── animation ─────────────────────────────────────────────────────────────
 const clk = new THREE.Clock();
 function animateBlob(b, t, speaking, phase) {
@@ -586,7 +693,10 @@ function frameLoop() {
   cheer *= 0.985;
   crowd.forEach((b) => { const ph = b.g.userData.phase; b.g.position.y = b.g.userData.base + Math.abs(Math.sin(t * (2 + cheer * 6) + ph)) * (0.06 + cheer * 0.5); b.arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (0.3 + cheer * 1.8 * Math.abs(Math.sin(t * 7 + ph))))); });
   // Balloons right in front of the lens (when the viewer swings the camera to the side) are hidden.
-  balloons.forEach((b) => { b.position.y += Math.sin(t * 0.8 + b.userData.phase) * 0.004; b.rotation.z = Math.sin(t * 0.7 + b.userData.phase) * 0.08; b.visible = !(Math.abs(camera.position.x) > 5 && b.position.x * camera.position.x > 0); });
+  balloons.forEach((b) => { b.position.y += Math.sin(t * 0.8 + b.userData.phase) * 0.004; b.rotation.z = Math.sin(t * 0.7 + b.userData.phase) * 0.08; b.visible = b.userData.themeOn !== false && !(Math.abs(camera.position.x) > 5 && b.position.x * camera.position.x > 0); });
+  banners.forEach((bn, i) => { bn.rotation.y = Math.sin(t * 1.3 + i) * 0.35; });
+  // Tall side props (umbul-umbul poles) on the camera's side are hidden while the viewer swings the camera there.
+  if (themeExtras) themeExtras.children.forEach((o) => { if (o.userData.sideX !== undefined) o.visible = !(Math.abs(camera.position.x) > 5 && o.userData.sideX * camera.position.x > 0); });
   clouds.forEach((cl) => { cl.position.x += cl.userData.v * 0.01; if (cl.position.x > 26) cl.position.x = -26; });
   bunting.children.forEach((fl, i) => (fl.rotation.x = Math.sin(t * 2 + i) * 0.15));
   for (let i = confetti.length - 1; i >= 0; i--) { const m = confetti[i]; const u = m.userData; m.position.add(u.v); u.v.y -= 0.0007; m.rotation.x += u.s.x; m.rotation.y += u.s.y; m.rotation.z += u.s.z; if (--u.life <= 0 || m.position.y < 0) { scene.remove(m); confetti.splice(i, 1); } }
