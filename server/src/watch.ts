@@ -451,6 +451,10 @@ const audio = new Audio(); audio.preload = 'auto';
 const soundBlocked = () => { soundOn = false; audio.muted = true; $('sound').classList.remove('hide'); };
 soundOn = true; $('sound').classList.add('hide');
 $('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); beatCtx.resume(); } catch {} if (beatOn && beatTrack.src) beatTrack.play().catch(() => {}); };
+// Browsers block sound on a page opened without a tap; the first tap, click or key anywhere on the stage turns it on
+// (dragging the camera counts), so nobody has to find the button.
+const unlockSound = () => { if (!soundOn || audio.muted) $('sound').onclick(); ['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.removeEventListener(e, unlockSound, true)); };
+['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.addEventListener(e, unlockSound, true));
 // Inside the app the WebView may autoplay: try sound at once and hide the button if it works.
 if (document.body.classList.contains('app')) { soundOn = true; $('sound').classList.add('hide'); }
 
