@@ -112,9 +112,13 @@ api.get('/api/rooms', async (c) => {
 });
 
 api.get('/api/shows/:room', async (c) => {
-  const s = await depsOf(c).store.getShow(c.req.param('room'));
+  const deps = depsOf(c);
+  const s = await deps.store.getShow(c.req.param('room'));
   if (!s) return c.json({ error: 'not_found' }, 404);
-  return c.json(publicShow(s, c.env, Date.now()));
+  // The room's running boost, for the banner in the room.
+  const now = Date.now();
+  const b = ACTIVE_PHASES.includes(s.phase) ? await roomBoost(deps, s.room) : { until: 0, amount: 0 };
+  return c.json({ ...publicShow(s, c.env, now), featuredUntil: b.until > now ? b.until : 0, boostAmount: b.until > now ? b.amount : 0 });
 });
 
 /** Byte runs have a public id for the watch page; this resolves it to the room being hosted. */

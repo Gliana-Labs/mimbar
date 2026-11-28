@@ -108,6 +108,22 @@ export default function RoomScreen() {
 
         <Text style={{ fontFamily: f.bold, fontSize: 22, color: c.ink, lineHeight: 28 }}>{show.topic}</Text>
 
+        {/* A boosted room says so: who sees it knows it is a featured show; its creator can boost it more. */}
+        {(show.featuredUntil ?? 0) > now ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: c.goldSoft, borderWidth: 3, borderColor: c.gold }}>
+            <Text style={{ fontSize: 22 }}>⚡</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.black, color: c.ink }}>{`Boosted · ${((show.boostAmount ?? 0) / 1e6).toFixed(2)} USDC`}</Text>
+              <Small>{`On top of every room list for ${Math.max(1, Math.ceil(((show.featuredUntil ?? 0) - now) / 60000))} more min`}</Small>
+            </View>
+            {me === show.creator ? (
+              <Pressable onPress={() => router.push({ pathname: '/promote', params: { room: id } })} hitSlop={8} accessibilityRole="button">
+                <Text style={{ fontFamily: f.black, color: c.goldDeep }}>Boost more ›</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
         {/* The face-off */}
         <Card style={{ paddingVertical: 18 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
