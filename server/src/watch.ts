@@ -446,6 +446,10 @@ const portrait = () => innerHeight > innerWidth;
 let show = null, room = CFG.room, soundOn = false, firstLoad = true, lastToast = '', seenScores = [0, 0, 0], seenOver = false;
 const played = new Set(); const queue = []; let current = null;
 const audio = new Audio(); audio.preload = 'auto';
+// Sound on by default: try it at once (the app and /play open the stage after a tap, so browsers allow it); if the
+// browser still blocks audio, the "Sound on" button comes back.
+const soundBlocked = () => { soundOn = false; audio.muted = true; $('sound').classList.remove('hide'); };
+soundOn = true; $('sound').classList.add('hide');
 $('sound').onclick = () => { soundOn = true; $('sound').classList.add('hide'); audio.muted = false; if (current && current.audio) audio.play().catch(() => {}); try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); beatCtx.resume(); } catch {} if (beatOn && beatTrack.src) beatTrack.play().catch(() => {}); };
 // Inside the app the WebView may autoplay: try sound at once and hide the button if it works.
 if (document.body.classList.contains('app')) { soundOn = true; $('sound').classList.add('hide'); }
@@ -462,7 +466,7 @@ function startNext() {
   if (current || !queue.length) return;
   const x = queue.shift();
   current = { x, t0: performance.now(), dur: x.durationMs, audio: Boolean(x.audioUrl) };
-  if (x.audioUrl) { audio.src = x.audioUrl; audio.muted = !soundOn; audio.play().catch(() => { if (document.body.classList.contains('app')) { soundOn = false; $('sound').classList.remove('hide'); } }); audio.onloadedmetadata = () => { if (isFinite(audio.duration) && audio.duration > 0 && current && current.x === x) current.dur = audio.duration * 1000; }; }
+  if (x.audioUrl) { audio.src = x.audioUrl; audio.muted = !soundOn; audio.play().catch(() => { if (soundOn) { soundBlocked(); audio.play().catch(() => {}); } }); audio.onloadedmetadata = () => { if (isFinite(audio.duration) && audio.duration > 0 && current && current.x === x) current.dur = audio.duration * 1000; }; }
   shot = x.side; shotUntil = performance.now() + 1e9;
   $('line').innerHTML = x.text.split(' ').map((w) => '<span>' + esc(w) + '</span>').join(' ');
   const d = x.side === 'pro' ? show.pro : show.contra;
