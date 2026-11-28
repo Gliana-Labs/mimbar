@@ -4,8 +4,12 @@ import { judgePrompt, speechPrompt } from '../src/llm';
 import { MODE_IDS, modeOf, publicModes } from '../src/modes';
 
 describe('show formats', () => {
+  it('forecast is decided by the outcome, roast and rap by the crowd', () => {
+    expect(modeOf('forecast').outcome).toBe(true);
+    expect([modeOf('roast').crowdDecides, modeOf('rap').crowdDecides, modeOf('debate').crowdDecides]).toEqual([true, true, undefined]);
+  });
   it('five modes, each with two named sides and three rounds; unknown means debate', () => {
-    expect(MODE_IDS).toEqual(['debate', 'roast', 'court', 'pitch', 'rap']);
+    expect(MODE_IDS).toEqual(['debate', 'roast', 'court', 'pitch', 'rap', 'forecast']);
     for (const m of publicModes()) expect([m.sides.pro, m.sides.contra, ...m.rounds].every(Boolean)).toBe(true);
     expect(modeOf('quiz').id).toBe('debate');
     expect(modeOf(undefined).id).toBe('debate');

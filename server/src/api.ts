@@ -8,6 +8,7 @@ import { faucet, hex, ownedItems, sha256, usdcBalance } from './chain';
 import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
+import { newForecast } from './forecast';
 import { cleanLook, COLORS, EFFECTS, EYES, getLook, HATS, HOUSE_VOICES, PREMIUM_HATS, PREVIEW_LINE, putLook, SHOP, SKINS, wearOnlyOwned } from './look';
 
 /** The app's API. Money is never moved here: rooms, bets and votes are wallet transactions the app sends itself. */
@@ -63,7 +64,9 @@ api.get('/api/topics', async (c) => {
   const [official, byMode] = await Promise.all([ensureDailyTopics(deps).catch(() => []), ensureModeTopics(deps).catch(() => ({}))]);
   const community = await deps.store.listTopics({ official: false, limit: 20 });
   // "today" stays the debate motions (older apps read it); "modes" has every mode's prompts, debate included.
-  return c.json({ today: official, modes: { debate: official, ...byMode }, community });
+  // Forecast prompts are made live from the Pyth SOL price (the line is the price right now).
+  const fc = await newForecast(c.env).catch(() => null);
+  return c.json({ today: official, modes: { debate: official, ...byMode, ...(fc ? { forecast: [{ id: fc.id, text: fc.text, official: true, day: '', hash: '', createdAt: Date.now() }] } : {}) }, community });
 });
 
 api.post('/api/topics', async (c) => {

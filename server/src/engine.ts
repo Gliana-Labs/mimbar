@@ -6,6 +6,7 @@ import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side
 import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
+import { FORECAST_MS, forecastOutcome, parseForecast } from './forecast';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -155,9 +156,14 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     if (!sameBytes(await sha256(input.topic), room.topicHash)) throw new EngineError('topic_mismatch', 'The topic text does not match the room on-chain.', 400);
     const now = deps.now();
     const theme = await themeFor(deps, room.creator, input.theme);
+    const md0 = modeOf(input.mode);
+    // A forecast prompt must be one we made (its id carries the line, and the text must match it exactly).
+    const fc = md0.outcome ? parseForecast(input.topicId, input.topic) : null;
+    if (md0.outcome && !fc) throw new EngineError('bad_forecast', 'A forecast room needs a forecast prompt from the studio.', 400);
     show = {
       theme,
-      mode: modeOf(input.mode).id,
+      mode: md0.id,
+      ...(fc ? { forecast: { cents: fc.cents } } : {}),
       room: input.room,
       roomId: room.roomId.toString(),
       creator: room.creator,
@@ -328,14 +334,14 @@ export function hostOptions(s: Show, now: number): { can: ('ask_question' | 'sco
     if (s.pending) return { can: ['wait'], waitingFor: 'the debaters are writing and recording their speeches' };
     if (s.speeches.filter((x) => x.round === r).length < 2) return { can: ['wait'], waitingFor: 'the speeches' };
     if (now < s.listenUntil) return { can: ['wait'], waitingFor: `the speeches to finish playing (${Math.ceil((s.listenUntil - now) / 1000)} s)` };
-    if (s.scores[r - 1] === 0) return { can: ['score_round', 'wait'], waitingFor: null };
+    if (s.scores[r - 1] === 0) return modeOf(s.mode).outcome ? { can: ['wait'], waitingFor: 'the next round (the real price decides this show, not the host)' } : { can: ['score_round', 'wait'], waitingFor: null };
   }
   if (s.phase === 'betting') {
     const left = s.readyAt ? s.readyAt + 0 : 0;
     return { can: ['wait'], waitingFor: left ? 'bets to close and the show to start' : 'the room to fill' };
   }
   if (s.phase === 'question') return { can: ['wait'], waitingFor: 'the host questions' };
-  if (s.phase === 'verdict') return { can: ['wait'], waitingFor: 'the result to settle on Solana' };
+  if (s.phase === 'verdict') return { can: ['wait'], waitingFor: s.forecast && !s.txs.settle ? 'the real SOL price at the end of the 15-minute timer' : 'the result to settle on Solana' };
   return { can: ['wait'], waitingFor: s.phase === 'waiting' ? 'an opponent to join' : null };
 }
 
@@ -460,6 +466,25 @@ export function showRecord(s: Show) {
   });
 }
 
+/** Like scoreRound without a score: the next phase of an outcome-decided show. */
+async function advanceRound(deps: Deps, room: string) {
+  let next: Phase | null = null;
+  await mutate(deps, room, (s) => {
+    if (!['opening', 'answers', 'closing'].includes(s.phase)) return null;
+    const r = ROUND_OF[s.phase as 'opening'];
+    if (r === 1) s.phase = 'question';
+    else if (r === 2) {
+      s.phase = 'closing';
+      s.pending = { since: deps.now(), what: 'closing' };
+    } else s.phase = 'verdict';
+    next = s.phase;
+    return s;
+  });
+  if (next === 'question') deps.defer(makeQuestions(deps, room));
+  if (next === 'closing') deps.defer(generate(deps, room, 'closing'));
+  if (next === 'verdict') deps.defer(finish(deps, room));
+}
+
 async function finish(deps: Deps, room: string) {
   const s = await deps.store.getShow(room);
   if (!s || s.phase !== 'verdict' || s.txs.settle) return;
@@ -468,6 +493,24 @@ async function finish(deps: Deps, room: string) {
   if (chainRoom.status === STATUS.SETTLED) {
     await mutate(deps, room, (x) => ((x.phase = 'over'), (x.winner = chainRoom.winner as Show['winner']), x));
     return;
+  }
+  // Forecast: wait for the timer (15 minutes after the on-chain start), then the real price gives every round.
+  if (s.forecast) {
+    const resolveAt = Number(chainRoom.startedAt) * 1000 + FORECAST_MS;
+    if (!s.forecast.resolveAt) await mutate(deps, room, (x) => (x.forecast ? ((x.forecast.resolveAt = resolveAt), x) : null));
+    if (deps.now() < resolveAt) return;
+    const out = await forecastOutcome(deps.env, s.forecast.cents, deps.now()).catch(() => null);
+    if (!out) return;
+    const w = out.winner;
+    const line = `$${(s.forecast.cents / 100).toFixed(2)}`;
+    const said = `SOL was $${out.price.toFixed(2)} on Pyth at the end of the timer: ${w === 1 ? 'above' : 'not above'} ${line}.`;
+    const updated = await mutate(deps, room, (x) => {
+      x.scores = [w, w, w];
+      x.reasons = [said, said, said];
+      if (x.forecast) x.forecast.price = out.price;
+      return x;
+    });
+    if (updated) Object.assign(s, { scores: updated.scores, reasons: updated.reasons });
   }
   const record = showRecord(s);
   const hash = await sha256(record);
@@ -545,6 +588,14 @@ export async function tick(deps: Deps, room: string): Promise<string> {
     await finish(deps, room);
     return 'settling';
   }
+  // Outcome formats (forecast): rounds move on by themselves once both speeches have played; the price decides later.
+  if (modeOf(s.mode).outcome && ['opening', 'answers', 'closing'].includes(s.phase)) {
+    const r = ROUND_OF[s.phase as 'opening'];
+    if (!s.pending && s.speeches.filter((x) => x.round === r).length >= 2 && now >= s.listenUntil && s.scores[r - 1] === 0) {
+      await advanceRound(deps, room);
+      return `advanced round ${r}`;
+    }
+  }
   if (hostActive(s, now)) return 'byte hosting';
 
   const can = hostOptions(s, now).can;
@@ -586,7 +637,8 @@ export async function tick(deps: Deps, room: string): Promise<string> {
 
 export async function openHouseRoom(deps: Deps): Promise<string> {
   // House shows rotate through every mode and every stage (they are ours), so viewers and Byte see them all.
-  const mode = MODE_IDS[Math.floor(Math.random() * MODE_IDS.length)];
+  const pickable = MODE_IDS.filter((id) => !MODES[id].outcome);
+  const mode = pickable[Math.floor(Math.random() * pickable.length)];
   const pool = mode === 'debate' ? await ensureDailyTopics(deps) : ((await ensureModeTopics(deps))[mode] ?? []);
   const topics = pool.length ? pool : await ensureDailyTopics(deps);
   const topic = topics[Math.floor(Math.random() * topics.length)];
@@ -619,7 +671,7 @@ export function topicMode(id: string): ModeId {
  */
 export async function ensureModeTopics(deps: Deps): Promise<Partial<Record<ModeId, Topic[]>>> {
   const today = day(deps.now());
-  const others = MODE_IDS.filter((id) => id !== 'debate');
+  const others = MODE_IDS.filter((id) => id !== 'debate' && !MODES[id].outcome);
   const group = (list: Topic[]) => {
     const out: Partial<Record<ModeId, Topic[]>> = {};
     for (const t of list) { const md = topicMode(t.id); if (md !== 'debate') (out[md] ??= []).push(t); }

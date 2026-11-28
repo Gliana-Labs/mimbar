@@ -50,6 +50,8 @@ export interface Show {
   theme?: string;
   /** Show format (modes.ts); missing on old shows = 'debate'. */
   mode?: string;
+  /** Forecast shows: the line in US cents, and once known the time and price of the outcome (forecast.ts). */
+  forecast?: { cents: number; resolveAt?: number; price?: number };
   room: string;
   roomId: string;
   creator: string;

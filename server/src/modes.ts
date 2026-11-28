@@ -34,9 +34,11 @@ export interface Mode {
   words: [number, number];
   /** Taste, not facts: the crowd's favourite (on-chain votes) takes the deciding round 3; no votes or a tie, the host decides. */
   crowdDecides?: boolean;
+  /** Decided by a real-world outcome (forecast.ts: Pyth's SOL price), not by the host: rounds are not scored. */
+  outcome?: boolean;
 }
 
-export type ModeId = 'debate' | 'roast' | 'court' | 'pitch' | 'rap';
+export type ModeId = 'debate' | 'roast' | 'court' | 'pitch' | 'rap' | 'forecast';
 
 const m = (x: Mode) => x;
 export const MODES: Record<ModeId, Mode> = {
@@ -95,6 +97,17 @@ export const MODES: Record<ModeId, Mode> = {
     fallbacks: ['Morning coffee', 'Life on Mars', 'The last slice of pizza'],
     reasonHint: 'A line or word your MC must use', words: [40, 70], crowdDecides: true,
   }),
+  forecast: m({
+    id: 'forecast', name: 'Forecast', emoji: '🔮', noun: 'forecast',
+    sides: { pro: 'YES', contra: 'NO' }, rounds: ['Prediction', 'Host question', 'Final call'],
+    role: { pro: 'You forecast YES: the price WILL be above the line when the timer ends.', contra: 'You forecast NO: the price will NOT be above the line when the timer ends.' },
+    task: ['your PREDICTION: why the price ends up on your side of the line', "your ANSWER to the host's question, and why the other call is wrong", 'your FINAL CALL: your confidence and the one sign to watch'],
+    hostAsk: 'Write 4 sharp questions about momentum, volatility and what could move the price in the next few minutes.',
+    judge: 'nothing: the real price decides this format.',
+    topicSpec: 'not generated: forecast prompts are made live from the Pyth SOL price',
+    fallbacks: [],
+    reasonHint: 'Why you think the price goes your way', words: [45, 75], outcome: true,
+  }),
 };
 export const MODE_IDS = Object.keys(MODES) as ModeId[];
 export const modeOf = (id: string | undefined | null): Mode => MODES[(id as ModeId) ?? 'debate'] ?? MODES.debate;
@@ -103,5 +116,5 @@ export const modeOf = (id: string | undefined | null): Mode => MODES[(id as Mode
 export const publicModes = () =>
   MODE_IDS.map((id) => {
     const x = MODES[id];
-    return { id, name: x.name, emoji: x.emoji, noun: x.noun, sides: x.sides, rounds: x.rounds, reasonHint: x.reasonHint, crowdDecides: Boolean(x.crowdDecides) };
+    return { id, name: x.name, emoji: x.emoji, noun: x.noun, sides: x.sides, rounds: x.rounds, reasonHint: x.reasonHint, crowdDecides: Boolean(x.crowdDecides), outcome: Boolean(x.outcome) };
   });

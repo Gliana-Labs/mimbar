@@ -173,7 +173,7 @@ export function houseReasonsPrompt(topic: string, mode?: string) {
 
 /** Daily prompts for every mode except debate (debate has its own news-based motions). */
 export function modeTopicsPrompt(day: string, recent: string[]) {
-  const others = MODE_IDS.filter((id) => id !== 'debate');
+  const others = MODE_IDS.filter((id) => id !== 'debate' && !MODES[id].outcome);
   return {
     system:
       'You write prompts for a family-friendly AI battle show. Never wars, elections, parties, religion, disasters, crimes ' +
