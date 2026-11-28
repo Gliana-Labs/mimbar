@@ -1,5 +1,5 @@
 import type { Address } from '@solana/kit';
-import { betWindowMs, type Env } from './env';
+import { showWaitMs, WAIT_CHOICES_S, type Env } from './env';
 import { checkPrompt, cleanSpeech, dailyTopicsPrompt, FALLBACK_TOPICS, modeTopicsPrompt, similarMotion, houseReasonsPrompt, judgePrompt, parseJson, questionsPrompt, speechPrompt, type Llm } from './llm';
 import type { Store } from './store';
 import { ROUND_OF, type Debater, type HostInfo, type Phase, type Show, type Side, type Speech, type Topic } from './types';
@@ -145,6 +145,8 @@ export interface SyncInput {
   mode?: string;
   /** Rap battles: the beat id the creator picked (beats.ts: studio, shared, or their own). */
   beat?: string;
+  /** Seconds to keep bets open after an opponent joins: one of WAIT_CHOICES_S (set by the creator's first sync). */
+  wait?: number;
 }
 
 /**
@@ -174,6 +176,7 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
       mode: md0.id,
       ...(fc ? { forecast: { asset: fc.asset, micro: fc.micro } } : {}),
       ...(beat ? { beat } : {}),
+      ...(input.wait && (WAIT_CHOICES_S as readonly number[]).includes(Number(input.wait)) ? { waitS: Number(input.wait) } : {}),
       room: input.room,
       roomId: room.roomId.toString(),
       creator: room.creator,
@@ -582,7 +585,7 @@ export async function tick(deps: Deps, room: string): Promise<string> {
   if (['waiting', 'betting'].includes(s.phase)) s = (await refreshFromChain(deps, room)) ?? s;
   const ai: HostInfo = { kind: 'ai', name: 'Mimbar AI host' };
 
-  if (s.phase === 'betting' && s.readyAt && now >= s.readyAt + betWindowMs(deps.env) && s.pro && s.contra) {
+  if (s.phase === 'betting' && s.readyAt && now >= s.readyAt + showWaitMs(deps.env, s) && s.pro && s.contra) {
     await start(deps, room, s.host ?? ai);
     return 'started';
   }
@@ -760,6 +763,6 @@ export async function ensureModeTopics(deps: Deps): Promise<Partial<Record<ModeI
 
 /** What the browser and the app may see: everything in a show is public, but the clock helps the stage. */
 export function publicShow(s: Show, env: Env, now: number) {
-  const startsAt = s.readyAt ? s.readyAt + betWindowMs(env) : null;
+  const startsAt = s.readyAt ? s.readyAt + showWaitMs(env, s) : null;
   return { ...s, now, startsAt, host: s.host && { kind: s.host.kind, name: s.host.name } };
 }

@@ -156,6 +156,17 @@ describe('sync', () => {
     expect(await tick(d, ROOM)).toBe('started');
     expect(started).toBe(1);
   });
+
+  it("keeps bets open for the creator's chosen wait (5 minutes), then starts", async () => {
+    const d = deps();
+    await syncRoom(d, { room: ROOM, topic: TOPIC, wait: 300 });
+    const s = await fill(d);
+    expect(s.waitS).toBe(300);
+    advance(61_000);
+    expect(await tick(d, ROOM)).not.toBe('started'); // the minimum passed, the creator's wait has not
+    advance(240_000);
+    expect(await tick(d, ROOM)).toBe('started');
+  });
 });
 
 describe('a full show with the AI host', () => {

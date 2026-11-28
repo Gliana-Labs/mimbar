@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { betWindowMs } from './env';
+import { showWaitMs } from './env';
 import { askQuestion, BYTE_IDLE_MS, EngineError, hostOptions, mutate, openHouseRoom, scoreRound, tick, type Deps } from './engine';
 import { depsOf, type App } from './deps';
 import { ROUND_OF, type Show } from './types';
@@ -117,7 +117,7 @@ async function stateFor(deps: Deps, room: string, run: Run) {
     score: { pro: won(1), contra: won(2) },
     betting:
       s.phase === 'betting'
-        ? { closesInSeconds: s.readyAt ? Math.max(0, Math.ceil((s.readyAt + betWindowMs(deps.env) - now) / 1000)) : null, poolPro: tokens(s.pools.pro), poolContra: tokens(s.pools.contra), bettors: s.pools.bettors }
+        ? { closesInSeconds: s.readyAt ? Math.max(0, Math.ceil((s.readyAt + showWaitMs(deps.env, s) - now) / 1000)) : null, poolPro: tokens(s.pools.pro), poolContra: tokens(s.pools.contra), bettors: s.pools.bettors }
         : { poolPro: tokens(s.pools.pro), poolContra: tokens(s.pools.contra), bettors: s.pools.bettors },
     crowdVotes: s.crowd,
     youCanNow: hostedByOther ? ['wait'] : opts.can,

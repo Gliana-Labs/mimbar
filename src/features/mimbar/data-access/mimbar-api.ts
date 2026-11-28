@@ -139,7 +139,7 @@ export const listRooms = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', w
 export const listRoomsPage = (phase: 'open' | 'betting' | 'live' | 'done' | 'all', before?: number | null, limit = 20) =>
   call<{ rooms: Show[]; next: number | null }>(`/api/rooms?phase=${phase}&limit=${limit}${before ? `&before=${before}` : ''}`)
 export const getShow = (room: string) => call<Show>(`/api/shows/${room}`);
-export const syncRoom = (input: { room: string; theme?: string; mode?: string; beat?: string; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
+export const syncRoom = (input: { room: string; theme?: string; mode?: string; beat?: string; wait?: number; topic?: string; topicId?: string; side?: Side; reason?: string; name?: string; voiceKind?: Debater['voiceKind'] }) =>
   call<Show>('/api/rooms/sync', { method: 'POST', body: JSON.stringify(input) });
 export const useFaucet = (wallet: string) => call<{ signature: string; tokens: number; sol: number; usdc?: number }>('/api/faucet', { method: 'POST', body: JSON.stringify({ wallet }) });
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;

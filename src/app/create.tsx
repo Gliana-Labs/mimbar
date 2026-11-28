@@ -39,6 +39,8 @@ export default function Create() {
   const [error, setError] = useState<string | null>(null)
   // Boost at creation: pinned first in every room list for an hour, paid right after the room opens (0.50 USDC).
   const [boost, setBoost] = useState(false)
+  // How long bets stay open after an opponent joins, so the creator can gather a crowd (server: env.ts WAIT_CHOICES_S).
+  const [wait, setWait] = useState(60)
   const usdc = useUsdc()
   const { token, signIn } = useSession()
   // The voice the agent will actually use: the player's own (on-chain) voice, else their chosen house voice.
@@ -62,7 +64,7 @@ export default function Create() {
         stakeTokens: stake,
       })) as string
       setStep('Telling the studio…')
-      await api.syncRoom({ room, topic, topicId, theme, mode: md.id, ...(beat ? { beat } : {}) })
+      await api.syncRoom({ room, topic, topicId, theme, mode: md.id, wait, ...(beat ? { beat } : {}) })
       await api.syncRoom({ room, side, reason: reason.trim() })
       if (boost) {
         // Paid after the room exists; a failed boost never blocks the room (it can be boosted again from the room).
@@ -162,6 +164,21 @@ export default function Create() {
 
       <View>
         {md.id === 'rap' ? <BeatPicker value={beat} onChange={setBeat} /> : null}
+
+        <Label>Start the show</Label>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[[60, '1 min'], [300, '5 min'], [900, '15 min']].map(([v, label]) => {
+            const on = wait === v
+            return (
+              <Pressable key={v} onPress={() => setWait(Number(v))} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ flex: 1 }}>
+                <View style={{ paddingVertical: 12, borderRadius: 16, borderWidth: 3, alignItems: 'center', borderColor: on ? c.host : c.line, backgroundColor: on ? c.hostSoft : '#fff' }}>
+                  <Text style={{ fontFamily: f.bold, color: on ? c.hostDeep : c.ink2 }}>{label}</Text>
+                </View>
+              </Pressable>
+            )
+          })}
+        </View>
+        <Small>After someone joins, bets stay open this long: time to share the room and gather a crowd.</Small>
 
         <Label>Stage</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

@@ -41,4 +41,8 @@ export interface Env {
   SESSION_SECRET?: string;
 }
 
+/** Waits a room creator may pick before the show starts, counted from the moment an opponent joins (bets stay open). */
+export const WAIT_CHOICES_S = [60, 300, 900] as const;
+/** The wait for one show: the creator's pick, never shorter than the configured minimum bet window. */
+export const showWaitMs = (env: Env, show: { waitS?: number }) => Math.max(betWindowMs(env), (show.waitS ?? 0) * 1000);
 export const betWindowMs = (env: Env) => Math.max(0, Number(env.BET_WINDOW_SECONDS ?? 60)) * 1000;
