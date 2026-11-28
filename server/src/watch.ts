@@ -87,6 +87,12 @@ const PAGE = /* html */ `<!doctype html>
   .betline { display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--muted); margin-top:4px; gap:6px; flex-wrap:wrap; }
   .sound { pointer-events:auto; position:fixed; right:12px; top:50%; transform:translateY(-50%); background:var(--gold); color:var(--ink); border:0; border-bottom:5px solid var(--goldD); border-radius:999px; padding:10px 16px; font-weight:700; font-family:inherit; font-size:15px; cursor:pointer; }
   .sound.hide { display:none; }
+  /* Website only (not the app, not inside /play): back and watch-again buttons, top left. */
+  .nav { pointer-events:auto; position:fixed; left:12px; top:max(12px,env(safe-area-inset-top)); display:flex; gap:8px; z-index:5; }
+  .nav a { background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:7px 14px; font-weight:700; font-size:15px; text-decoration:none; }
+  .nav a.again { background:var(--host); border-color:var(--hostD); color:#fff; }
+  .nav a.hide, body.app .nav, body.embed .nav { display:none; }
+  body:not(.app):not(.embed) .top { padding-left:96px; }
   .winner { font-weight:700; font-size:clamp(22px,4vw,40px); }
   a { color:var(--hostD); pointer-events:auto; font-weight:600; }
   @media (max-width:720px) { .bottom { grid-template-columns:1fr 1fr; } .subs { grid-column:1 / -1; order:-1; } .score { font-size:18px; } .motion { margin-right:0; } body:not(.app) .top { padding-right:84px; } }
@@ -109,6 +115,7 @@ const PAGE = /* html */ `<!doctype html>
 <div class="score"><span class="p" id="sp">0</span><span>–</span><span class="c" id="sc">0</span></div>
 <div class="toast" id="toast"></div>
 <button class="sound" id="sound">🔊 Sound on</button>
+<nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -116,6 +123,10 @@ const CFG = __CONFIG__;
 const $ = (id) => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
 if (QS.get('app')) document.body.classList.add('app');
+// Inside /play's frame the page around it has its own back button.
+try { if (window.self !== window.top) document.body.classList.add('embed'); } catch { document.body.classList.add('embed'); }
+// Back: to the page that opened the stage when it is ours (keeps its scroll), else the front page.
+$('back').onclick = (e) => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch {} };
 // Replay: a finished show played from the start, with each round's score revealed only after its speeches.
 const REPLAY = QS.get('replay') === '1';
 let revealed = 0; // rounds whose speeches have finished playing (replay only)
@@ -555,6 +566,7 @@ function render(raw) {
   if (s.question && prevPhase === 'question') toast(hostName + ' asks', s.question);
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
+    $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
     const link = s.txs && s.txs.settle ? ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + s.txs.settle + '?cluster=' + CFG.cluster + '">settled on Solana ↗</a>' : '';
