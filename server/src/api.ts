@@ -26,7 +26,21 @@ async function allow(store: ReturnType<typeof depsOf>['store'], key: string, max
   return false;
 }
 
-api.get('/api/config', (c) =>
+/**
+ * ElevenLabs answers 403 feature_not_available when the account's plan cannot design or clone voices through the
+ * API (the free plan; seen 2026-11-28). Then custom voices are switched off for an hour (/api/config voices=false,
+ * so the app says so and locks the buttons) instead of every player hitting a confusing error. Upgrading the plan
+ * brings them back on the next check.
+ */
+const PLAN_KEY = 'voices:plan_blocked';
+const PLAN_OFF = { error: 'voices_plan', detail: 'Custom voices are switched off for now. House voices still work: pick one on your character page.' };
+async function planBlocked(store: ReturnType<typeof depsOf>['store'], err: unknown) {
+  if (!String((err as Error)?.message ?? err).includes('feature_not_available')) return false;
+  await store.putKey(PLAN_KEY, '1', 3600).catch(() => undefined);
+  return true;
+}
+
+api.get('/api/config', async (c) =>
   c.json({
     cluster: c.env.CLUSTER,
     rpc: c.env.RPC_URL,
@@ -36,7 +50,7 @@ api.get('/api/config', (c) =>
     usdcMint: USDC_MINT,
     voiceFees: { designed: Number(VOICE_FEE_DESIGNED) / 1e6, clone: Number(VOICE_FEE_CLONE) / 1e6 },
     betWindowSeconds: betWindowMs(c.env) / 1000,
-    voices: Boolean(c.env.ELEVENLABS_API_KEY),
+    voices: Boolean(c.env.ELEVENLABS_API_KEY) && !(await depsOf(c).store.getKey(PLAN_KEY).catch(() => null)),
   }),
 );
 
@@ -236,6 +250,7 @@ api.post('/api/voices/design', async (c) => {
     return c.json({ previews: await deps.voices.design(d, SAMPLE), sample: SAMPLE });
   } catch (err) {
     console.error('design', err);
+    if (await planBlocked(deps.store, err)) return c.json(PLAN_OFF, 503);
     return c.json({ error: 'design_failed', detail: 'ElevenLabs could not design that voice. Try another description.' }, 502);
   }
 });
@@ -303,6 +318,7 @@ api.post('/api/voices/clone', async (c) => {
     return c.json({ kind: 'clone', name, voiceHash: hex(await sha256(voiceId)) }, 201);
   } catch (err) {
     console.error('clone', err);
+    if (await planBlocked(deps.store, err)) return c.json(PLAN_OFF, 503);
     return c.json({ error: 'clone_failed', detail: 'ElevenLabs could not clone this recording. Try a quieter room.' }, 502);
   }
 });

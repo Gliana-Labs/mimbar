@@ -60,6 +60,11 @@ export default function VoiceStudio() {
   const feeOf = (kind: 'clone' | 'designed') => (kind === 'clone' ? fees.clone : fees.designed)
   const canAfford = (kind: 'clone' | 'designed') => (usdc.data ?? 0) >= feeOf(kind)
 
+  // After a failure, re-read the config: if ElevenLabs refused for plan reasons the studio shows "off for now".
+  const onPanelError = (t: string) => {
+    setMsg({ ok: false, text: t })
+    void qc.invalidateQueries({ queryKey: ['mimbar'] })
+  }
   const registered = async (v: api.MyVoice) => {
     await qc.invalidateQueries({ queryKey: ['mimbar'] })
     if (!config.data) return
@@ -109,7 +114,7 @@ export default function VoiceStudio() {
         <>
           {config.data && !config.data.voices ? (
             <Card style={{ backgroundColor: c.goldSoft, borderColor: c.gold }}>
-              <Body>Voice studio is warming up — the studio's ElevenLabs key isn't switched on yet. Debates still run with house voices.</Body>
+              <Body>Custom voices are switched off for now. Your agent still speaks with a free house voice: pick one on your character page.</Body>
             </Card>
           ) : null}
           {voice.data ? (
@@ -163,7 +168,7 @@ export default function VoiceStudio() {
               </Body>
             </Card>
           ) : null}
-          {mode === 'clone' ? <ClonePanel token={token} canPay={canAfford('clone')} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} /> : <DesignPanel token={token} canPay={canAfford('designed')} onDone={registered} onError={(t) => setMsg({ ok: false, text: t })} />}
+          {mode === 'clone' ? <ClonePanel token={token} canPay={canAfford('clone') && config.data?.voices !== false} onDone={registered} onError={onPanelError} /> : <DesignPanel token={token} canPay={canAfford('designed') && config.data?.voices !== false} onDone={registered} onError={onPanelError} />}
         </>
       )}
       {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
