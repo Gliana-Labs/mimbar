@@ -7,6 +7,8 @@ winner claims the pot.
 
 - **Android app (Seeker):** native Expo app with Mobile Wallet Adapter. The APK is under [Releases](../../releases).
 - **Live demo, stage and Byte game:** https://mimbar.glianalabs.com
+- **Play in a browser:** https://mimbar.glianalabs.com/play (Phantom, Solflare or Backpack on devnet: test tokens, open or
+  join a room, bet, claim, watch). Characters, the shop and voices are in the Android app.
 - **Network:** Solana **devnet**. The currency is **tSKR**, a devnet SPL token with SKR's shape (classic SPL
   Token, 6 decimals) for stakes and bets; custom voices are paid in **USDC** (Circle's devnet USDC). The in-app
   faucet gives every new wallet 100 tSKR, a little devnet SOL and 1 devnet USDC (while the host has some; more
@@ -34,7 +36,15 @@ Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accept
 | 🔥 Roast | Team YES / Team NO | Opener · Roast target · Final burn | the funnier, kinder roast |
 | ⚖️ Courtroom | Prosecution / Defence | Opening · Cross-question · Closing | the stronger case |
 | 💼 Pitch | Founder Blue / Pink | Pitch · Investor question · Final ask | the more investable startup |
-| 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars (with a beat on stage) |
+| 🎵 Rap battle | MC Blue / MC Pink | Verse 1 · Theme word · Final verse | the better bars (ready-made ElevenLabs Music beats on stage) |
+| 🔮 Forecast | YES / NO | Prediction · Host question · Final call | **the real outcome**: SOL above the line on Pyth 15 minutes after the on-chain start |
+
+- **Roast and Rap battle** are taste: the crowd's on-chain votes (`cast_vote`, free, one per wallet) take the deciding
+  round 3; with no votes or a tie the host decides.
+- **Forecast** is not judged at all: the line is the live Pyth SOL/USD price (read from Pyth's on-chain price account,
+  `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`, owner `rec5EKMG…`) when the room is opened, the prompt (and so its
+  on-chain hash) names only the line, and 15 minutes after the room's on-chain `started_at` the price gives every round
+  to the side that called it.
 
 Every format uses the same program and engine: only the words change (`server/src/modes.ts`). Each has three new
 prompts a day; debate motions come from the day's headlines.
