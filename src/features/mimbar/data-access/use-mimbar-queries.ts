@@ -145,3 +145,9 @@ export function useUsdc() {
     refetchInterval: 15000,
   })
 }
+
+/** Shop item ids the connected wallet owns (its on-chain Item records, read by the server). */
+export function useOwnedItems() {
+  const { account } = useMobileWallet()
+  return useQuery({ enabled: !!account, queryKey: ['mimbar', 'owned', account?.address], queryFn: () => api.ownedItems(account!.address) })
+}

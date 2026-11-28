@@ -40,7 +40,7 @@ export default function Me() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
         <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20, backgroundColor: c.hostSoft, borderColor: c.host }}>
           <Pressable onPress={() => router.push('/character')} accessibilityRole="button" accessibilityLabel="Edit my character">
-            <Blob color={look.data?.color ?? colorFor(account.address)} size={96} mood="happy" hat={look.data?.hat} crown={(st?.wins ?? 0) > 0} />
+            <Blob color={look.data?.color ?? colorFor(account.address)} size={96} mood="happy" hat={look.data?.hat} skin={look.data?.skin} eyes={look.data?.eyes} effect={look.data?.effect} crown={(st?.wins ?? 0) > 0} />
           </Pressable>
           <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{look.data?.name || short(account.address)}</Text>
           <Text style={{ fontFamily: f.bold, fontSize: 15, color: c.hostDeep }}>{tier} · rating {rating}</Text>
@@ -74,6 +74,17 @@ export default function Me() {
               <Small>Colour, hat, stage name and a free voice</Small>
             </View>
             <Text style={{ fontFamily: f.black, color: c.host, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
+
+        <Pressable onPress={() => router.push('/shop')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.goldSoft, borderColor: c.gold }}>
+            <Text style={{ fontSize: 34 }}>🛍</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 17, color: c.ink }}>Shop</Text>
+              <Small>Skins, eyes, effects and headwear, paid in SKR</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 18 }}>›</Text>
           </Card>
         </Pressable>
 

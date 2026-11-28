@@ -46,7 +46,7 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
               <Text style={{ fontFamily: f.black, fontSize: 15, color: c.goldDeep }}>＋</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/character')} accessibilityRole="button" accessibilityLabel="My character" hitSlop={8}>
-              <Blob color={look.data?.color ?? colorFor(account.address)} size={38} mood="happy" hat={look.data?.hat} bounce={false} />
+              <Blob color={look.data?.color ?? colorFor(account.address)} size={38} mood="happy" hat={look.data?.hat} skin={look.data?.skin} eyes={look.data?.eyes} effect={look.data?.effect} bounce={false} />
             </Pressable>
           </>
         ) : (

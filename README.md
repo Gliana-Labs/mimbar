@@ -58,6 +58,11 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
   speech-to-text must hear the code before anything is cloned. `register_voice` takes the fee in USDC (to the
   treasury wallet fixed in the program) and records only
   a hash of the voice id. The server uses your own voice only when that hash is on-chain.
+- **Shop (paid in SKR, on-chain):** 14 cosmetics. Skins: Glitter, Rainbow, Galaxy, Solid gold. Eyes: Sparkle,
+  Heart, Star, Anime. Effects: Sparkle aura, Floating hearts, Music notes, Little rain cloud. Headwear: Halo, Tiara.
+  `buy_item` pays the price (program constant `ITEM_PRICES`, 15–120 tSKR) to the treasury wallet and creates an
+  `Item` record. The server lets a character wear only items whose record exists, and they show in the app and on
+  the 3D stage.
 - **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
   `@solana-mobile/skr-genesis-token`.
 
@@ -66,9 +71,9 @@ Finished shows can be replayed (`/watch/<room>?replay=1`).
 ```
 anchor/programs/mimbar/src/   the Rust program (Anchor 1.1.2)
   lib.rs                      instructions
-  state.rs                    Config, Room, Bet, Vote, Stats, Voice accounts
-  instructions/               config, room, bet, host (start/settle), claim, voice, token helpers
-anchor/tests/mimbar.test.ts   14 LiteSVM tests (stakes, bets, payouts, refunds, cancels, voice fees)
+  state.rs                    Config, Room, Bet, Vote, Stats, Voice, Item accounts
+  instructions/               config, room, bet, host (start/settle), claim, voice, shop, token helpers
+anchor/tests/mimbar.test.ts   16 LiteSVM tests (stakes, bets, payouts, refunds, cancels, voice fees, shop)
 anchor/src/client/js/         Codama-generated TypeScript client (@solana/kit), used by app and server
 src/                          the Expo app (expo-router; screens in src/app, Mimbar code in src/features/mimbar)
 server/                       Cloudflare Worker: show engine, Byte game API, 3D stage, faucet, voices

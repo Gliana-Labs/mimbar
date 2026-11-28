@@ -1,10 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Animated, Easing } from 'react-native'
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg'
 
 export type Mood = 'happy' | 'talk' | 'wow' | 'sad' | 'sleep'
 /** Same hats as the 3D stage (server/src/look.ts HATS). The crown is separate: only winners wear it. */
-export type HatKind = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap'
+export type HatKind = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap' | 'halo' | 'tiara'
+/** Shop items (server/src/look.ts SHOP), drawn here and on the 3D stage. */
+export type SkinKind = 'none' | 'glitter' | 'rainbow' | 'galaxy' | 'gold'
+export type EyesKind = 'none' | 'sparkle' | 'heart' | 'star' | 'anime'
+export type EffectKind = 'none' | 'sparkles' | 'hearts' | 'notes' | 'raincloud'
 
 /**
  * The Mimbar blob: a round little debater with big eyes and pink cheeks. Same character as the 3D stage, drawn in
@@ -18,6 +22,9 @@ export function Blob({
   crown = false,
   bounce = true,
   hat = 'none',
+  skin = 'none',
+  eyes = 'none',
+  effect = 'none',
 }: {
   color: string
   size?: number
@@ -26,7 +33,12 @@ export function Blob({
   crown?: boolean
   bounce?: boolean
   hat?: HatKind | string
+  skin?: SkinKind | string
+  eyes?: EyesKind | string
+  effect?: EffectKind | string
 }) {
+  // Gradient ids must be unique per blob on a screen; useId has colons, which url(#…) does not accept.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const t = useRef(new Animated.Value(0)).current
   useEffect(() => {
     if (!bounce) return
@@ -44,18 +56,25 @@ export function Blob({
 
   const eyeY = mood === 'sleep' ? 50 : 46
   // Tall hats poke above the head: grow the canvas upwards so the body stays the same size.
-  const top = !crown && (hat === 'party' || hat === 'chef') ? 16 : 0
+  const top = effect === 'raincloud' ? 30 : (!crown && (hat === 'party' || hat === 'chef')) || hat === 'halo' ? 16 : 0
+  const fill = skin === 'rainbow' || skin === 'galaxy' || skin === 'gold' ? `url(#skin${uid})` : color
+  const fancyEyes = mood !== 'sleep' && eyes !== 'none'
   return (
     <Animated.View style={{ width: size, height: size * (1 + top / 100), transform: [{ translateY }, { scaleY }] }}>
       <Svg width={size} height={size * (1 + top / 100)} viewBox={`0 ${-top} 100 ${100 + top}`}>
         <Ellipse cx="50" cy="94" rx="28" ry="4" fill="#000" opacity={0.08} />
-        <Path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill={color} />
+        <SkinDefs id={`skin${uid}`} skin={skin} />
+        {effect === 'raincloud' ? <RainCloud /> : null}
+        <Path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill={fill} />
+        {skin === 'glitter' || skin === 'galaxy' ? <Glitter dense={skin === 'galaxy'} /> : null}
         <Path d="M30 24 C38 18 48 17 56 18" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity={0.45} fill="none" />
         {mood === 'sleep' ? (
           <G stroke="#2D2150" strokeWidth="4" strokeLinecap="round" fill="none">
             <Path d="M30 50 Q36 54 42 50" />
             <Path d="M58 50 Q64 54 70 50" />
           </G>
+        ) : fancyEyes ? (
+          <FancyEyes kind={eyes} y={eyeY} />
         ) : (
           <G>
             <Ellipse cx="36" cy={eyeY} rx={mood === 'wow' ? 8 : 7} ry={mood === 'wow' ? 10 : 9} fill="#2D2150" />
@@ -78,7 +97,8 @@ export function Blob({
           </G>
         )}
         {!crown && hat !== 'none' ? <HatSvg kind={hat} /> : null}
-        {crown && (hat === 'shades' || hat === 'headphones') ? <HatSvg kind={hat} /> : null}
+        {crown && (hat === 'shades' || hat === 'headphones' || hat === 'halo') ? <HatSvg kind={hat} /> : null}
+        {effect !== 'none' && effect !== 'raincloud' ? <EffectSvg kind={effect} /> : null}
         {crown && <Path d="M34 14 L40 2 L50 10 L60 2 L66 14 Z" fill="#FFC93C" stroke="#E0A20E" strokeWidth="2" strokeLinejoin="round" />}
       </Svg>
     </Animated.View>
@@ -136,6 +156,15 @@ function HatSvg({ kind }: { kind: string }) {
           <Rect x="34" y="6" width="32" height="12" rx="3" fill="#fff" stroke="#C9C2DE" strokeWidth="2" />
         </G>
       )
+    case 'halo':
+      return <Ellipse cx="50" cy="-4" rx="20" ry="5" fill="none" stroke="#FFD54A" strokeWidth="4" />
+    case 'tiara':
+      return (
+        <G>
+          <Path d="M32 16 L36 6 L42 13 L50 2 L58 13 L64 6 L68 16 Z" fill="#FFD54A" stroke="#E0A20E" strokeWidth="1.5" strokeLinejoin="round" />
+          <Circle cx="50" cy="11" r="3" fill="#F472B6" />
+        </G>
+      )
     case 'cap':
       return (
         <G>
@@ -146,4 +175,140 @@ function HatSvg({ kind }: { kind: string }) {
     default:
       return null
   }
+}
+
+function SkinDefs({ id, skin }: { id: string; skin: string }) {
+  if (skin === 'rainbow')
+    return (
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          {['#FF5C8A', '#FB923C', '#FFC93C', '#34D399', '#38BDF8', '#8B5CF6'].map((c, i) => (
+            <Stop key={c} offset={i / 5} stopColor={c} />
+          ))}
+        </LinearGradient>
+      </Defs>
+    )
+  if (skin === 'galaxy')
+    return (
+      <Defs>
+        <RadialGradient id={id} cx="0.38" cy="0.35" r="0.75">
+          <Stop offset="0" stopColor="#7C3AED" />
+          <Stop offset="0.55" stopColor="#3B1C7A" />
+          <Stop offset="1" stopColor="#130A33" />
+        </RadialGradient>
+      </Defs>
+    )
+  if (skin === 'gold')
+    return (
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFF3B0" />
+          <Stop offset="0.4" stopColor="#FFD54A" />
+          <Stop offset="0.75" stopColor="#F5B000" />
+          <Stop offset="1" stopColor="#FFE27A" />
+        </LinearGradient>
+      </Defs>
+    )
+  return null
+}
+
+// Fixed sparkle dots (no randomness, so a blob looks the same on every render).
+const DOTS = [
+  [28, 30, 1.6], [44, 22, 1.2], [62, 28, 1.8], [74, 40, 1.2], [20, 50, 1.4], [80, 58, 1.6], [30, 74, 1.2], [46, 82, 1.6],
+  [66, 76, 1.3], [56, 40, 1], [36, 40, 1], [70, 66, 1], [24, 64, 1], [52, 70, 1.1], [40, 58, 0.9], [60, 54, 0.9],
+] as const
+function Glitter({ dense }: { dense: boolean }) {
+  return (
+    <G>
+      {DOTS.map(([x, y, r], i) => (
+        <Circle key={i} cx={x} cy={y} r={r * (dense ? 0.8 : 1)} fill={dense ? (i % 5 ? '#FFFFFF' : '#FFD6F5') : ['#FFFFFF', '#FFF6C8', '#E9F7FF'][i % 3]} opacity={dense ? 0.9 : 0.8} />
+      ))}
+    </G>
+  )
+}
+
+const star = (cx: number, cy: number, r: number, pts = 5) =>
+  Array.from({ length: pts * 2 }, (_, i) => {
+    const rr = i % 2 ? r * 0.45 : r
+    const a = (i / (pts * 2)) * Math.PI * 2 - Math.PI / 2
+    return `${i ? 'L' : 'M'}${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)}`
+  }).join(' ') + ' Z'
+const heart = (cx: number, cy: number, s: number) =>
+  `M${cx} ${cy + s * 0.9} C${cx - s * 1.3} ${cy} ${cx - s * 0.7} ${cy - s} ${cx} ${cy - s * 0.35} C${cx + s * 0.7} ${cy - s} ${cx + s * 1.3} ${cy} ${cx} ${cy + s * 0.9} Z`
+
+function FancyEyes({ kind, y }: { kind: string; y: number }) {
+  if (kind === 'heart')
+    return (
+      <G>
+        <Path d={heart(36, y, 8)} fill="#F43F5E" />
+        <Path d={heart(64, y, 8)} fill="#F43F5E" />
+      </G>
+    )
+  if (kind === 'star')
+    return (
+      <G>
+        <Path d={star(36, y, 9)} fill="#FFC93C" stroke="#2D2150" strokeWidth="2" strokeLinejoin="round" />
+        <Path d={star(64, y, 9)} fill="#FFC93C" stroke="#2D2150" strokeWidth="2" strokeLinejoin="round" />
+      </G>
+    )
+  const big = kind === 'anime'
+  return (
+    <G>
+      {[36, 64].map((x) => (
+        <G key={x}>
+          <Ellipse cx={x} cy={y} rx={big ? 9 : 7} ry={big ? 11 : 9} fill="#2D2150" />
+          {big ? <Ellipse cx={x} cy={y + 3} rx="6" ry="6" fill="#6D28D9" /> : null}
+          <Circle cx={x + 2.5} cy={y - 3.5} r={big ? 3.4 : 2.6} fill="#fff" />
+          <Circle cx={x - 3} cy={y + 3} r="1.5" fill="#fff" />
+          {kind === 'sparkle' ? <Path d={star(x + 4, y - 7, 3.2, 4)} fill="#fff" /> : null}
+        </G>
+      ))}
+    </G>
+  )
+}
+
+function EffectSvg({ kind }: { kind: string }) {
+  if (kind === 'sparkles')
+    return (
+      <G>
+        <Path d={star(10, 30, 5, 4)} fill="#FFE27A" />
+        <Path d={star(90, 24, 4, 4)} fill="#FFFFFF" stroke="#FFC93C" strokeWidth="0.8" />
+        <Path d={star(92, 72, 5, 4)} fill="#FFB3DA" />
+        <Path d={star(6, 70, 3.5, 4)} fill="#FFFFFF" stroke="#FFC93C" strokeWidth="0.8" />
+      </G>
+    )
+  if (kind === 'hearts')
+    return (
+      <G>
+        <Path d={heart(88, 20, 5)} fill="#FF5C8A" />
+        <Path d={heart(10, 34, 4)} fill="#FF7BA5" />
+        <Path d={heart(94, 50, 3.5)} fill="#FF5C8A" opacity={0.8} />
+      </G>
+    )
+  if (kind === 'notes')
+    return (
+      <G>
+        <SvgText x="84" y="26" fontSize="16" fontWeight="bold" fill="#FF5C8A" stroke="#fff" strokeWidth="0.8">
+          ♪
+        </SvgText>
+        <SvgText x="2" y="40" fontSize="13" fontWeight="bold" fill="#8B5CF6" stroke="#fff" strokeWidth="0.8">
+          ♫
+        </SvgText>
+      </G>
+    )
+  return null
+}
+
+function RainCloud() {
+  return (
+    <G>
+      <Circle cx="40" cy="-18" r="9" fill="#9CA3AF" />
+      <Circle cx="52" cy="-22" r="11" fill="#9CA3AF" />
+      <Circle cx="63" cy="-17" r="8" fill="#9CA3AF" />
+      <Rect x="34" y="-18" width="34" height="9" rx="4.5" fill="#9CA3AF" />
+      {[38, 48, 58, 66].map((x, i) => (
+        <Path key={x} d={`M${x} ${-4 + (i % 2) * 4} l-2 6`} stroke="#38BDF8" strokeWidth="2.4" strokeLinecap="round" />
+      ))}
+    </G>
+  )
 }

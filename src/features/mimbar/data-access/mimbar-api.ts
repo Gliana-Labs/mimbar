@@ -17,7 +17,7 @@ export interface Debater {
   reasonHidden?: boolean;
   voiceKind: 'clone' | 'designed' | 'house';
   /** The player's character when they made one (server/src/look.ts). */
-  look?: { color: string; hat: string; voice: string };
+  look?: { color: string; hat: string; voice: string; skin?: string; eyes?: string; effect?: string };
 }
 export interface Speech {
   id: string;
@@ -118,21 +118,38 @@ export const useFaucet = (wallet: string) => call<{ signature: string; tokens: n
 export const watchUrl = (room: string) => `${MIMBAR_URL}/watch/${room}`;
 
 // ── characters ──
-export type Hat = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap';
+export type Hat = 'none' | 'party' | 'beret' | 'headphones' | 'bow' | 'shades' | 'chef' | 'cap' | 'halo' | 'tiara';
 export interface Look {
   name: string;
   color: string;
   hat: Hat;
   voice: string;
+  /** Shop items (worn only when owned on-chain; the server checks). */
+  skin: string;
+  eyes: string;
+  effect: string;
+}
+export type ShopSlot = 'skin' | 'eyes' | 'effect' | 'hat';
+export interface ShopItem {
+  id: string;
+  slot: ShopSlot;
+  name: string;
+  /** Whole SKR. */
+  price: number;
+  /** The program's item id. */
+  itemId: number;
 }
 export interface LookOptions {
   colors: string[];
   hats: Hat[];
+  premiumHats: Hat[];
+  shop: ShopItem[];
   voices: { id: string; name: string; vibe: string; preview: string | null }[];
 }
 export const lookOptions = () => call<LookOptions>('/api/look');
 export const getLook = (wallet: string) => call<Look | null>(`/api/profile/${wallet}`);
 export const saveLook = (token: string, look: Partial<Look>) => call<Look>('/api/profile', { method: 'POST', token, body: JSON.stringify(look) });
+export const ownedItems = (wallet: string) => call<{ owned: number[] }>(`/api/shop/${wallet}`).then((r) => r.owned);
 
 // ── sign-in and voices ──
 export const authChallenge = (wallet: string) => call<{ nonce: string; message: string }>('/api/auth/challenge', { method: 'POST', body: JSON.stringify({ wallet }) });

@@ -14,7 +14,7 @@ import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as api from '../features/mimbar/data-access/mimbar-api'
 import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
-import { useLookOptions, useMyLook, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
+import { useLookOptions, useMyLook, useOwnedItems, useSession } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Blob, type HatKind } from '../features/mimbar/ui/blob'
 import { Confetti } from '../features/mimbar/ui/confetti'
 import { HueBar } from '../features/mimbar/ui/hue-bar'
@@ -22,6 +22,8 @@ import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/k
 import { c, colorFor, f } from '../features/mimbar/ui/theme'
 
 const HAT_LABEL: Record<string, string> = {
+  halo: 'Halo',
+  tiara: 'Tiara',
   none: 'None',
   party: 'Party',
   beret: 'Beret',
@@ -43,6 +45,10 @@ export default function CharacterScreen() {
   const [color, setColor] = useState<string | null>(null)
   const [hat, setHat] = useState<HatKind>('none')
   const [voice, setVoice] = useState('professor')
+  const [skin, setSkin] = useState('none')
+  const [eyes, setEyes] = useState('none')
+  const [effect, setEffect] = useState('none')
+  const owned = useOwnedItems()
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -58,12 +64,19 @@ export default function CharacterScreen() {
     setColor(l?.color ?? null)
     setHat((l?.hat as HatKind) ?? 'none')
     setVoice(l?.voice ?? 'professor')
+    setSkin(l?.skin ?? 'none')
+    setEyes(l?.eyes ?? 'none')
+    setEffect(l?.effect ?? 'none')
     setLoaded(true)
   }, [account, loaded, mine.data, mine.isLoading])
 
   useEffect(() => () => player.current?.remove(), [])
 
   const blobColor = color ?? (account ? colorFor(account.address) : c.host)
+  // Shop items this wallet owns, by slot (premium hats join the hat grid; skins, eyes and effects get their row).
+  const ownedSet = new Set(owned.data ?? [])
+  const mineIn = (slot: api.ShopSlot) => (options.data?.shop ?? []).filter((x) => x.slot === slot && ownedSet.has(x.itemId))
+  const hatChoices = (options.data?.hats ?? []).filter((h) => !(options.data?.premiumHats ?? []).includes(h) || mineIn('hat').some((x) => x.id === h))
 
   const preview = async (id: string, url: string | null) => {
     setVoice(id)
@@ -88,7 +101,7 @@ export default function CharacterScreen() {
     if (!account) return void connect().catch(() => undefined)
     setBusy(true)
     setMsg(null)
-    const look = { name: name.trim(), color: blobColor, hat, voice }
+    const look = { name: name.trim(), color: blobColor, hat, voice, skin, eyes, effect }
     try {
       let t = token ?? (await signIn.mutateAsync())
       try {
@@ -118,7 +131,7 @@ export default function CharacterScreen() {
 
         {/* The preview: what stands on your podium */}
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 22, backgroundColor: c.hostSoft, borderColor: c.host }}>
-          <Blob color={blobColor} size={128} mood={playing ? 'talk' : 'happy'} hat={hat} />
+          <Blob color={blobColor} size={128} mood={playing ? 'talk' : 'happy'} hat={hat} skin={skin} eyes={eyes} effect={effect} />
           <Text style={{ fontFamily: f.black, fontSize: 26, color: c.ink }}>{name.trim() || 'Your name'}</Text>
           <Small>{options.data?.voices.find((v) => v.id === voice)?.name ?? ''}</Small>
         </Card>
@@ -147,7 +160,7 @@ export default function CharacterScreen() {
 
         <Label>Hat</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {(options.data?.hats ?? []).map((h) => {
+          {hatChoices.map((h) => {
             const on = h === hat
             return (
               <Pressable
@@ -163,7 +176,7 @@ export default function CharacterScreen() {
               >
                 {/* Fixed height, bottom-aligned: tall hats grow the blob's canvas upwards, so rows stay level. */}
                 <View style={{ height: 52, justifyContent: 'flex-end' }}>
-                  <Blob color={blobColor} size={44} hat={h} bounce={false} />
+                  <Blob color={blobColor} size={44} hat={h} skin={skin} bounce={false} />
                 </View>
                 <Text style={{ fontFamily: f.bold, fontSize: 12, color: on ? c.hostDeep : c.ink2 }}>{HAT_LABEL[h] ?? h}</Text>
               </Pressable>
@@ -171,6 +184,50 @@ export default function CharacterScreen() {
           })}
         </View>
         <Small>The crown is not for sale: you win it on stage.</Small>
+
+        <Label>Style · from the shop</Label>
+        {(['skin', 'eyes', 'effect'] as const).map((slot) => {
+          const items = mineIn(slot)
+          const cur = slot === 'skin' ? skin : slot === 'eyes' ? eyes : effect
+          const set = slot === 'skin' ? setSkin : slot === 'eyes' ? setEyes : setEffect
+          return (
+            <View key={slot} style={{ gap: 6 }}>
+              <Small style={{ fontFamily: f.bold, color: c.ink2 }}>{slot === 'skin' ? 'Skin' : slot === 'eyes' ? 'Eyes' : 'Effect'}</Small>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[{ id: 'none', name: 'None' }, ...items].map((x) => {
+                  const on = cur === x.id
+                  return (
+                    <Pressable
+                      key={x.id}
+                      onPress={() => {
+                        set(x.id)
+                        void Haptics.selectionAsync()
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      style={{ alignItems: 'center', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18, borderWidth: 3, borderColor: on ? c.host : c.line, backgroundColor: on ? c.hostSoft : '#fff' }}
+                    >
+                      <View style={{ height: 50, justifyContent: 'flex-end' }}>
+                        <Blob color={blobColor} size={40} bounce={false} skin={slot === 'skin' ? x.id : skin} eyes={slot === 'eyes' ? x.id : 'none'} effect={slot === 'effect' ? x.id : 'none'} />
+                      </View>
+                      <Text style={{ fontFamily: f.bold, fontSize: 12, color: on ? c.hostDeep : c.ink2 }}>{x.name}</Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+          )
+        })}
+        <Pressable onPress={() => router.push('/shop')} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.goldSoft, borderColor: c.gold }}>
+            <Text style={{ fontSize: 28 }}>🛍</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink }}>Shop</Text>
+              <Small>Glitter and galaxy skins, heart eyes, sparkle auras, a halo… paid in SKR.</Small>
+            </View>
+            <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
 
         <Label>Voice · free</Label>
         {options.isLoading ? <ActivityIndicator color={c.host} /> : null}

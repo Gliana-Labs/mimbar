@@ -92,7 +92,7 @@ export default function VoiceStudio() {
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Blob color={look.data?.color ?? (account ? colorFor(account.address) : c.host)} hat={look.data?.hat} size={72} mood="talk" />
+        <Blob color={look.data?.color ?? (account ? colorFor(account.address) : c.host)} hat={look.data?.hat} skin={look.data?.skin} eyes={look.data?.eyes} effect={look.data?.effect} size={72} mood="talk" />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: f.black, fontSize: 30, color: c.ink }}>Voice studio</Text>
           <Small>Give your debate agent a voice. Powered by ElevenLabs.</Small>

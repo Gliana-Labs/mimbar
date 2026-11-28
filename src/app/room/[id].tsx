@@ -114,7 +114,7 @@ export default function RoomScreen() {
               const speaking = live && speeches.length && speeches[speeches.length - 1].side === k
               return (
                 <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: i === 0 ? 0 : 0 }}>
-                  <Blob color={d ? (d.look?.color ?? colorFor(d.wallet)) : c.line} hat={d?.look?.hat} size={84} mood={won ? 'happy' : lost ? 'sad' : speaking ? 'talk' : d ? 'happy' : 'sleep'} crown={won} mic={!!speaking} />
+                  <Blob color={d ? (d.look?.color ?? colorFor(d.wallet)) : c.line} hat={d?.look?.hat} skin={d?.look?.skin} eyes={d?.look?.eyes} effect={d?.look?.effect} size={84} mood={won ? 'happy' : lost ? 'sad' : speaking ? 'talk' : d ? 'happy' : 'sleep'} crown={won} mic={!!speaking} />
                   <Text style={{ fontFamily: f.black, color: sideDeep(k), letterSpacing: 1.5 }}>{sideName(k)}</Text>
                   <Text style={{ fontFamily: f.bold, color: c.ink, fontSize: 16 }} numberOfLines={1}>
                     {d?.name ?? 'Open seat'}
@@ -268,7 +268,7 @@ export default function RoomScreen() {
         {speeches.length ? <Label>Transcript</Label> : null}
         {speeches.map((sp) => (
           <View key={sp.id} style={{ flexDirection: sp.side === 'pro' ? 'row' : 'row-reverse', gap: 8, alignItems: 'flex-end' }}>
-            <Blob color={show[sp.side] ? (show[sp.side]!.look?.color ?? colorFor(show[sp.side]!.wallet)) : sideColor(sp.side)} hat={show[sp.side]?.look?.hat} size={36} mood="talk" bounce={false} />
+            <Blob color={show[sp.side] ? (show[sp.side]!.look?.color ?? colorFor(show[sp.side]!.wallet)) : sideColor(sp.side)} hat={show[sp.side]?.look?.hat} skin={show[sp.side]?.look?.skin} eyes={show[sp.side]?.look?.eyes} size={36} mood="talk" bounce={false} />
             <View style={{ flex: 1, backgroundColor: sideSoft(sp.side), borderRadius: 22, borderWidth: 3, borderColor: sideColor(sp.side), padding: 12, gap: 4 }}>
               <Text style={{ fontFamily: f.black, fontSize: 11, color: sideDeep(sp.side), letterSpacing: 1.2 }}>
                 {sideName(sp.side)} · ROUND {sp.round} · AI VOICE

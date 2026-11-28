@@ -37,7 +37,7 @@ export function RoomCard({ show }: { show: Show }) {
         <Text style={{ fontFamily: f.bold, fontSize: 18, color: c.ink, lineHeight: 23 }}>{show.topic}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Blob color={show.pro ? (show.pro.look?.color ?? colorFor(show.pro.wallet)) : c.line} hat={show.pro?.look?.hat} size={34} mood={show.winner === 1 ? 'happy' : show.winner === 2 ? 'sad' : 'happy'} bounce={false} crown={show.winner === 1} />
+            <Blob color={show.pro ? (show.pro.look?.color ?? colorFor(show.pro.wallet)) : c.line} hat={show.pro?.look?.hat} skin={show.pro?.look?.skin} eyes={show.pro?.look?.eyes} size={34} mood={show.winner === 1 ? 'happy' : show.winner === 2 ? 'sad' : 'happy'} bounce={false} crown={show.winner === 1} />
             <Text style={{ fontFamily: f.bold, color: c.proDeep, flexShrink: 1 }} numberOfLines={1}>
               {show.pro?.name ?? 'Open seat'}
             </Text>
@@ -47,7 +47,7 @@ export function RoomCard({ show }: { show: Show }) {
             <Text style={{ fontFamily: f.bold, color: c.contraDeep, flexShrink: 1, textAlign: 'right' }} numberOfLines={1}>
               {show.contra?.name ?? 'Open seat'}
             </Text>
-            <Blob color={show.contra ? (show.contra.look?.color ?? colorFor(show.contra.wallet)) : c.line} hat={show.contra?.look?.hat} size={34} mood={show.winner === 2 ? 'happy' : show.winner === 1 ? 'sad' : 'happy'} bounce={false} crown={show.winner === 2} />
+            <Blob color={show.contra ? (show.contra.look?.color ?? colorFor(show.contra.wallet)) : c.line} hat={show.contra?.look?.hat} skin={show.contra?.look?.skin} eyes={show.contra?.look?.eyes} size={34} mood={show.winner === 2 ? 'happy' : show.winner === 1 ? 'sad' : 'happy'} bounce={false} crown={show.winner === 2} />
           </View>
         </View>
         {pp + pc > 0 ? (

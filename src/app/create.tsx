@@ -93,7 +93,7 @@ export default function Create() {
       <View>
         <Label>Your name on stage</Label>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {account ? <Blob color={look.data?.color ?? colorFor(account.address)} size={44} hat={look.data?.hat} bounce={false} /> : null}
+          {account ? <Blob color={look.data?.color ?? colorFor(account.address)} size={44} hat={look.data?.hat} skin={look.data?.skin} eyes={look.data?.eyes} effect={look.data?.effect} bounce={false} /> : null}
           <TextInput value={name} onChangeText={setName} maxLength={24} placeholder="e.g. Cocoanut" placeholderTextColor={c.muted} style={[s.input, { flex: 1 }]} />
         </View>
       </View>

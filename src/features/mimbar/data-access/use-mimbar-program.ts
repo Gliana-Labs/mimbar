@@ -30,6 +30,8 @@ import {
   getPlaceBetInstructionAsync,
   getRegisterVoiceInstructionAsync,
   TREASURY_WALLET,
+  findItemPda,
+  getBuyItemInstructionAsync,
 } from '@project/anchor'
 import { ataOf, hexToBytes, sha256, toBase } from './mimbar-chain'
 import type { Side } from './mimbar-api'
@@ -174,6 +176,23 @@ export function useMimbarProgram() {
             kind: a.kind === 'clone' ? 1 : 0,
             callsign,
             voiceHash: hexToBytes(a.voiceHash),
+          }),
+        ]
+      }),
+    ),
+    // Buys a shop cosmetic: pays its SKR price (program constant ITEM_PRICES) to TREASURY_WALLET and creates the Item
+    // record that proves ownership.
+    buyItem: m((a: { itemId: number; mint: string }) =>
+      send(async (signer) => {
+        const mint = address(a.mint)
+        return [
+          await getBuyItemInstructionAsync({
+            buyer: signer,
+            mint,
+            item: (await findItemPda({ buyer: signer.address, itemId: a.itemId }))[0],
+            buyerToken: await ataOf(signer.address, mint),
+            treasury: await ataOf(TREASURY_WALLET, mint),
+            itemId: a.itemId,
           }),
         ]
       }),
