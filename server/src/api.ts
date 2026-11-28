@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
 import { address } from '@solana/kit';
 import { betWindowMs } from './env';
-import { addCommunityTopic, ACTIVE_PHASES, EngineError, ensureDailyTopics, ensureModeTopics, publicShow, syncRoom, type SyncInput } from './engine';
+import { addCommunityTopic, ACTIVE_PHASES, checkText, EngineError, ensureDailyTopics, ensureModeTopics, publicShow, syncRoom, type SyncInput } from './engine';
 import { challenge, digitsOf, verify, walletOf } from './auth';
 import { depsOf, type App } from './deps';
-import { faucet, hex, ownedItems, sha256, usdcBalance } from './chain';
-import { USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
+import { faucet, hex, ownedItems, ownsBeat, sha256, usdcBalance } from './chain';
+import { beatChoices, makeBeat, shareBeat } from './beats';
+import { BEAT_FEE, USDC_MINT, VOICE_FEE_CLONE, VOICE_FEE_DESIGNED } from './generated';
 import { MemoryStore } from './store';
 import { publicModes } from './modes';
 import { newForecast } from './forecast';
@@ -230,6 +231,36 @@ api.post('/api/profile', async (c) => {
   const look = wearOnlyOwned(wanted, owned);
   await putLook(deps.store, wallet, look);
   return c.json(look);
+});
+
+// ── rap beats: the studio's, the shared library, your own; new ones paid on-chain (buy_beat) ──
+api.get('/api/beats', async (c) => {
+  const wallet = c.req.query('wallet') ?? null;
+  return c.json({ ...(await beatChoices(depsOf(c), wallet)), fee: Number(BEAT_FEE) / 1e6 });
+});
+api.post('/api/beats', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const b = (await c.req.json().catch(() => ({}))) as { beatId?: string; prompt?: string; title?: string; share?: boolean };
+  if (!/^[0-9a-f]{32}$/.test(b.beatId ?? '')) return c.json({ error: 'bad_input', detail: 'beatId is 16 bytes in hex' }, 400);
+  const prompt = String(b.prompt ?? '').trim().slice(0, 200);
+  if (prompt.length < 4) return c.json({ error: 'bad_input', detail: 'Describe the beat in a few words.' }, 400);
+  const ok = await checkText(deps, 'topic', prompt).then((r) => r.ok).catch(() => true);
+  if (!ok) return c.json({ error: 'not_allowed', detail: 'That description did not pass the content check.' }, 422);
+  const idBytes = Uint8Array.from(b.beatId!.match(/../g)!.map((h) => parseInt(h, 16)));
+  if (!(await ownsBeat(c.env, wallet, idBytes).catch(() => false))) return c.json({ error: 'not_paid', detail: 'Pay for the beat first (0.50 USDC on Solana).' }, 402);
+  const made = await makeBeat(deps, wallet, b.beatId!, prompt, String(b.title ?? '').replace(/[^\p{L}\p{N} ._'!-]/gu, '').slice(0, 30), Boolean(b.share));
+  if (!made) return c.json({ error: 'beat_failed', detail: 'The music studio could not make it right now. Try again in a minute (you will not pay twice).' }, 502);
+  return c.json(made, 201);
+});
+api.post('/api/beats/:id/share', async (c) => {
+  const deps = depsOf(c);
+  const wallet = await walletOf(c.env, c.req.header('authorization'));
+  if (!wallet) return c.json({ error: 'sign_in' }, 401);
+  const { share } = (await c.req.json().catch(() => ({}))) as { share?: boolean };
+  const b = await shareBeat(deps, wallet, c.req.param('id'), share !== false);
+  return b ? c.json(b) : c.json({ error: 'not_yours' }, 404);
 });
 
 // ── voices (ElevenLabs Create Voices) ──

@@ -61,3 +61,9 @@ pub const ITEM_PRICES: [u64; 14] = [
     30_000_000, 30_000_000, 25_000_000, 20_000_000,
     50_000_000, 60_000_000,
 ];
+
+#[constant]
+pub const BEAT_SEED: &[u8] = b"beat";
+/// A new rap beat made with ElevenLabs Music: 0.50 USDC (6 decimals), to TREASURY_WALLET.
+#[constant]
+pub const BEAT_FEE: u64 = 500_000;

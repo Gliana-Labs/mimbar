@@ -52,6 +52,8 @@ export interface Show {
   mode?: string;
   /** Forecast shows: the line in US cents, and once known the time and price of the outcome (forecast.ts). */
   forecast?: { cents: number; resolveAt?: number; price?: number };
+  /** Rap battles: the beat playing under the verses. */
+  beat?: { id: string; url: string; title: string };
   room: string;
   roomId: string;
   creator: string;

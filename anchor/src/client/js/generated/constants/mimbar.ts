@@ -8,6 +8,10 @@
 
 import { address, type Address, type HasAddress, type ReadonlyUint8Array } from '@solana/kit'
 
+export const BEAT_FEE: bigint = 500000n
+
+export const BEAT_SEED: ReadonlyUint8Array = new Uint8Array([98, 101, 97, 116])
+
 export const BET_SEED: ReadonlyUint8Array = new Uint8Array([98, 101, 116])
 
 export const CONFIG_SEED: ReadonlyUint8Array = new Uint8Array([99, 111, 110, 102, 105, 103])

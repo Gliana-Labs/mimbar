@@ -488,7 +488,7 @@ function toast(kind, text, color) {
 const tok = (b) => (Number(b) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
 const PH0 = { waiting: 'Waiting for an opponent', betting: 'Bets are open', question: 'Round 2 · The host picks', verdict: 'The verdict', over: 'Final result', cancelled: 'Cancelled — refunds open' };
 // Forecast shows wait for the real SOL price (Pyth) after the talking: the verdict line shows the line and a countdown.
-let FC = null, FC_SETTLED = false;
+let FC = null, FC_SETTLED = false, ROOM_BEAT = null;
 const fcLabel = () => { const left = FC.resolveAt ? FC.resolveAt - Date.now() : null; return '🔮 SOL vs $' + (FC.cents / 100).toFixed(2) + ' on Pyth' + (left && left > 0 ? ' · outcome in ' + clock(left) : ' · reading the price…'); };
 const PH = new Proxy(PH0, { get: (o, k) => (k === 'opening' ? 'Round 1 · ' + MD.rounds[0] : k === 'answers' ? 'Round 2 · ' + MD.rounds[1] : k === 'closing' ? 'Round 3 · ' + MD.rounds[2] : k === 'verdict' && FC && !FC_SETTLED ? fcLabel() : o[k]) });
 function clock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
@@ -509,6 +509,7 @@ function render(raw) {
   applyTheme((raw && raw.theme) || 'candy');
   MD = (CFG.modes && CFG.modes[(raw && raw.mode) || 'debate']) || MD;
   FC = raw && raw.forecast ? raw.forecast : null; FC_SETTLED = !!(raw && raw.txs && raw.txs.settle);
+  ROOM_BEAT = raw && raw.beat ? raw.beat.url : null;
   $('sidePro').textContent = MD.sides.pro; $('sideContra').textContent = MD.sides.contra;
   if (!raw || !raw.pro) podPro.setName(MD.sides.pro, '#38BDF8');
   if (!raw || !raw.contra) podCon.setName(MD.sides.contra, '#FF5C8A');
@@ -814,6 +815,8 @@ function rapBeat(on) {
   if (on === beatOn) return; beatOn = on;
   if (!on) { if (beatTimer) clearInterval(beatTimer); beatTimer = null; beatTrack.pause(); return; }
   // A ready-made beat when the studio has one (room picks it by its address, so a show keeps the same track).
+  // The room's own beat when its creator picked one, else a studio beat picked by the room's address.
+  if (ROOM_BEAT) { beatTrack.src = ROOM_BEAT; beatTrack.play().catch(() => {}); return; }
   const beats = CFG.rapBeats || [];
   if (beats.length) { let h = 0; for (const ch of String(room || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; beatTrack.src = beats[h % beats.length]; beatTrack.play().catch(() => {}); return; }
   try { beatCtx = beatCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }

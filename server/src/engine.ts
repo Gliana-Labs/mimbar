@@ -7,7 +7,7 @@ import type { Voices } from './voice';
 import { getLook, houseVoiceId, THEMES, type Look, type Theme } from './look';
 import { MODE_IDS, MODES, modeOf, type ModeId } from './modes';
 import { FORECAST_MS, forecastOutcome, parseForecast } from './forecast';
-import { ensureRapBeats } from './beats';
+import { ensureRapBeats, getBeat } from './beats';
 import type { Room } from './generated';
 import { hex, sameBytes, sha256, STATUS } from './chain';
 
@@ -140,6 +140,8 @@ export interface SyncInput {
   theme?: string;
   /** The show format, chosen by the creator on the first sync (modes.ts). */
   mode?: string;
+  /** Rap battles: the beat id the creator picked (beats.ts: studio, shared, or their own). */
+  beat?: string;
 }
 
 /**
@@ -161,10 +163,14 @@ export async function syncRoom(deps: Deps, input: SyncInput): Promise<Show> {
     // A forecast prompt must be one we made (its id carries the line, and the text must match it exactly).
     const fc = md0.outcome ? parseForecast(input.topicId, input.topic) : null;
     if (md0.outcome && !fc) throw new EngineError('bad_forecast', 'A forecast room needs a forecast prompt from the studio.', 400);
+    // Rap: the creator's beat, if it is one they may use (the studio's, a shared one, or their own).
+    const bt = md0.id === 'rap' && input.beat ? await getBeat(deps, input.beat).catch(() => null) : null;
+    const beat = bt && (bt.shared || bt.by === room.creator) ? { id: bt.id, url: bt.url, title: bt.title } : undefined;
     show = {
       theme,
       mode: md0.id,
       ...(fc ? { forecast: { cents: fc.cents } } : {}),
+      ...(beat ? { beat } : {}),
       room: input.room,
       roomId: room.roomId.toString(),
       creator: room.creator,

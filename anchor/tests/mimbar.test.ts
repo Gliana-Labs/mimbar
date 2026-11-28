@@ -32,6 +32,8 @@ import {
   findVaultPda,
   findVoicePda,
   findItemPda,
+  findBeatPda,
+  getBuyBeatInstructionAsync,
   getBuyItemInstructionAsync,
   getItemDecoder,
   USDC_MINT,
@@ -472,5 +474,23 @@ describe('shop', () => {
     const poor = await player(SKR(10))
     await expect(buy(poor, 3, treasury)).rejects.toThrow(/insufficient funds/)
     expect(svm.getAccount((await findItemPda({ buyer: poor.kp.address, itemId: 3 }))[0]).exists).toBe(false)
+  })
+})
+
+describe('beats', () => {
+  it('a new beat costs 0.50 USDC to TREASURY_WALLET, once per beat id; never in SKR', async () => {
+    const usdc = await putMint(admin.address, USDC_MINT)
+    const p = await player()
+    const pUsdc = await putTokenAccount(p.kp.address, 2_000_000n, usdc)
+    const treasury = await putTokenAccount(TREASURY_WALLET, 0n, usdc)
+    const id = new Uint8Array(16).fill(7)
+    const buy = async (beatId: Uint8Array, payMint: Address = usdc, from = pUsdc, to = treasury) =>
+      send(p.kp, [await getBuyBeatInstructionAsync({ buyer: p.kp, mint: payMint, beat: (await findBeatPda({ buyer: p.kp.address, beatId }))[0], buyerToken: from, treasury: to, beatId })])
+    await buy(id)
+    expect(balance(treasury)).toBe(500_000n)
+    await expect(buy(id)).rejects.toThrow(/already in use/)
+    await expect(buy(new Uint8Array(16).fill(8), mint, p.ata, await putTokenAccount(TREASURY_WALLET, 0n))).rejects.toThrow(/NotUsdc/)
+    await expect(buy(new Uint8Array(16).fill(9), usdc, pUsdc, await putTokenAccount(admin.address, 0n, usdc))).rejects.toThrow(/NotTreasury/)
+    expect(balance(pUsdc)).toBe(1_500_000n)
   })
 })

@@ -57,6 +57,11 @@ pub mod mimbar {
         instructions::shop::handle_buy_item(ctx, item_id)
     }
 
+    /// Pays for a new rap beat (BEAT_FEE in USDC to TREASURY_WALLET); the server then makes it once for this id.
+    pub fn buy_beat(ctx: Context<BuyBeat>, beat_id: [u8; 16]) -> Result<()> {
+        instructions::music::handle_buy_beat(ctx, beat_id)
+    }
+
     /// Opens a room on one side of a topic and puts the creator's stake in the room's vault.
     pub fn create_room(ctx: Context<CreateRoom>, room_id: u64, topic_hash: [u8; 32], side: u8, reason_hash: [u8; 32], stake: u64) -> Result<()> {
         instructions::room::handle_create_room(ctx, room_id, topic_hash, side, reason_hash, stake)

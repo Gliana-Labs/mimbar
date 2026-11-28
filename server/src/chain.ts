@@ -24,6 +24,7 @@ import {
   findVaultPda,
   findVoicePda,
   findItemPda,
+  findBeatPda,
   getVoiceDecoder,
   USDC_MINT,
   getCreateRoomInstructionAsync,
@@ -269,6 +270,13 @@ export async function ownedItems(env: Env, wallet: string, count: number): Promi
 /** True when the wallet has the Item record for this shop item (bought it). */
 export async function ownsItem(env: Env, wallet: string, itemId: number): Promise<boolean> {
   const [pda] = await findItemPda({ buyer: address(wallet), itemId });
+  const { value } = await rpcFor(env).getAccountInfo(pda, { encoding: 'base64' }).send();
+  return value !== null;
+}
+
+/** True when the wallet paid for this beat id (its on-chain Beat record exists, music.rs). */
+export async function ownsBeat(env: Env, wallet: string, beatId: Uint8Array): Promise<boolean> {
+  const [pda] = await findBeatPda({ buyer: address(wallet), beatId });
   const { value } = await rpcFor(env).getAccountInfo(pda, { encoding: 'base64' }).send();
   return value !== null;
 }

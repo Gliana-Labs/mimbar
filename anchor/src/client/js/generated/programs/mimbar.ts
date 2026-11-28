@@ -35,6 +35,7 @@ import {
   type SelfPlanAndSendFunctions,
 } from '@solana/kit/program-client-core'
 import {
+  getBeatCodec,
   getBetCodec,
   getConfigCodec,
   getItemCodec,
@@ -42,6 +43,8 @@ import {
   getStatsCodec,
   getVoiceCodec,
   getVoteCodec,
+  type Beat,
+  type BeatArgs,
   type Bet,
   type BetArgs,
   type Config,
@@ -58,6 +61,7 @@ import {
   type VoteArgs,
 } from '../accounts'
 import {
+  getBuyBeatInstructionAsync,
   getBuyItemInstructionAsync,
   getCancelRoomInstruction,
   getCastVoteInstructionAsync,
@@ -72,6 +76,7 @@ import {
   getSetConfigInstructionAsync,
   getSettleInstructionAsync,
   getStartShowInstructionAsync,
+  parseBuyBeatInstruction,
   parseBuyItemInstruction,
   parseCancelRoomInstruction,
   parseCastVoteInstruction,
@@ -86,6 +91,7 @@ import {
   parseSetConfigInstruction,
   parseSettleInstruction,
   parseStartShowInstruction,
+  type BuyBeatAsyncInput,
   type BuyItemAsyncInput,
   type CancelRoomInput,
   type CastVoteAsyncInput,
@@ -95,6 +101,7 @@ import {
   type CreateRoomAsyncInput,
   type InitConfigAsyncInput,
   type JoinRoomAsyncInput,
+  type ParsedBuyBeatInstruction,
   type ParsedBuyItemInstruction,
   type ParsedCancelRoomInstruction,
   type ParsedCastVoteInstruction,
@@ -116,6 +123,7 @@ import {
   type StartShowAsyncInput,
 } from '../instructions'
 import {
+  findBeatPda,
   findBetPda,
   findConfigPda,
   findItemPda,
@@ -130,6 +138,7 @@ export const MIMBAR_PROGRAM_ADDRESS =
   'EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo' as Address<'EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo'>
 
 export enum MimbarAccount {
+  Beat,
   Bet,
   Config,
   Item,
@@ -141,6 +150,15 @@ export enum MimbarAccount {
 
 export function identifyMimbarAccount(account: { data: ReadonlyUint8Array } | ReadonlyUint8Array): MimbarAccount {
   const data = 'data' in account ? account.data : account
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([235, 159, 18, 130, 142, 193, 144, 13])),
+      0,
+    )
+  ) {
+    return MimbarAccount.Beat
+  }
   if (
     containsBytes(
       data,
@@ -211,6 +229,7 @@ export function identifyMimbarAccount(account: { data: ReadonlyUint8Array } | Re
 }
 
 export enum MimbarInstruction {
+  BuyBeat,
   BuyItem,
   CancelRoom,
   CastVote,
@@ -231,6 +250,15 @@ export function identifyMimbarInstruction(
   instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
 ): MimbarInstruction {
   const data = 'data' in instruction ? instruction.data : instruction
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([161, 52, 15, 80, 67, 181, 119, 184])),
+      0,
+    )
+  ) {
+    return MimbarInstruction.BuyBeat
+  }
   if (
     containsBytes(
       data,
@@ -364,6 +392,7 @@ export function identifyMimbarInstruction(
 }
 
 export type ParsedMimbarInstruction<TProgram extends string = 'EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo'> =
+  | ({ instructionType: MimbarInstruction.BuyBeat } & ParsedBuyBeatInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.BuyItem } & ParsedBuyItemInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.CancelRoom } & ParsedCancelRoomInstruction<TProgram>)
   | ({ instructionType: MimbarInstruction.CastVote } & ParsedCastVoteInstruction<TProgram>)
@@ -384,6 +413,10 @@ export function parseMimbarInstruction<TProgram extends string>(
 ): ParsedMimbarInstruction<TProgram> {
   const instructionType = identifyMimbarInstruction(instruction)
   switch (instructionType) {
+    case MimbarInstruction.BuyBeat: {
+      assertIsInstructionWithAccounts(instruction)
+      return { instructionType: MimbarInstruction.BuyBeat, ...parseBuyBeatInstruction(instruction) }
+    }
     case MimbarInstruction.BuyItem: {
       assertIsInstructionWithAccounts(instruction)
       return { instructionType: MimbarInstruction.BuyItem, ...parseBuyItemInstruction(instruction) }
@@ -458,6 +491,7 @@ export type MimbarPlugin = {
 }
 
 export type MimbarPluginAccounts = {
+  beat: ReturnType<typeof getBeatCodec> & SelfFetchFunctions<BeatArgs, Beat>
   bet: ReturnType<typeof getBetCodec> & SelfFetchFunctions<BetArgs, Bet>
   config: ReturnType<typeof getConfigCodec> & SelfFetchFunctions<ConfigArgs, Config>
   item: ReturnType<typeof getItemCodec> & SelfFetchFunctions<ItemArgs, Item>
@@ -468,6 +502,10 @@ export type MimbarPluginAccounts = {
 }
 
 export type MimbarPluginInstructions = {
+  buyBeat: (
+    input: BuyBeatAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getBuyBeatInstructionAsync> & SelfPlanAndSendFunctions
   buyItem: (
     input: BuyItemAsyncInput,
     config?: { programAddress?: Address | HasAddress },
@@ -527,6 +565,7 @@ export type MimbarPluginInstructions = {
 }
 
 export type MimbarPluginPdas = {
+  beat: typeof findBeatPda
   config: typeof findConfigPda
   item: typeof findItemPda
   vote: typeof findVotePda
@@ -546,6 +585,7 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
     return extendClient(client, {
       mimbar: <MimbarPlugin>{
         accounts: {
+          beat: addSelfFetchFunctions(client, getBeatCodec()),
           bet: addSelfFetchFunctions(client, getBetCodec()),
           config: addSelfFetchFunctions(client, getConfigCodec()),
           item: addSelfFetchFunctions(client, getItemCodec()),
@@ -555,6 +595,13 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
           vote: addSelfFetchFunctions(client, getVoteCodec()),
         },
         instructions: {
+          buyBeat: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getBuyBeatInstructionAsync(input, {
+                programAddress: instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
           buyItem: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
@@ -655,6 +702,8 @@ export function mimbarProgram(config: { programAddress?: Address | HasAddress } 
             ),
         },
         pdas: {
+          beat: (seeds, pdaConfig) =>
+            findBeatPda(seeds, { programAddress: pdaConfig?.programAddress ?? config.programAddress }),
           config: (pdaConfig) => findConfigPda({ programAddress: pdaConfig?.programAddress ?? config.programAddress }),
           item: (seeds, pdaConfig) =>
             findItemPda(seeds, { programAddress: pdaConfig?.programAddress ?? config.programAddress }),

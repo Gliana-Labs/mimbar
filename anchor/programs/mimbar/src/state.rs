@@ -103,3 +103,13 @@ pub struct Item {
     pub bought_at: i64,
     pub bump: u8,
 }
+
+/// A paid-for rap beat (music.rs): its existence lets the server make the beat once for this id.
+#[account]
+#[derive(InitSpace)]
+pub struct Beat {
+    pub owner: Pubkey,
+    pub beat_id: [u8; 16],
+    pub bought_at: i64,
+    pub bump: u8,
+}

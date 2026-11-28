@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from './beat'
 export * from './bet'
 export * from './config'
 export * from './item'
