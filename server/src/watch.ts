@@ -194,7 +194,7 @@ const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THR
 const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
 for (const side of [-1, 1]) {
   // z 5.2: in front of every stage's props, including the Keraton pavilion's front pillars (z 3.6).
-  const bb = new THREE.Group(); bb.position.set(side * 7.1, 6.0, 5.2); bb.scale.setScalar(0.78); bb.lookAt(0, 5.2, 19); billboard.add(bb);
+  const bb = new THREE.Group(); bb.position.set(side * 5.7, 6.3, 5.2); bb.scale.setScalar(0.66); bb.lookAt(0, 5.2, 19); billboard.add(bb);
   const bframe = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.1, 0.18), toon(0xFFFFFF)); bb.add(bframe);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.84), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.1; bb.add(face);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -2.6, -0.05); bb.add(pole);
