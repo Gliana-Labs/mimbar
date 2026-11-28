@@ -36,8 +36,8 @@ export default function SponsorScreen() {
             {d.link ? <GameButton label={`Visit ${new URL(d.link).hostname} ↗`} color={c.host} deep={c.hostDeep} onPress={() => void openURL(d.link!)} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {d.paid ? <Chip label={`💰 ${(d.paid / 1e6).toFixed(2)} USDC paid`} /> : null}
-              {d.rank ? <Chip label={`📺 ${d.quota ?? 0} shows left`} /> : null}
-              {d.rank ? <Chip label={`🎬 ${d.shown ?? 0} shows so far`} /> : null}
+              {d.paid ? <Chip label={`📺 ${d.quota ?? 0} shows left`} /> : null}
+              {d.paid ? <Chip label={`🎬 ${d.shown ?? 0} shows so far`} /> : null}
             </View>
             <Label>Rooms its banner was in</Label>
             {d.roomsShown.length ? (

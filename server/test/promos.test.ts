@@ -38,5 +38,6 @@ describe('sponsor leaderboard', () => {
     const list = await activeAds(d);
     expect(list.map((x) => x.id)).toEqual(['c', 'b', 'a']); // c boosted on top for now
     expect([rankOf(list, 'b'), rankOf(list, 'c'), rankOf(list, 'a')]).toEqual([1, 2, 3]);
+    expect(rankOf(list, HOUSE_ADS[0].id)).toBe(4); // house sponsors rank after every paid one
   });
 });

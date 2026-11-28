@@ -85,7 +85,14 @@ export async function assignSponsor(deps: Deps, room?: string): Promise<Ad> {
   const now = deps.now();
   const live = ads.filter((a) => (a.quota ?? 0) > 0).sort((a, b) => Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now) || (a.shown ?? 0) - (b.shown ?? 0));
   const pick = live[0];
-  if (!pick) return HOUSE_ADS[Math.floor(now / 60000) % HOUSE_ADS.length];
+  if (!pick) {
+    const h = HOUSE_ADS[Math.floor(now / 60000) % HOUSE_ADS.length];
+    if (room) {
+      const prev = JSON.parse((await deps.store.getKey(houseRooms(h.id)).catch(() => null)) ?? '[]') as string[];
+      await deps.store.putKey(houseRooms(h.id), JSON.stringify([room, ...prev].slice(0, 20)), YEARS_S);
+    }
+    return h;
+  }
   pick.quota = (pick.quota ?? 0) - 1;
   pick.shown = (pick.shown ?? 0) + 1;
   if (room) pick.rooms = [room, ...(pick.rooms ?? [])].slice(0, 20);
@@ -108,11 +115,18 @@ export async function applyBoost(deps: Deps, wallet: string, idHex: string, room
  * House sponsors: Gliana Labs' own products, always listed AFTER the paid ads (a paying sponsor always comes first),
  * labelled as ours so nobody mistakes them for a third party.
  */
-/** Leaderboard rank (1 = most paid) among paid listings, ignoring boosts; 0 for house sponsors. */
+/**
+ * Leaderboard rank (1 = most paid), ignoring boosts. Paid listings rank first; the house sponsors follow them (so with
+ * no paid sponsor yet they hold #1 and #2, and the first real sponsor moves above them).
+ */
 export function rankOf(ads: Ad[], id: string): number {
   const paid = ads.filter((a) => a.owner).sort((a, b) => (b.paid ?? 0) - (a.paid ?? 0) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
-  return paid.findIndex((a) => a.id === id) + 1;
+  const i = paid.findIndex((a) => a.id === id);
+  if (i >= 0) return i + 1;
+  const h = HOUSE_ADS.findIndex((a) => a.id === id);
+  return h >= 0 ? paid.length + h + 1 : 0;
 }
+const houseRooms = (id: string) => `houserooms:${id}`;
 
 export const HOUSE_ADS: Ad[] = [
   { id: 'house-glianaai', text: 'GlianaAI: one API, 150+ AI models, pay per call. Powers the voices and words on this stage.', by: 'From Gliana Labs', link: 'https://ai.glianalabs.com/', until: 0 },
@@ -124,15 +138,16 @@ export async function sponsorDetail(deps: Deps, id: string) {
   const ads = await activeAds(deps);
   const ad = ads.find((a) => a.id === id) ?? HOUSE_ADS.find((a) => a.id === id);
   if (!ad) return null;
-  const rooms = (await Promise.all((ad.rooms ?? []).slice(0, 12).map((r) => deps.store.getShow(r).catch(() => null))))
+  const ids = ad.owner ? (ad.rooms ?? []) : (JSON.parse((await deps.store.getKey(houseRooms(ad.id)).catch(() => null)) ?? '[]') as string[]);
+  const rooms = (await Promise.all(ids.slice(0, 12).map((r) => deps.store.getShow(r).catch(() => null))))
     .filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ room: x.room, topic: x.topic, mode: x.mode ?? 'debate', phase: x.phase, winner: x.winner }));
-  return { ...ad, owner: undefined, rank: ad.owner ? rankOf(ads, ad.id) : 0, sponsors: ads.length, roomsShown: rooms };
+  return { ...ad, owner: undefined, rank: rankOf(ads, ad.id), sponsors: ads.length + HOUSE_ADS.length, roomsShown: rooms };
 }
 
 export async function shownAds(deps: Deps): Promise<(Ad & { rank: number })[]> {
   const ads = await activeAds(deps);
-  return [...ads.map((a) => ({ ...a, rank: rankOf(ads, a.id) })), ...HOUSE_ADS.map((a) => ({ ...a, rank: 0 }))];
+  return [...ads.map((a) => ({ ...a, rank: rankOf(ads, a.id) })), ...HOUSE_ADS.map((a) => ({ ...a, rank: rankOf(ads, a.id) }))];
 }
 
 /** Records a paid boost on one of the wallet's own running ads. Returns when the boost ends. */

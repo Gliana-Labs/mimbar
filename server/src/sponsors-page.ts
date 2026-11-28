@@ -55,7 +55,7 @@ ${NAV_CSS}
 /** /sponsors/<id>: one sponsor: rank, message, link, what it paid, its show quota, and the rooms its banner was in. */
 export function sponsorDetailPage(d: Ad & { rank: number; sponsors: number; roomsShown: { room: string; topic: string; mode: string; phase: string }[] }): string {
   const host = d.link ? new URL(d.link).hostname : '';
-  const badge = d.rank === 1 ? '🥇 #1' : d.rank === 2 ? '🥈 #2' : d.rank === 3 ? '🥉 #3' : d.rank ? `#${d.rank}` : 'House sponsor';
+  const badge = d.rank === 1 ? '🥇 #1' : d.rank === 2 ? '🥈 #2' : d.rank === 3 ? '🥉 #3' : d.rank ? `#${d.rank}` : '';
   const rooms = d.roomsShown.length
     ? d.roomsShown.map((r) => `<a class="card" href="/watch/${encodeURIComponent(r.room)}${r.phase === 'over' ? '?replay=1' : ''}"><p>${esc(r.topic)}</p><small>${esc(r.mode)} · ${esc(r.phase)}</small></a>`).join('')
     : '<div class="card"><p>No rooms yet: its banner goes up on the next rooms to go on air.</p></div>';
@@ -78,7 +78,7 @@ h2 { font-size:28px; margin:36px 0 12px; }
 .list p { margin:0; font-weight:600; } .list small { color:var(--muted); }
 .note { margin-top:28px; color:var(--ink2); } .note a { color:var(--hostD); font-weight:700; }
 </style></head><body>${navHtml('sponsors')}<main>
-<span class="rank">${badge}${d.rank ? ` of ${d.sponsors}` : ''}</span>
+${badge ? `<span class="rank">${badge} of ${d.sponsors}</span>` : ''}
 <h1>${esc(d.by)}</h1>
 <p class="msg">${esc(d.text)}</p>
 ${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
