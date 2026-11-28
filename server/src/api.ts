@@ -251,7 +251,7 @@ api.post('/api/voices/design', async (c) => {
     await deps.store.putKey(PLAN_KEY, '', 1).catch(() => undefined); // it works again (plan upgraded): voices back on
     return c.json({ previews, sample: SAMPLE });
   } catch (err) {
-    console.error('design', err);
+    console.error('design', String((err as Error)?.message ?? err));
     if (await planBlocked(deps.store, err)) return c.json(PLAN_OFF, 503);
     return c.json({ error: 'design_failed', detail: 'ElevenLabs could not design that voice. Try another description.' }, 502);
   }
@@ -273,7 +273,7 @@ api.post('/api/voices/save', async (c) => {
     await replaceVoice(deps, wallet, { voiceId, kind: 'designed', name, description: String(b.description ?? '').slice(0, 400) });
     return c.json({ kind: 'designed', name, voiceHash: hex(await sha256(voiceId)) }, 201);
   } catch (err) {
-    console.error('save', err);
+    console.error('save', String((err as Error)?.message ?? err));
     return c.json({ error: 'save_failed', detail: 'Could not save the voice. Try again.' }, 502);
   }
 });
@@ -319,7 +319,7 @@ api.post('/api/voices/clone', async (c) => {
     await replaceVoice(deps, wallet, { voiceId, kind: 'clone', name, description: 'Cloned from the owner\'s own recording, with spoken consent' });
     return c.json({ kind: 'clone', name, voiceHash: hex(await sha256(voiceId)) }, 201);
   } catch (err) {
-    console.error('clone', err);
+    console.error('clone', String((err as Error)?.message ?? err));
     if (await planBlocked(deps.store, err)) return c.json(PLAN_OFF, 503);
     return c.json({ error: 'clone_failed', detail: 'ElevenLabs could not clone this recording. Try a quieter room.' }, 502);
   }
