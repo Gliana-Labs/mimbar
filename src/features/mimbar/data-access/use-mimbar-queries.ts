@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useState } from 'react'
+import { address, createSolanaRpc } from '@solana/kit'
+import { getSeekerGenesisTokens } from '@solana-mobile/skr-genesis-token'
 import * as api from './mimbar-api'
 import { hasVoted, readMyBet, readRoom, readStats, readVoice, tokenBalance } from './mimbar-chain'
 
@@ -109,4 +111,21 @@ export function useLookOptions() {
 export function useMyLook() {
   const { account } = useMobileWallet()
   return useQuery({ enabled: !!account, queryKey: ['mimbar', 'look', account?.address], queryFn: () => api.getLook(account!.address) })
+}
+
+/**
+ * Seeker Genesis Token: the soulbound-ish NFT every Seeker phone mints. It only exists on MAINNET, so this is a
+ * read-only check there (Solana Mobile's own package, which verifies group membership), separate from the devnet
+ * game. Holders get the Seeker badge.
+ */
+const MAINNET_RPC = 'https://api.mainnet-beta.solana.com'
+export function useSeekerGenesis() {
+  const { account } = useMobileWallet()
+  return useQuery({
+    enabled: !!account,
+    queryKey: ['seeker-genesis', account?.address],
+    queryFn: async () => (await getSeekerGenesisTokens(createSolanaRpc(MAINNET_RPC), address(account!.address))).map((t) => String(t.mint)),
+    staleTime: 3600_000,
+    retry: 1,
+  })
 }

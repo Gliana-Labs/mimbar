@@ -1,11 +1,11 @@
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useMyLook, useMyProfile, useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
+import { useMyLook, useMyProfile, useRooms, useSeekerGenesis } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { short } from '../../features/mimbar/data-access/mimbar-chain'
 import { AppHeader } from '../../features/mimbar/ui/header'
 import { Blob } from '../../features/mimbar/ui/blob'
-import { Body, Card, GameButton, Label, Small } from '../../features/mimbar/ui/kit'
+import { Body, Card, Chip, GameButton, Label, Small } from '../../features/mimbar/ui/kit'
 import { RoomCard } from '../../features/mimbar/ui/room-card'
 import { c, colorFor, f } from '../../features/mimbar/ui/theme'
 
@@ -14,6 +14,7 @@ export default function Me() {
   const { account, connect, disconnect } = useMobileWallet()
   const profile = useMyProfile()
   const look = useMyLook()
+  const sgt = useSeekerGenesis()
   const rooms = useRooms('all', account?.address)
   if (!account) {
     return (
@@ -43,6 +44,11 @@ export default function Me() {
           </Pressable>
           <Text style={{ fontFamily: f.black, fontSize: 22, color: c.ink }}>{look.data?.name || short(account.address)}</Text>
           <Text style={{ fontFamily: f.bold, fontSize: 15, color: c.hostDeep }}>{tier} · rating {rating}</Text>
+          {sgt.data?.length ? (
+            <Pressable onPress={() => void Linking.openURL(`https://explorer.solana.com/address/${sgt.data![0]}`)} accessibilityRole="link">
+              <Chip label="✦ Seeker Genesis holder" color="#fff" bg="#0F766E" />
+            </Pressable>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
             {(
               [
