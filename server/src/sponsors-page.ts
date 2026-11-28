@@ -14,7 +14,11 @@ export function sponsorsPage(ads: Ad[], fee: number): string {
           const host = a.link ? new URL(a.link).hostname : '';
           const left = a.until ? Math.max(0, Math.round((a.until - Date.now()) / 3.6e6)) : 0;
           const star = (a.featuredUntil ?? 0) > Date.now() ? '⭐ FEATURED · ' : '';
-          return `<div class="card${star ? ' star' : ''}"><small>${star}📣 ${esc(a.by)}${a.until ? ` · ${left}h left` : ''}</small><p>${esc(a.text)}</p>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${esc(host)} ↗</a>` : ''}</div>`;
+          // The whole row is the link when the sponsor has one.
+          const inner = `<small>${star}📣 ${esc(a.by)}${a.until ? ` · ${left}h left` : ''}</small><p>${esc(a.text)}</p>${a.link ? `<u>${esc(host)} ↗</u>` : ''}`;
+          return a.link
+            ? `<a class="card${star ? ' star' : ''}" href="${esc(a.link)}" target="_blank" rel="noopener nofollow sponsored">${inner}</a>`
+            : `<div class="card${star ? ' star' : ''}">${inner}</div>`;
         })
         .join('')
     : '<div class="card"><p>No sponsors right now. Yours could be the first.</p></div>';
@@ -34,7 +38,7 @@ main { max-width:880px; margin:0 auto; padding:28px 16px 64px; } h1 { font-size:
 .grid .card p { margin:0; }
 @media (max-width:700px) { .grid .card { grid-template-columns:1fr; gap:4px; } }
 .card.star { border-color:var(--gold); box-shadow:0 5px 0 var(--goldD); } .card { background:#fff; border:4px solid var(--line); border-radius:22px; padding:14px 16px; } .card small { color:var(--muted); font-weight:700; letter-spacing:.06em; }
-.card p { font-size:18px; font-weight:600; margin:8px 0; } .card a { color:var(--hostD); font-weight:700; }
+.card p { font-size:18px; font-weight:600; margin:8px 0; } a.card { text-decoration:none; color:inherit; } a.card:hover { background:#FFF3CC; } .card u { color:var(--hostD); font-weight:700; }
 .note { background:#FFF3CC; border:3px solid var(--gold); border-radius:18px; padding:12px 16px; color:var(--ink2); margin-top:24px; }
 ${NAV_CSS}
 @media (min-width:1700px) { main { max-width:1240px; } body { font-size:18px; } }

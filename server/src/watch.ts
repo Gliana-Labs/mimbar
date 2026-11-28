@@ -185,30 +185,22 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
-// Sponsor billboard (promos.ts): a big still board standing far behind the stage, right of the screen, facing the
-// audience. It shows one sponsor at a time and changes with the corner pill (no sliding text); hidden with no ads.
-const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1600; boardCanvas.height = 640;
+// Sponsor strip (promos.ts): a still gold band along the bottom of the big screen, which every camera shot shows. One
+// sponsor at a time, changed with the corner pill every few seconds; no sliding text (tried 2026-11-28: annoying), no
+// far billboards (covered by the scenery). Hidden when there is no sponsor.
+const boardCanvas = document.createElement('canvas'); boardCanvas.width = 2048; boardCanvas.height = 128;
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
-// Two matching boards, left and right, so the speaker close-ups (which look to one side) still catch one.
-const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
-for (const side of [-1, 1]) {
-  const bb = new THREE.Group(); bb.position.set(side * 10.6, 6.9, -11.5); bb.scale.setScalar(0.62); bb.lookAt(0, 4, 14); billboard.add(bb);
-  const bframe = new THREE.Mesh(new THREE.BoxGeometry(10.8, 4.6, 0.4), toon(0xFFFFFF)); bb.add(bframe);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.21; bb.add(face);
-  for (const x of [-3.6, 3.6]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 10), toon(0xFFFFFF)); post.position.set(x, -5.4, -0.1); bb.add(post); }
-}
+const billboard = new THREE.Mesh(new THREE.PlaneGeometry(12, 0.75), new THREE.MeshBasicMaterial({ map: boardTex })); billboard.position.set(0, -2.22, 0.27); billboard.visible = false; screenGroup.add(billboard);
 function drawBillboard(a) {
   billboard.visible = !!a; if (!a) return;
   const g = boardCanvas.getContext('2d');
-  g.fillStyle = '#FFC93C'; g.fillRect(0, 0, 1600, 640);
-  g.fillStyle = '#2D2150'; roundRect(g, 60, 50, 520, 96, 48); g.fill();
-  g.fillStyle = '#FFC93C'; g.font = '700 54px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📣 SPONSOR', 320, 100);
-  g.fillStyle = '#2D2150'; g.textAlign = 'left'; g.font = '700 74px Fredoka, sans-serif';
-  const words = String(a.text).split(' '), lines = []; let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 1480 && line) { lines.push(line); line = w; } else line = t; }
-  if (line) lines.push(line);
-  lines.slice(0, 4).forEach((l, i) => g.fillText(l, 60, 230 + i * 92));
-  g.font = '600 48px Fredoka, sans-serif'; g.fillText(a.by + (a.link ? ' · ' + new URL(a.link).hostname : ''), 60, 590);
+  g.fillStyle = '#FFC93C'; g.fillRect(0, 0, 2048, 128);
+  g.fillStyle = '#2D2150'; roundRect(g, 24, 22, 270, 84, 42); g.fill();
+  g.fillStyle = '#FFC93C'; g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SPONSOR', 159, 66);
+  g.fillStyle = '#2D2150'; g.textAlign = 'left';
+  let size = 58; const line = a.text + '  ·  ' + a.by + (a.link ? '  ·  ' + new URL(a.link).hostname : '');
+  do { g.font = '700 ' + size + 'px Fredoka, sans-serif'; size -= 2; } while (g.measureText(line).width > 1690 && size > 30);
+  g.fillText(line, 324, 68);
   boardTex.needsUpdate = true;
 }
 // A panel closes the gap under the screen, so backstage is only seen by swinging the camera round.
