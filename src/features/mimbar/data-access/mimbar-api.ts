@@ -1,3 +1,4 @@
+import { File as ExpoFile } from 'expo-file-system';
 /**
  * Mimbar server calls (server/, a Cloudflare Worker). The server holds show content (speeches, questions, the host's
  * reasons), topics and voices; it never moves money. Rooms, bets, votes and claims are wallet transactions
@@ -162,8 +163,9 @@ export const saveVoice = (token: string, generatedVoiceId: string, name: string,
 export const consentCode = (token: string) => call<{ code: string; sentence: string; after: string }>('/api/voices/consent', { method: 'POST', token });
 export function cloneVoice(token: string, uri: string, name: string) {
   const form = new FormData();
-  // React Native's FormData takes a file as { uri, name, type }.
-  form.append('audio', { uri, name: 'voice.m4a', type: 'audio/mp4' } as unknown as Blob);
+  // Expo's fetch refuses React Native's { uri, name, type } parts ("Unsupported FormDataPart", seen 2026-11-28 on a
+  // Seeker); expo-file-system's File is a real Blob, which it sends.
+  form.append('audio', new ExpoFile(uri), 'voice.m4a');
   form.append('name', name);
   return call<MyVoice>('/api/voices/clone', { method: 'POST', token, body: form });
 }
