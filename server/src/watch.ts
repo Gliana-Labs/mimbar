@@ -185,22 +185,36 @@ const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.
 const screenGroup = new THREE.Group(); screenGroup.position.set(0, 5.4, -6.2); scene.add(screenGroup);
 const frame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 5.9, 0.5), toon(0xFFFFFF)); frame.castShadow = true; screenGroup.add(frame);
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBasicMaterial({ map: wallTex })); screen.position.z = 0.26; screenGroup.add(screen);
-// Sponsor strip (promos.ts): a still gold band along the bottom of the big screen, which every camera shot shows. One
-// sponsor at a time, changed with the corner pill every few seconds; no sliding text (tried 2026-11-28: annoying), no
-// far billboards (covered by the scenery). Hidden when there is no sponsor.
-const boardCanvas = document.createElement('canvas'); boardCanvas.width = 2048; boardCanvas.height = 128;
+// Sponsor banners (promos.ts): two still boards on poles, either side of the stage above the crowd stands, standing IN
+// FRONT of the scenery so no prop can cover them (far billboards were hidden by lollipops and pillars; a strip on the big
+// screen sat behind the host's cloud; sliding text was annoying; all tried 2026-11-28). One sponsor at a time, changed
+// with the corner pill; hidden when there is no sponsor.
+const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1500; boardCanvas.height = 600;
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
-const billboard = new THREE.Mesh(new THREE.PlaneGeometry(12, 0.75), new THREE.MeshBasicMaterial({ map: boardTex })); billboard.position.set(0, -2.22, 0.27); billboard.visible = false; screenGroup.add(billboard);
+const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
+for (const side of [-1, 1]) {
+  const bb = new THREE.Group(); bb.position.set(side * 8.6, 6.1, 0.6); bb.lookAt(0, 5.2, 19); billboard.add(bb);
+  const bframe = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.1, 0.18), toon(0xFFFFFF)); bb.add(bframe);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.84), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.1; bb.add(face);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 10), toon(0xFFFFFF)); pole.position.set(side * 2.3, -2.6, -0.05); bb.add(pole);
+}
 function drawBillboard(a) {
   billboard.visible = !!a; if (!a) return;
   const g = boardCanvas.getContext('2d');
-  g.fillStyle = '#FFC93C'; g.fillRect(0, 0, 2048, 128);
-  g.fillStyle = '#2D2150'; roundRect(g, 24, 22, 270, 84, 42); g.fill();
-  g.fillStyle = '#FFC93C'; g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SPONSOR', 159, 66);
+  g.fillStyle = '#FFC93C'; g.fillRect(0, 0, 1500, 600);
+  g.fillStyle = '#2D2150'; roundRect(g, 50, 44, 360, 84, 42); g.fill();
+  g.fillStyle = '#FFC93C'; g.font = '700 48px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SPONSOR', 230, 88);
   g.fillStyle = '#2D2150'; g.textAlign = 'left';
-  let size = 58; const line = a.text + '  ·  ' + a.by + (a.link ? '  ·  ' + new URL(a.link).hostname : '');
-  do { g.font = '700 ' + size + 'px Fredoka, sans-serif'; size -= 2; } while (g.measureText(line).width > 1690 && size > 30);
-  g.fillText(line, 324, 68);
+  let size = 76, lines = [];
+  for (; size >= 44; size -= 4) {
+    g.font = '700 ' + size + 'px Fredoka, sans-serif';
+    lines = []; let line = '';
+    for (const w of String(a.text).split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 1400 && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    if (lines.length * size * 1.15 <= 330) break;
+  }
+  lines.slice(0, 4).forEach((l, i) => g.fillText(l, 50, 200 + i * size * 1.15));
+  g.font = '600 44px Fredoka, sans-serif'; g.fillText(a.by + (a.link ? ' · ' + new URL(a.link).hostname : ''), 50, 555);
   boardTex.needsUpdate = true;
 }
 // A panel closes the gap under the screen, so backstage is only seen by swinging the camera round.
