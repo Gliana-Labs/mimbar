@@ -1,15 +1,20 @@
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { openURL } from 'expo-linking'
+import { useQuery } from '@tanstack/react-query'
+import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { AppHeader } from '../../features/mimbar/ui/header'
-import { Label } from '../../features/mimbar/ui/kit'
+import { Label, Small } from '../../features/mimbar/ui/kit'
 import { RoomList } from '../../features/mimbar/ui/room-card'
-import { c } from '../../features/mimbar/ui/theme'
+import { c, f } from '../../features/mimbar/ui/theme'
 import { Empty } from './rooms'
 
 /** Shows on air now, then the latest results. */
 export default function Live() {
   const live = useRooms('live')
   const done = useRooms('done')
+  const promos = useQuery({ queryKey: ['mimbar', 'promos'], queryFn: api.listPromos })
   return (
     <View style={{ flex: 1 }}>
       <AppHeader subtitle="On air and the latest results" />
@@ -18,6 +23,28 @@ export default function Live() {
         refreshControl={<RefreshControl refreshing={live.isRefetching} onRefresh={() => void Promise.all([live.refetch(), done.refetch()])} tintColor={c.host} />}
       >
         {live.isLoading ? <ActivityIndicator color={c.host} /> : null}
+        {/* Sponsors, where people watch: the top three, tap to open; the full list one tap away. */}
+        {promos.data?.ads.length ? (
+          <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.gold, overflow: 'hidden', backgroundColor: c.goldSoft }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>
+              <Text style={{ fontFamily: f.black, fontSize: 17, color: c.ink, flex: 1 }}>📣 Sponsors</Text>
+              <Pressable onPress={() => router.push('/sponsors')} hitSlop={10} accessibilityRole="link">
+                <Text style={{ fontFamily: f.bold, color: c.goldDeep }}>See all ›</Text>
+              </Pressable>
+            </View>
+            {promos.data.ads.slice(0, 3).map((a) => (
+              <Pressable key={a.id} onPress={() => (a.link ? void openURL(a.link) : router.push('/sponsors'))} accessibilityRole="link">
+                {({ pressed }) => (
+                  <View style={{ paddingHorizontal: 14, paddingVertical: 8, backgroundColor: pressed ? '#FFF3CC' : 'transparent' }}>
+                    <Text style={{ fontFamily: f.bold, color: c.ink }} numberOfLines={1}>{a.text}</Text>
+                    <Small>{`${a.by}${a.link ? ' · ' + a.link.replace(/^https:\/\//, '').replace(/\/$/, '') : ''}`}</Small>
+                  </View>
+                )}
+              </Pressable>
+            ))}
+            <View style={{ height: 6 }} />
+          </View>
+        ) : null}
         <Label>🔴 On air</Label>
         {live.data?.length ? <RoomList rooms={live.data} /> : !live.isLoading ? <Empty text="No show on air. The next one starts when a room fills and bets close." /> : null}
         <Label>Results</Label>
