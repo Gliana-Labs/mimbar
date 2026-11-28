@@ -152,7 +152,7 @@ export default function RoomScreen() {
             <Label>
               Take the {sideName(freeSide)} seat · stake 🪙 {stake}
             </Label>
-            <TextInput value={reason} onChangeText={setReason} multiline maxLength={280} placeholder="Your reason, in your own words" placeholderTextColor={c.muted} style={[s.input, { minHeight: 86, textAlignVertical: 'top' }]} />
+            <TextInput value={reason} onChangeText={setReason} multiline maxLength={280} placeholder={md.reasonHint} placeholderTextColor={c.muted} style={[s.input, { minHeight: 86, textAlignVertical: 'top' }]} />
             <MeOnStage />
             <GameButton
               label={`Join as ${sideName(freeSide)}`}
