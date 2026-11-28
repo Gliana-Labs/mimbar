@@ -120,7 +120,7 @@ export function questionsPrompt(a: { topic: string; pro: string; contra: string;
 }
 
 /** Content check for community topics and players' reasons. */
-export function checkPrompt(kind: 'topic' | 'reason', text: string) {
+export function checkPrompt(kind: 'topic' | 'reason' | 'ad', text: string) {
   return {
     system:
       'You moderate a family-friendly AI battle show (debate, roast, courtroom, pitch, rap) streamed live worldwide. REJECT text that: is about a war, terrorism, ' +
@@ -130,7 +130,9 @@ export function checkPrompt(kind: 'topic' | 'reason', text: string) {
       'debates. ' +
       (kind === 'topic'
         ? 'A topic must be a debatable yes/no statement; when allowed, return it cleaned up as one short statement ending in "?" or ".". '
-        : 'A reason is a player\'s argument for their side; allow strong opinions. ') +
+        : kind === 'ad'
+          ? 'This is a paid SPONSOR message: ordinary advertising for a product, project, app, service or channel is ALLOWED (self-promotion is the point). Reject only the categories above, scams, gambling, adult content, weapons, drugs, financial promises (guaranteed returns) or impersonation of a brand. '
+          : 'A reason is a player\'s argument for their side; allow strong opinions. ') +
       'Reply with JSON only: {"ok":true|false,"reason":"<why, at most 15 words>","cleaned":"<the cleaned text>"}',
     user: text,
   };

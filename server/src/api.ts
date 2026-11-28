@@ -286,7 +286,8 @@ api.post('/api/promos', async (c) => {
       const link = cleanLink(b.link);
       if (b.link && !link) return c.json({ error: 'bad_input', detail: 'The link must be a plain https:// address.' }, 400);
       const about = String(b.about ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
-      const ok = await checkText(deps, 'reason', `${text}${link ? ` (${new URL(link).hostname})` : ''}${about ? ` ${about}` : ''}`).then((r) => r.ok).catch(() => false);
+      // Sponsors get their own check: advertising is the point; harmful content is not.
+      const ok = await checkText(deps, 'ad', `${text}${link ? ` (${new URL(link).hostname})` : ''}${about ? ` ${about}` : ''}`).then((r) => r.ok).catch(() => false);
       if (!ok) return c.json({ error: 'not_allowed', detail: 'That ad did not pass the content check. Your payment is kept: edit the text and send it again.' }, 422);
       const by = String(b.name ?? '').replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 24) || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
       return c.json(await applyAd(deps, wallet, b.promoId!, text, by, link, about || undefined), 201);

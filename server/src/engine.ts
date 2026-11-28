@@ -265,7 +265,7 @@ export async function refreshFromChain(deps: Deps, roomAddr: string): Promise<Sh
 
 // ── content checks ───────────────────────────────────────────────────────────
 
-export async function checkText(deps: Deps, kind: 'topic' | 'reason', text: string): Promise<{ ok: boolean; reason: string; cleaned: string }> {
+export async function checkText(deps: Deps, kind: 'topic' | 'reason' | 'ad', text: string): Promise<{ ok: boolean; reason: string; cleaned: string }> {
   const p = checkPrompt(kind, text.slice(0, 400));
   const out = parseJson<{ ok?: boolean; reason?: string; cleaned?: string }>(await deps.llm.chat(p.system, p.user, { maxTokens: 150, temperature: 0 }));
   return { ok: out.ok === true, reason: String(out.reason ?? ''), cleaned: String(out.cleaned ?? text).slice(0, 160) };
