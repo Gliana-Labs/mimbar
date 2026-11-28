@@ -32,6 +32,8 @@ export interface Speech {
 export interface Show {
   /** Boosted (paid promotion): the room is pinned first until then (ms), 0 if not. */
   featuredUntil?: number
+  /** Micro-USDC boosted while the boost runs (boosted rooms are ordered by it). */
+  boostAmount?: number
   /** Show format (server modes.ts); missing = debate. */
   mode?: string;
   /** Forecast shows: the asset and the line in micro-dollars (old shows: `cents`, SOL), and the outcome time and price once known. */
@@ -203,6 +205,8 @@ export interface Ad {
   featuredUntil?: number
   /** Shows left on room banners (a listing itself never expires). */
   quota?: number
+  /** Micro-USDC boosted while its boost runs. */
+  boost?: number
   shown?: number
   /** Total paid in micro-USDC: the leaderboard. */
   paid?: number

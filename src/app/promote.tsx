@@ -19,6 +19,7 @@ import { friendlyError } from '../features/mimbar/data-access/mimbar-chain'
 import { useMimbarProgram } from '../features/mimbar/data-access/use-mimbar-program'
 import { useMimbarConfig, useMyLook, useRooms, useSession, useUsdc } from '../features/mimbar/data-access/use-mimbar-queries'
 import { Body, Card, GameButton, Label, Small, s } from '../features/mimbar/ui/kit'
+import { BoostAmount } from '../features/mimbar/ui/boost-amount'
 import { c, f } from '../features/mimbar/ui/theme'
 
 const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -47,6 +48,8 @@ export default function PromoteScreen() {
   const [pending, setPending] = useState<{ kind: 'boost' | 'ad'; id: string } | null>(null)
   // Boosting one of your own ads instead of a room (same 0.50 USDC boost).
   const [adTarget, setAdTarget] = useState<string | null>(null)
+  // How much to boost (rooms and listings are ordered by the amount boosted).
+  const [boostAmt, setBoostAmt] = useState(0.5)
   // For the "hours left" labels; read once (render must stay pure).
   const [now] = useState(() => Date.now())
   const fees = promos.data?.fees ?? { boost: 0.5, ad: 2 }
@@ -61,7 +64,8 @@ export default function PromoteScreen() {
     const id = pending?.kind === kind ? pending.id : randomHex()
     try {
       if (pending?.kind !== kind) {
-        await program.buyPromo.mutateAsync({ kind: kind === 'boost' ? 0 : 1, promoIdHex: id, usdcMint: config.data.usdcMint })
+        if (kind === 'boost') await program.buyBoost.mutateAsync({ promoIdHex: id, usdcMint: config.data.usdcMint, amountUsdc: boostAmt })
+        else await program.buyPromo.mutateAsync({ kind: 1, promoIdHex: id, usdcMint: config.data.usdcMint })
         setPending({ kind, id })
       }
       const t = await withToken()
@@ -92,8 +96,6 @@ export default function PromoteScreen() {
       setBusy(null)
     }
   }
-  const label = (kind: 'boost' | 'ad', price: number) =>
-    busy === kind ? 'Working…' : pending?.kind === kind ? 'Send again (already paid)' : `Pay ${price.toFixed(2)} USDC`
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -105,7 +107,10 @@ export default function PromoteScreen() {
         <Small>Paid in USDC on Solana. You have {balance.toFixed(2)} USDC{balance < fees.boost ? ' (tap the coin at the top of Today for 1 free devnet USDC)' : ''}.</Small>
 
         <Card style={{ gap: 10, borderColor: c.gold, backgroundColor: c.goldSoft }}>
-          <Label>{`⭐ Boost a room · ${fees.boost.toFixed(2)} USDC`}</Label>
+          <Label>⚡ Boost</Label>
+          <BoostAmount value={boostAmt} onChange={setBoostAmt} />
+          <Small>Boosted rooms and sponsors sit on top for an hour, the biggest boost first.</Small>
+          <Label>A room</Label>
           <Body>Pinned first in every room list, in the app and on the web, with a Featured badge, for an hour. More eyes, faster opponents, more bets.</Body>
           {mine.isLoading ? <ActivityIndicator color={c.host} /> : null}
           {myRooms.length ? (
@@ -122,7 +127,7 @@ export default function PromoteScreen() {
           ) : !mine.isLoading ? (
             <Small>You have no open or live room. Open one from Today first.</Small>
           ) : null}
-          <GameButton label={label('boost', fees.boost)} busy={busy === 'boost'} disabled={!room || (balance < fees.boost && pending?.kind !== 'boost')} color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => void run('boost')} />
+          <GameButton label={busy === 'boost' && !adTarget ? 'Working…' : pending?.kind === 'boost' && !adTarget ? 'Send again (already paid)' : `Boost this room · ${boostAmt.toFixed(2)} USDC`} busy={busy === 'boost' && !adTarget} disabled={!room || (balance < boostAmt && pending?.kind !== 'boost')} color={c.gold} deep={c.goldDeep} textColor={c.ink} onPress={() => void run('boost')} />
         </Card>
 
         <Card style={{ gap: 10 }}>
@@ -169,9 +174,9 @@ export default function PromoteScreen() {
             {account && a.owner === account.address ? (
               <GameButton
                 small
-                label={busy === 'boost' && adTarget === a.id ? 'Working…' : pending?.kind === 'boost' && adTarget === a.id ? 'Send again (already paid)' : `⭐ Boost this ad · ${fees.boost.toFixed(2)} USDC`}
+                label={busy === 'boost' && adTarget === a.id ? 'Working…' : pending?.kind === 'boost' && adTarget === a.id ? 'Send again (already paid)' : `⚡ Boost · ${boostAmt.toFixed(2)} USDC (amount set above)`}
                 busy={busy === 'boost' && adTarget === a.id}
-                disabled={balance < fees.boost && !(pending?.kind === 'boost' && adTarget === a.id)}
+                disabled={balance < boostAmt && !(pending?.kind === 'boost' && adTarget === a.id)}
                 color={c.gold}
                 deep={c.goldDeep}
                 textColor={c.ink}

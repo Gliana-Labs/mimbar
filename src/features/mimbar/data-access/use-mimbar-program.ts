@@ -36,6 +36,7 @@ import {
   getBuyBeatInstructionAsync,
   findPromoPda,
   getBuyPromoInstructionAsync,
+  getBuyBoostInstructionAsync,
 } from '@project/anchor'
 import { ataOf, hexToBytes, sha256, toBase } from './mimbar-chain'
 import type { Side } from './mimbar-api'
@@ -197,6 +198,24 @@ export function useMimbarProgram() {
             buyerToken: await ataOf(signer.address, mint),
             treasury: await ataOf(TREASURY_WALLET, mint),
             itemId: a.itemId,
+          }),
+        ]
+      }),
+    ),
+    // A boost of a chosen amount (buy_boost, 0.50 to 1000 USDC to TREASURY_WALLET); boosts are ordered by amount.
+    buyBoost: useM((a: { promoIdHex: string; usdcMint: string; amountUsdc: number }) =>
+      send(async (signer) => {
+        const mint = address(a.usdcMint)
+        const promoId = hexToBytes(a.promoIdHex)
+        return [
+          await getBuyBoostInstructionAsync({
+            buyer: signer,
+            mint,
+            promo: (await findPromoPda({ buyer: signer.address, promoId }))[0],
+            buyerToken: await ataOf(signer.address, mint),
+            treasury: await ataOf(TREASURY_WALLET, mint),
+            promoId,
+            amount: BigInt(Math.round(a.amountUsdc * 1e6)),
           }),
         ]
       }),

@@ -38,7 +38,7 @@ function RoomRow({ show, even }: { show: Show; even: boolean }) {
           <View style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 14, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <Chip label={ph.label} color={ph.color} bg={ph.bg} />
-              {(show.featuredUntil ?? 0) > 0 ? <Chip label="⭐ FEATURED" color={c.ink} bg={c.gold} /> : null}
+              {(show.featuredUntil ?? 0) > 0 ? <Chip label={`⚡ ${((show.boostAmount ?? 0) / 1e6).toFixed(2)}`} color={c.ink} bg={c.gold} /> : null}
               {show.house ? <Chip label="HOUSE" /> : null}
               <View style={{ flex: 1 }} />
               <Text style={{ fontFamily: f.black, color: c.goldDeep, fontSize: 14 }}>🪙 {fromBase(show.stake) || 'Free'}</Text>
