@@ -189,11 +189,13 @@ const screen = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshBa
 // audience. It shows one sponsor at a time and changes with the corner pill (no sliding text); hidden with no ads.
 const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1600; boardCanvas.height = 640;
 const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
-const billboard = new THREE.Group(); billboard.position.set(10.6, 6.9, -11.5); billboard.scale.setScalar(0.62); billboard.lookAt(0, 4, 14); billboard.visible = false; scene.add(billboard);
-{
-  const bframe = new THREE.Mesh(new THREE.BoxGeometry(10.8, 4.6, 0.4), toon(0xFFFFFF)); billboard.add(bframe);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.21; billboard.add(face);
-  for (const x of [-3.6, 3.6]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 10), toon(0xFFFFFF)); post.position.set(x, -5.4, -0.1); billboard.add(post); }
+// Two matching boards, left and right, so the speaker close-ups (which look to one side) still catch one.
+const billboard = new THREE.Group(); billboard.visible = false; scene.add(billboard);
+for (const side of [-1, 1]) {
+  const bb = new THREE.Group(); bb.position.set(side * 10.6, 6.9, -11.5); bb.scale.setScalar(0.62); bb.lookAt(0, 4, 14); billboard.add(bb);
+  const bframe = new THREE.Mesh(new THREE.BoxGeometry(10.8, 4.6, 0.4), toon(0xFFFFFF)); bb.add(bframe);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial({ map: boardTex })); face.position.z = 0.21; bb.add(face);
+  for (const x of [-3.6, 3.6]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 10), toon(0xFFFFFF)); post.position.set(x, -5.4, -0.1); bb.add(post); }
 }
 function drawBillboard(a) {
   billboard.visible = !!a; if (!a) return;
