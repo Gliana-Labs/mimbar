@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
 import { useMimbarConfig, useMode, useTopics } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { AppHeader } from '../../features/mimbar/ui/header'
+import { QuickStart } from '../../features/mimbar/ui/quick-start'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Body, Card, Chip, GameButton, Label, Small, s } from '../../features/mimbar/ui/kit'
 import { c, f } from '../../features/mimbar/ui/theme'
@@ -68,6 +69,8 @@ export default function Today() {
           </View>
           <Blob color={c.contra} size={70} mood="talk" mic />
         </View>
+
+        <QuickStart />
 
         <ScrollView
           horizontal
