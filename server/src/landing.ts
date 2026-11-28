@@ -4,8 +4,8 @@ import { APK_URL, NAV_CSS, navHtml } from './site-nav';
 /**
  * The public front page (the hackathon's "live demo link"), redesigned 2026-11-28 as colour chapters: each of the six
  * formats is its own full-width field in the app's own candy colour, with a real screenshot of its stage
- * (public/shots, taken from finished shows). The hero plays the newest show's stage live (the page's one live thing;
- * a screenshot on phones and without script). Same look as the app: cream, candy colours, Fredoka, chunky buttons.
+ * (public/shots, taken from finished shows). The hero is a still of the stage (nothing autoplays on the home page);
+ * clicking it opens the newest show. Same look as the app: cream, candy colours, Fredoka, chunky buttons.
  */
 const REPO = 'https://github.com/Gliana-Labs/mimbar';
 
@@ -55,7 +55,7 @@ a { color:inherit; }
 .btn.alt { background:#fff; color:var(--ink); box-shadow:0 6px 0 var(--line); }
 .btn.alt:hover { box-shadow:0 8px 0 var(--line); }
 
-/* Hero: the title and the action on the left, the newest show's stage playing live on the right. */
+/* Hero: the title and the action on the left, a still of the stage on the right (it opens the newest show). */
 .hero { display:grid; grid-template-columns:minmax(0,6fr) minmax(0,6fr); gap:clamp(20px,3vw,48px); align-items:center; padding:clamp(24px,4vw,56px) var(--m) clamp(40px,5vw,72px); }
 .hero h1 { font-size:clamp(46px,5.4vw,104px); line-height:.95; letter-spacing:-.025em; margin:0 0 20px; }
 .hero .lead { font-size:clamp(21px,1.6vw,24px); color:var(--ink2); margin:0 0 30px; max-width:30em; }
@@ -229,13 +229,9 @@ Promise.all([fetch('/api/rooms?phase=all').then((r) => r.json()), fetch('/api/co
     const live = PHASE[top.phase] === 'LIVE';
     const md = MODES[top.mode || 'debate'] || { emoji: '🎙' };
     document.getElementById('now').innerHTML = '<span class="' + (live ? 'live' : '') + '">' + (live ? '● LIVE' : '↻ Replay') + '</span><span>' + md.emoji + ' ' + esc(top.topic) + '</span>';
-    if (window.matchMedia('(min-width: 900px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const f = document.createElement('iframe');
-      f.title = 'The newest Mimbar show, playing'; f.allow = 'autoplay';
-      f.src = '/watch/' + encodeURIComponent(top.room) + (live ? '' : '?replay=1');
-      f.onload = () => { document.querySelector('#screen img').style.visibility = 'hidden'; };
-      document.getElementById('screen').prepend(f);
-    }
+    // The hero stays a still picture (no autoplay, no sound on the home page); clicking it opens the show.
+    const scr = document.getElementById('screen'); scr.style.cursor = 'pointer';
+    scr.onclick = () => { location.href = '/watch/' + encodeURIComponent(top.room) + (live ? '' : '?replay=1'); };
   }
 }).catch(() => { document.getElementById('rooms').innerHTML = '<div class="room"><span class="t">Could not load the shows.</span></div>'; });
 fetch('/api/promos').then((r) => r.json()).then(({ ads }) => {
