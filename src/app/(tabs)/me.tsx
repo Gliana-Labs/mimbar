@@ -6,7 +6,7 @@ import { short } from '../../features/mimbar/data-access/mimbar-chain'
 import { AppHeader } from '../../features/mimbar/ui/header'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Body, Card, Chip, GameButton, Label, Small } from '../../features/mimbar/ui/kit'
-import { RoomCard } from '../../features/mimbar/ui/room-card'
+import { RoomList } from '../../features/mimbar/ui/room-card'
 import { c, colorFor, f } from '../../features/mimbar/ui/theme'
 
 /** Your on-chain record (wins, losses, rating), your debate voice, and your rooms. */
@@ -110,7 +110,7 @@ export default function Me() {
         </Pressable>
 
         <Label>Your rooms</Label>
-        {rooms.data?.length ? rooms.data.map((r) => <RoomCard key={r.room} show={r} />) : <Body style={{ color: c.muted }}>None yet. Pick a motion on Today.</Body>}
+        {rooms.data?.length ? <RoomList rooms={rooms.data} /> : <Body style={{ color: c.muted }}>None yet. Pick a motion on Today.</Body>}
         <GameButton small label="Disconnect" color="#fff" deep={c.line} textColor={c.ink2} onPress={() => void disconnect()} />
       </ScrollView>
     </View>

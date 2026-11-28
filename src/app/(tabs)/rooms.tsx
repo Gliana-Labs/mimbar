@@ -3,7 +3,7 @@ import { useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { AppHeader } from '../../features/mimbar/ui/header'
 import { Blob } from '../../features/mimbar/ui/blob'
 import { Body, Card, Label } from '../../features/mimbar/ui/kit'
-import { RoomCard } from '../../features/mimbar/ui/room-card'
+import { RoomList } from '../../features/mimbar/ui/room-card'
 import { c } from '../../features/mimbar/ui/theme'
 
 /** Rooms waiting for an opponent, then rooms taking bets. */
@@ -20,9 +20,9 @@ export default function Rooms() {
       >
         {loading ? <ActivityIndicator color={c.host} /> : null}
         <Label>Waiting for an opponent</Label>
-        {open.data?.length ? open.data.map((r) => <RoomCard key={r.room} show={r} />) : !loading ? <Empty text="No open seats right now. Start a room from Today!" /> : null}
+        {open.data?.length ? <RoomList rooms={open.data} /> : !loading ? <Empty text="No open seats right now. Start a room from Today!" /> : null}
         <Label>Bets open</Label>
-        {betting.data?.length ? betting.data.map((r) => <RoomCard key={r.room} show={r} />) : !loading ? <Empty text="Nothing taking bets yet." /> : null}
+        {betting.data?.length ? <RoomList rooms={betting.data} /> : !loading ? <Empty text="Nothing taking bets yet." /> : null}
       </ScrollView>
     </View>
   )

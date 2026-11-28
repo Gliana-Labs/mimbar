@@ -2,7 +2,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useRooms } from '../../features/mimbar/data-access/use-mimbar-queries'
 import { AppHeader } from '../../features/mimbar/ui/header'
 import { Label } from '../../features/mimbar/ui/kit'
-import { RoomCard } from '../../features/mimbar/ui/room-card'
+import { RoomList } from '../../features/mimbar/ui/room-card'
 import { c } from '../../features/mimbar/ui/theme'
 import { Empty } from './rooms'
 
@@ -19,9 +19,9 @@ export default function Live() {
       >
         {live.isLoading ? <ActivityIndicator color={c.host} /> : null}
         <Label>🔴 On air</Label>
-        {live.data?.length ? live.data.map((r) => <RoomCard key={r.room} show={r} />) : !live.isLoading ? <Empty text="No show on air. The next one starts when a room fills and bets close." /> : null}
+        {live.data?.length ? <RoomList rooms={live.data} /> : !live.isLoading ? <Empty text="No show on air. The next one starts when a room fills and bets close." /> : null}
         <Label>Results</Label>
-        {done.data?.length ? done.data.slice(0, 20).map((r) => <RoomCard key={r.room} show={r} />) : !done.isLoading ? <Empty text="No results yet." /> : null}
+        {done.data?.length ? <RoomList rooms={done.data.slice(0, 20)} /> : !done.isLoading ? <Empty text="No results yet." /> : null}
       </ScrollView>
     </View>
   )

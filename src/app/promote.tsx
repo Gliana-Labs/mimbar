@@ -138,8 +138,10 @@ export default function PromoteScreen() {
         {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
 
         {promos.data?.ads.length ? <Label>Running now</Label> : null}
-        {promos.data?.ads.map((a) => (
-          <Card key={a.id} style={{ gap: 4 }}>
+        {promos.data?.ads.length ? (
+        <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.line, overflow: 'hidden', backgroundColor: '#fff' }}>
+        {promos.data.ads.map((a, i) => (
+          <View key={a.id} style={{ gap: 4, padding: 14, backgroundColor: i % 2 ? '#FFFBEA' : '#fff' }}>
             <Small style={{ fontFamily: f.bold }}>{`📣 ${a.by} · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left`}</Small>
             <Body>{a.text}</Body>
             {a.link ? <Small style={{ color: c.hostDeep }}>{a.link.replace(/^https:\/\//, '')}</Small> : null}
@@ -159,8 +161,10 @@ export default function PromoteScreen() {
                 }}
               />
             ) : null}
-          </Card>
+          </View>
         ))}
+        </View>
+        ) : null}
       </KeyboardAwareScrollView>
     </View>
   )
