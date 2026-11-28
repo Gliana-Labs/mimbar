@@ -833,8 +833,6 @@ function buildAgora() {
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), marble); plinth.position.set(-10.5, 0.7, -7); g.add(plinth);
   const statue = makeBlob(0xF7F3EA, 0.7); statue.g.position.set(-10.5, 1.4, -7); statue.g.rotation.y = 0.6; statue.setHat('beret'); statue.hat && statue.hat.traverse((o) => o.material && (o.material = marble)); g.add(statue.g);
   for (const x of [-6.8, 6.8]) { const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.3, 0.4, 16), toon(0xB08D57)); bowl.position.set(x, 1.6, 6.2); g.add(bowl); const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.4, 8), toon(0x8C6A3E)); stand.position.set(x, 0.7, 6.2); g.add(stand); flame(g, x, 1.75, 6.2, 1.6); }
-  // Laurel garlands between the front columns.
-  for (let i = 0; i < 26; i++) { const t = i / 25; const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), toon(0x6E9A4E)); leaf.scale.set(1, 0.5, 1.5); leaf.position.set(-11.5 + t * 23, 7.3 - Math.sin(t * Math.PI * 4) * 0.35, -4.3); g.add(leaf); }
   return g;
 }
 function buildKeraton() {
