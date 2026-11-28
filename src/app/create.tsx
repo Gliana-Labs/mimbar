@@ -1,5 +1,6 @@
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Pressable, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
@@ -53,7 +54,7 @@ export default function Create() {
 
   const notEnough = stake > 0 && tskr.data !== undefined && tskr.data < stake
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView bottomOffset={24} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
       </Pressable>
@@ -131,6 +132,6 @@ export default function Create() {
         deep={sideDeep(side)}
       />
       <Small style={{ textAlign: 'center' }}>Test tokens on devnet only. A room nobody joins can be cancelled for a full refund.</Small>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   )
 }

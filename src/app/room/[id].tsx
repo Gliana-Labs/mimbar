@@ -1,5 +1,6 @@
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { openURL } from 'expo-linking'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -92,7 +93,7 @@ export default function RoomScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={24} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
             <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
@@ -283,7 +284,7 @@ export default function RoomScreen() {
           </View>
         ))}
         {live && show.error ? <Small style={{ textAlign: 'center' }}>The studio hit a glitch and is retrying…</Small> : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {party ? <Confetti key={party} /> : null}
     </View>
   )

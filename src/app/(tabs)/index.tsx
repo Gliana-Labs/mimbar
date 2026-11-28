@@ -1,5 +1,6 @@
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import * as api from '../../features/mimbar/data-access/mimbar-api'
@@ -43,7 +44,7 @@ export default function Today() {
   return (
     <View style={{ flex: 1 }}>
       <AppHeader />
-      <ScrollView
+      <KeyboardAwareScrollView bottomOffset={24}
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}
         refreshControl={<RefreshControl refreshing={topics.isRefetching} onRefresh={() => void topics.refetch()} tintColor={c.host} />}
         keyboardShouldPersistTaps="handled"
@@ -95,7 +96,7 @@ export default function Today() {
             </Card>
           </Pressable>
         ))}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   )
 }

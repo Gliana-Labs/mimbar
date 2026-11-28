@@ -10,8 +10,9 @@
  * USDC: 0.50 for a designed voice, 1 for a clone (it costs us ElevenLabs credits). SKR is for stakes and bets. Unpaid voices are not used in shows. House
  * voices on the character screen are free. The wallet can delete its voice any time.
  */
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
@@ -91,7 +92,7 @@ export default function VoiceStudio() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView bottomOffset={24} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
         <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
       </Pressable>
@@ -171,7 +172,7 @@ export default function VoiceStudio() {
         </>
       )}
       {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red }}>{msg.text}</Body> : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   )
 }
 

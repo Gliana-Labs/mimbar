@@ -4,8 +4,9 @@
  * wallet sign-in (one signed message, no transaction, no fee). A voice of your own (designed or cloned) is the
  * paid, optional extra in the voice studio.
  */
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQueryClient } from '@tanstack/react-query'
@@ -124,7 +125,7 @@ export default function CharacterScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={24} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
         </Pressable>
@@ -261,7 +262,7 @@ export default function CharacterScreen() {
         <GameButton label={token ? 'Save my character' : 'Sign in & save'} busy={busy} onPress={save} />
         <Small style={{ textAlign: 'center' }}>Saving signs one message with your wallet: no transaction, no fee.</Small>
         {msg ? <Body style={{ color: msg.ok ? c.mintDeep : c.red, textAlign: 'center' }}>{msg.text}</Body> : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {party ? <Confetti key={party} /> : null}
     </View>
   )
