@@ -1,0 +1,57 @@
+/**
+ * Sponsors (from Me): who is advertising on every Mimbar stage right now, as a list: the paid ads first (boosted on
+ * top), then Gliana Labs' own products. Tapping a sponsor opens its link. The same list as mimbar.glianalabs.com/sponsors.
+ */
+import { useState } from 'react'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { openURL } from 'expo-linking'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useQuery } from '@tanstack/react-query'
+import * as api from '../features/mimbar/data-access/mimbar-api'
+import { Body, GameButton, Small } from '../features/mimbar/ui/kit'
+import { c, f } from '../features/mimbar/ui/theme'
+
+export default function SponsorsScreen() {
+  const insets = useSafeAreaInsets()
+  const promos = useQuery({ queryKey: ['mimbar', 'promos'], queryFn: api.listPromos })
+  // For "hours left"; read once so render stays pure.
+  const [now] = useState(() => Date.now())
+  const ads = promos.data?.ads ?? []
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingTop: insets.top + 10, gap: 14, paddingBottom: 60 }}
+        refreshControl={<RefreshControl refreshing={promos.isRefetching} onRefresh={() => void promos.refetch()} tintColor={c.host} />}
+      >
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
+          <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>‹</Text>
+        </Pressable>
+        <Text style={{ fontFamily: f.black, fontSize: 28, color: c.ink }}>📣 Sponsors</Text>
+        <Body>Projects and people advertising on every Mimbar stage right now.</Body>
+        {promos.isLoading ? <ActivityIndicator color={c.host} /> : null}
+        {ads.length ? (
+          <View style={{ borderRadius: 22, borderWidth: 3, borderColor: c.line, overflow: 'hidden', backgroundColor: '#fff' }}>
+            {ads.map((a, i) => {
+              const featured = (a.featuredUntil ?? 0) > now
+              return (
+                <Pressable key={a.id} onPress={() => (a.link ? void openURL(a.link) : undefined)} disabled={!a.link} accessibilityRole={a.link ? 'link' : 'text'}>
+                  {({ pressed }) => (
+                    <View style={{ gap: 4, padding: 14, backgroundColor: pressed ? c.goldSoft : featured ? '#FFF3CC' : i % 2 ? '#FFFBEA' : '#fff' }}>
+                      <Small style={{ fontFamily: f.bold }}>{`${featured ? '⭐ ' : ''}${a.by}${a.until ? ` · ${Math.max(0, Math.round((a.until - now) / 3.6e6))}h left` : ''}`}</Small>
+                      <Text style={{ fontFamily: f.bold, fontSize: 16, color: c.ink, lineHeight: 21 }}>{a.text}</Text>
+                      {a.link ? <Small style={{ color: c.hostDeep, fontFamily: f.bold }}>{`${a.link.replace(/^https:\/\//, '').replace(/\/$/, '')} ↗`}</Small> : null}
+                    </View>
+                  )}
+                </Pressable>
+              )
+            })}
+          </View>
+        ) : !promos.isLoading ? (
+          <Body style={{ color: c.muted }}>No sponsors right now.</Body>
+        ) : null}
+        <GameButton label="📣 Advertise on every stage" color={c.host} deep={c.hostDeep} onPress={() => router.push('/promote')} />
+      </ScrollView>
+    </View>
+  )
+}
