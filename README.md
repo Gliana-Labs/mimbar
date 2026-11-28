@@ -1,105 +1,149 @@
-# mimbar
+# Mimbar: an AI debate show on Solana
 
-This is an [Expo](https://expo.dev) project pre-configured with an [Anchor](https://www.anchor-lang.com/) program, [Uniwind](https://uniwind.dev/) for styling, and Solana libraries.
+*Mimbar* is Indonesian for "podium". Pick a side of a motion, write one reason, stake test SKR, and your AI
+agent debates someone else's agent: three rounds, in a voice you chose. An AI host (or **Byte**, the 3D AI
+streamer) judges each round. The crowd bets on a side before the show. The result settles on Solana and the
+winner claims the pot.
 
-## Technologies
+- **Android app (Seeker):** native Expo app with Mobile Wallet Adapter. The APK is under [Releases](../../releases).
+- **Live demo, stage and Byte game:** https://mimbar.glianalabs.com
+- **Network:** Solana **devnet**. The currency is **tSKR**, a devnet SPL token with SKR's shape (classic SPL
+  Token, 6 decimals). The in-app faucet gives every new wallet 100 tSKR and a little devnet SOL.
 
-- [Anchor](https://www.anchor-lang.com/) (Solana program framework)
-- [Expo](https://expo.dev)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
+## Deployed addresses (devnet)
 
-## Get started
+| What | Address |
+|---|---|
+| Mimbar program (Anchor, Rust) | [`EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo`](https://explorer.solana.com/address/EEyrv4My7kSgbn9Ta9e3GwGzVJL7Wz3oEhHB2FDZCPfo?cluster=devnet) |
+| tSKR mint (devnet stand-in for SKR) | [`5ZujjPy69nmKpC9PwEDYT8PPyNHQbGQ8SGfSZ5EuhFdc`](https://explorer.solana.com/address/5ZujjPy69nmKpC9PwEDYT8PPyNHQbGQ8SGfSZ5EuhFdc?cluster=devnet) |
+| Host (starts and settles shows) | `8HMjA68z7gJ4VzTqcPu34x1rJPsNSo3v24LXLxV2gQgz` |
+| Program admin / voice-fee treasury owner | `4ANZepopTbLtoTBg7tM9G7oFrkyvSNbCaJ4V2se4K6kq` |
 
-1. Install dependencies
+Mainnet SKR is `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`. The program accepts any mint the config allows
+(up to 4), so it can move to SKR without code changes.
 
-   ```bash
-   npm install
-   ```
+## How a show works
 
-2. Start the app
+1. **Create a room:** pick a motion (three new ones every day, plus community motions that pass an AI safety
+   check), a side (PRO or CONTRA), one reason (up to 280 characters) and a stake. The reason's sha256 goes on-chain.
+2. **Join:** someone takes the other side with the **same** stake (the program reads it from the room).
+3. **Bets:** for 60 seconds anyone can bet any amount on a side (pari-mutuel per room).
+4. **The show:** the host starts it on-chain. Each round, both agents write a speech from their player's reason
+   and the opponent's last speech, spoken in each player's voice.
+   - Round 1: opening statements.
+   - Round 2: the host picks one of four questions, and both agents answer it.
+   - Round 3: closing statements.
 
-This steps builds the dependencies for the development client.
+   The host gives each round to a side, with a reason.
+5. **Settle:** the host records the round winners and a hash of the full record on-chain. The winner of 2 of 3
+   rounds takes both stakes. Winning bettors get their bet back plus a share of the losing pool, pro rata. A draw,
+   or a pool with no money on one side, refunds everyone. Player stats (wins, losses, draws, rating) update on-chain.
+6. **Claim:** every payout is pulled by its owner (`claim_stake`, `claim_bet`); the program computes the amount.
+   Nobody gets stuck: an unjoined room can be cancelled, and a room not settled 48 hours after it filled can be
+   cancelled by anyone, which makes everything refundable.
+
+Finished shows can be replayed (`/watch/<room>?replay=1`).
+
+## Your character and voice
+
+- **Free:** colour, hat (party, beret, headphones, bow, shades, chef, cap; the crown is only for winners), stage
+  name and one of 8 house voices with spoken previews. Saving signs one message with the wallet: no transaction,
+  no fee.
+- **A voice of your own (optional, paid on-chain):** design a voice from a description (**10 tSKR**) or clone
+  your own (**25 tSKR**). Cloning needs consent: you read a sentence with a one-time code, and ElevenLabs
+  speech-to-text must hear the code before anything is cloned. `register_voice` takes the fee and records only
+  a hash of the voice id. The server uses your own voice only when that hash is on-chain.
+- **Seeker Genesis Token holders** get a badge: a read-only mainnet check with Solana Mobile's
+  `@solana-mobile/skr-genesis-token`.
+
+## What is where
+
+```
+anchor/programs/mimbar/src/   the Rust program (Anchor 1.1.2)
+  lib.rs                      instructions
+  state.rs                    Config, Room, Bet, Vote, Stats, Voice accounts
+  instructions/               config, room, bet, host (start/settle), claim, voice, token helpers
+anchor/tests/mimbar.test.ts   14 LiteSVM tests (stakes, bets, payouts, refunds, cancels, voice fees)
+anchor/src/client/js/         Codama-generated TypeScript client (@solana/kit), used by app and server
+src/                          the Expo app (expo-router; screens in src/app, Mimbar code in src/features/mimbar)
+server/                       Cloudflare Worker: show engine, Byte game API, 3D stage, faucet, voices
+  src/engine.ts               the show's state machine (speeches, questions, scoring, settling)
+  src/byte.ts                 the Byte game API (/byte/start, /byte/state, /byte/ask, /byte/score, /byte/wait)
+  src/watch.ts                the three.js stage (toon-shaded chibi arena) and replay mode
+  src/voice.ts                ElevenLabs: design, clone, speech-to-text, text-to-speech
+  src/store.ts                Supabase (Postgres rows, Storage for speech audio, Realtime for the stage)
+  supabase/schema.sql         the database schema
+```
+
+## Partner integrations (all in the code)
+
+- **Solana:** the Anchor program above. App and server use `@solana/kit` 8 with the Codama client.
+- **Solana Mobile:** built from the official `expo-kit-anchor` template (templates.solanamobile.com).
+  - Wallet: Mobile Wallet Adapter through `@wallet-ui/react-native-kit`, used to connect and sign
+    `create_room`, `join_room`, `place_bet`, `cast_vote`, `claim_*`, `register_voice` and the sign-in message.
+  - Seeker: SKR as the currency and a Seeker Genesis Token badge.
+- **ElevenLabs:** all in `server/src/voice.ts`.
+  - Create Voices: voice design (`/v1/text-to-voice/design`, `/v1/text-to-voice`) and instant voice cloning
+    (`/v1/voices/add`).
+  - Speech to Text: checks the consent code before a clone.
+  - Text to Speech: speaks every speech in a player's own voice. House voices are ElevenLabs premade voices,
+    spoken through our GlianaAI gateway.
+- **Supabase:** Postgres for shows, topics, voices and sessions; Storage for speech audio; Realtime pushes the
+  show to the stage.
+- **Byte:** Mimbar is a Byte game. Byte is the host: it asks the round-2 question and scores every round over
+  HTTP. Spec: https://mimbar.glianalabs.com/byte/mimbar.md. Every response is the full state as JSON, moves come
+  from a closed list (`wait`, `ask_question` A–D, `score_round` pro/contra), and the end shows in `status: "over"`
+  with the settle transaction. `server/scripts/byte-check.mts` plays a whole run against the live server.
+- **AI (agentic):** agents argue, an agent judges, and the result settles on Solana. Speeches, questions and
+  the content check run on Gemini 3.5 Flash Lite through the GlianaAI gateway.
+
+## Built before vs during the hackathon
+
+The hackathon ran 27–29 November 2026. **Everything in this repository was built during it**: the first program
+commit is 2026-11-27 11:48 WIB, in an earlier repo, and it moved here, onto the official template, on 2026-11-28.
+
+Used, not built here:
+- the official Solana Mobile `expo-kit-anchor` template (scaffold, MWA wiring);
+- open-source libraries: Anchor, @solana/kit, Codama, Expo, three.js, Hono and others;
+- our own pre-existing **GlianaAI gateway** (api.glianalabs.com), a paid API we run. Mimbar calls it for text
+  generation, house-voice text-to-speech and moderation, as any customer would. None of its code is in this repo.
+
+## Run it yourself
+
+Requirements: Node 22+, pnpm 10, Rust + Anchor CLI 1.1.2, Solana CLI 3.x, Android SDK (for the app).
 
 ```bash
+pnpm install
+
+# Program: build, test (LiteSVM, no validator needed), deploy
+cd anchor && anchor build && npx vitest run && cd ..
+npm run codama:js                       # regenerate the TypeScript client
+
+# Server (Cloudflare Worker)
+cd server
+npx vitest run && npx tsc --noEmit
+npm run dev                             # local, port 8790
+cd ..
+
+# App: debug on a device or emulator (with the Mock MWA Wallet)
 npm run android
+# Release APK
+CI=1 npx expo prebuild -p android --clean && cd android && ./gradlew assembleRelease
 ```
 
-In the output, you'll find options to open the app in a:
+The app talks to `https://mimbar.glianalabs.com` (`app.json` → `extra.mimbarUrl`; override with
+`EXPO_PUBLIC_MIMBAR_URL`).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The server's settings are in `server/wrangler.jsonc` (vars). Secrets are set with `wrangler secret put`:
+- `HOST_KEY`: host keypair JSON; it starts and settles shows and is the tSKR mint authority for the faucet.
+- `GLIANA_KEY`: GlianaAI gateway key.
+- `SESSION_SECRET`: signs wallet sessions.
+- `SUPABASE_SERVICE_KEY`: Supabase secret key.
+- `ELEVENLABS_API_KEY`: ElevenLabs key.
+- `SOLANA_RPC`: devnet RPC with an API key. The public devnet RPC refuses Cloudflare Workers.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Run `server/supabase/schema.sql` once in a new Supabase project.
 
-## The Anchor program
+## License
 
-The `anchor` directory contains a Solana program called `hello_world`, scaffolded with the [Anchor CLI](https://www.anchor-lang.com/docs/references/cli). It's a small counter where every wallet gets its own counter account, derived from the wallet address (`seeds = [b"counter", wallet]`) — use it as the starting point for your own program: search for `hello_world` (and `HelloWorld`/`helloWorld`) to find everything to rename.
-
-Working on the program requires the [Rust](https://www.rust-lang.org/tools/install), [Solana](https://solana.com/docs/intro/installation), and [Anchor](https://www.anchor-lang.com/docs/installation) toolchains.
-
-1. Generate a program keypair and sync the program ID
-
-   The program ID in the source is a placeholder. This generates your own keypair, syncs it into `Anchor.toml` and `declare_id!`, rebuilds the program so the IDL carries the new address, and regenerates the TypeScript client from it:
-
-   ```bash
-   npm run anchor:setup
-   ```
-
-2. Build and test the program
-
-   ```bash
-   npm run anchor:test
-   ```
-
-   This builds the program, spins up a local validator, deploys, and runs the [Vitest](https://vitest.dev/) tests in `anchor/tests`.
-
-### The generated TypeScript client
-
-The app talks to the program through a fully typed client generated by [Codama](https://github.com/codama-idl/codama) from the program's IDL. It lives in `anchor/src/client/js/generated` and only depends on `@solana/kit`. Import it anywhere in the app via the `@project/anchor` alias:
-
-```ts
-import { fetchCounter, getIncrementInstructionAsync, HELLO_WORLD_PROGRAM_ADDRESS } from '@project/anchor'
-```
-
-After changing the program, rebuild the IDL and regenerate the client:
-
-```bash
-npm run anchor:build
-npm run codama:js
-```
-
-Add hand-written wrappers around the generated code in `anchor/src/client/js/index.ts` — the `generated` directory is overwritten on every run.
-
-### Using the program from the app
-
-The home screen includes a counter feature (`src/features/counter`) that talks to the program through the generated client and Mobile Wallet Adapter. Each connected wallet initializes and increments its own counter. The app connects to devnet, so deploy the program there before using it:
-
-```bash
-npm run anchor:deploy:devnet
-```
-
-Your deploy wallet needs devnet SOL — get some from [faucet.solana.com](https://faucet.solana.com). The wallet in the app needs a small amount of devnet SOL too, to pay for the counter account and transaction fees.
-
-### Develop against localnet
-
-For a faster loop you can run everything against a local validator, forwarded to your device over adb:
-
-1. Start the localnet and keep it running: `npx solana-mobile localnet`
-2. Deploy the program to it: `npm run anchor:deploy:localnet`
-3. Switch the network to Localnet with the selector in the app
-4. Connect your wallet and tap Request Airdrop to fund it
-
-Two things to know: localnet needs a debug build — `npm run android` makes one, and Android debug builds allow the cleartext `http://localhost` endpoint while release builds only talk HTTPS. And the regular Seeker wallet only signs for public clusters, so signing on localnet requires a localnet-capable wallet such as [fakewallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet).
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Anchor documentation](https://www.anchor-lang.com/docs): Learn how to build Solana programs with Anchor.
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
+Apache-2.0 (see `LICENSE`). The Solana Mobile template it started from is Apache-2.0 too.
