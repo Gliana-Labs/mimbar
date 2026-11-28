@@ -132,17 +132,17 @@ export default function Today() {
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <GameButton
                     small
-                    label={md.sides.pro}
-                    color={c.pro}
-                    deep={c.proDeep}
+                    label={mode === 'forecast' ? `🟢 ${md.sides.pro}` : md.sides.pro}
+                    color={mode === 'forecast' ? c.mint : c.pro}
+                    deep={mode === 'forecast' ? c.mintDeep : c.proDeep}
                     onPress={() => openCreate(t, mode, 'pro')}
                     style={{ flex: 1 }}
                   />
                   <GameButton
                     small
-                    label={md.sides.contra}
-                    color={c.contra}
-                    deep={c.contraDeep}
+                    label={mode === 'forecast' ? `🔴 ${md.sides.contra}` : md.sides.contra}
+                    color={mode === 'forecast' ? c.red : c.contra}
+                    deep={mode === 'forecast' ? '#B4123C' : c.contraDeep}
                     onPress={() => openCreate(t, mode, 'contra')}
                     style={{ flex: 1 }}
                   />
