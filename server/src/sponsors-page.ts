@@ -47,7 +47,7 @@ ${NAV_CSS}
 <h1>📣 Sponsors</h1>
 <p class="lead">Projects and people backing Mimbar. Every sponsor stays listed here; sponsors with shows left also appear on the banners of the rooms going on air.</p>
 <div class="grid">${cards}</div>
-<div class="note">Become a sponsor in the Mimbar app: <b>Me → Promote</b>. <b>${fee.toFixed(2)} USDC</b> on Solana lists you here forever and puts your banner on <b>10 shows</b>; top up anytime for 10 more. Boost to the top of this page for 0.50 USDC an hour. Sponsors pass a content check; links must be https.</div>
+<div class="note">Become a sponsor in the Mimbar app: <b>Me → Promote</b>. <b>${fee.toFixed(2)} USDC</b> on Solana lists you here forever and puts your banner on <b>10 shows</b>; top up anytime for 10 more. The list is ranked by total paid. A boost of any amount (0.50 USDC or more) puts you on top for an hour, the biggest boost first, and adds to your total. Sponsors pass a content check; links must be https.</div>
 </main></body></html>`;
 }
 
