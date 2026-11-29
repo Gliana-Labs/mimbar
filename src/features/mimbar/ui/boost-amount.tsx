@@ -64,6 +64,7 @@ export function BoostAmount({ value, onChange }: { value: number; onChange: (v: 
  */
 export function BoostSheet({
   title,
+  note,
   balance,
   busy,
   retry,
@@ -72,6 +73,8 @@ export function BoostSheet({
 }: {
   /** What is being boosted, e.g. the room's topic or the sponsor's message; null hides the sheet. */
   title: string | null
+  /** What the boost does for this target (rooms and sponsor listings differ). */
+  note?: string
   balance: number
   busy: boolean
   /** A paid boost the server has not applied yet: the button retries it instead of paying again. */
@@ -88,7 +91,7 @@ export function BoostSheet({
         <Text style={{ fontFamily: f.bold, color: c.ink2 }} numberOfLines={2}>{title ?? ''}</Text>
         <BoostAmount value={amount} onChange={setAmount} />
         <Text style={{ fontFamily: f.medium, fontSize: 13, color: c.muted }}>
-          On top for an hour, the biggest boost first. You have {balance.toFixed(2)} USDC.
+          {note ?? 'On top for an hour, the biggest boost first.'} You have {balance.toFixed(2)} USDC.
         </Text>
         <GameButton
           label={busy ? 'Working…' : retry ? 'Send again (already paid)' : `Boost · ${amount.toFixed(2)} USDC`}

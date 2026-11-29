@@ -74,17 +74,18 @@ export async function boostedUntil(deps: Deps, room: string): Promise<number> {
 /** A boost payment: the fixed 0.50 (kind PROMO_BOOST) or a chosen amount (buy_boost, kind PROMO_BID); null otherwise. */
 const boostAmount = (p: { kind: number; price: number | bigint } | null) => (p && (p.kind === PROMO_BOOST || p.kind === PROMO_BID) ? Number(p.price) : null);
 
-/** Every sponsor listing (kept forever): boosted ones first, then by total paid (the leaderboard), then the newest. */
+/**
+ * Every sponsor listing (kept forever), in leaderboard order: total paid (listing + top-ups + boosts), then the oldest.
+ * #1 is whoever spent the most (operator's call, 2026-11-29). A running boost no longer jumps the list; it highlights the
+ * listing and puts its banner first on the next rooms for an hour (assignSponsor).
+ */
 export async function activeAds(deps: Deps): Promise<Ad[]> {
   try {
     const all = JSON.parse((await deps.store.getKey(ADS)) ?? '[]') as Ad[];
-    const now = deps.now();
     return all.sort(
       (a, b) =>
-        Number((b.featuredUntil ?? 0) > now) - Number((a.featuredUntil ?? 0) > now) ||
-        ((b.featuredUntil ?? 0) > now ? (b.boost ?? 0) - (a.boost ?? 0) : 0) ||
         (b.paid ?? 0) - (a.paid ?? 0) ||
-        (b.createdAt ?? 0) - (a.createdAt ?? 0),
+        (a.createdAt ?? 0) - (b.createdAt ?? 0),
     );
   } catch {
     return [];

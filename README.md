@@ -111,7 +111,7 @@ and Mimbar is never the house.
 | A custom rap beat (shareable with everyone) | 0.50 USDC | Solana USDC | `buy_beat` |
 | 📣 Sponsor: listed forever on [/sponsors](https://mimbar.glianalabs.com/sponsors) (+ https link), and its banner on the stage of the next 10 shows (each room going on air takes one sponsor with shows left) | 2 USDC | Solana USDC | `buy_promo` (kind 1) |
 | ➕ Sponsor top-up: 10 more shows | 2 USDC | Solana USDC | `buy_promo` (kind 1) |
-| ⚡ Boost a room or a sponsor listing, an amount you pick (0.50 USDC or more; the app confirms above 1000): on top of its list for an hour, the biggest boost first; a sponsor's boost also counts toward its rank | 0.50+ USDC | Solana USDC | `buy_boost` |
+| ⚡ Boost a room or a sponsor listing, an amount you pick (0.50 USDC or more; the app confirms above 1000): a room goes on top of the room list for an hour (biggest boost first); a sponsor's boost adds to its total paid, which alone ranks the sponsor list (#1 = most spent), and puts its banner first on the next rooms for an hour | 0.50+ USDC | Solana USDC | `buy_boost` |
 
 The server shows a boost or a sponsor only after reading its on-chain `Promo` record, once per payment. With no sponsor quota left, rooms show the house sponsors (GlianaAI and GlianaMotion, labelled as Gliana Labs' own). Next: a monthly
 SKR season pass (premium cosmetics and a free voice), sponsored house shows, and a share of beat sales for the

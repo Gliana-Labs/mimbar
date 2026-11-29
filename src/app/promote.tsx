@@ -4,7 +4,7 @@
  *  - Your rooms: each open or live room has ⚡ Boost (buy_boost, an amount you pick): on top of every room list for an
  *    hour, the biggest boost first.
  *  - Become a sponsor (buy_promo kind 1, 2 USDC): listed forever on Sponsors, and your banner on the next 10 shows.
- *  - Your listings: shows left (only you see them), Top up (+10 shows, 2 USDC) and ⚡ Boost (on top for an hour; the
+ *  - Your listings: shows left (only you see them), Top up (+10 shows, 2 USDC) and ⚡ Boost (adds to the total that ranks you, banner first for an hour; the
  *    amount also counts toward your rank).
  * Every ⚡ Boost opens the boost sheet, so the amount is picked next to what is boosted. The payment goes first; if
  * the server cannot apply it right away, the paid id is kept and the button retries without paying twice.
@@ -83,7 +83,7 @@ export default function PromoteScreen() {
         setMsg({ ok: true, text: 'Boosted! Your room is on top of every room list for the next hour ⚡' })
       } else if (target.kind === 'adBoost') {
         await api.applyPromo(t, { kind: 'boost', promoId: id, ad: target.ad })
-        setMsg({ ok: true, text: 'Boosted! Your listing is on top of Sponsors for an hour, and the boost counts toward your rank ⚡' })
+        setMsg({ ok: true, text: 'Boosted! It adds to your total (your rank), and your banner goes first on the next rooms for an hour ⚡' })
       } else if (target.kind === 'topup') {
         await api.applyPromo(t, { kind: 'ad', promoId: id, ad: target.ad })
         setMsg({ ok: true, text: 'Topped up: 10 more shows with your banner 📣' })
@@ -227,6 +227,7 @@ export default function PromoteScreen() {
       />
       <BoostSheet
         title={sheet?.title ?? null}
+        note={sheet?.target.kind === 'adBoost' ? 'Adds to your total, which ranks the sponsor list; your banner goes first on the next rooms for an hour.' : undefined}
         balance={balance}
         busy={!!sheet && isBusy(sheet.target)}
         retry={!!sheet && isPending(sheet.target)}

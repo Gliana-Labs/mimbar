@@ -22,21 +22,21 @@ describe('sponsor quota', () => {
     expect(left.map((x) => [x.id, x.quota])).toEqual(expect.arrayContaining([['a', 0], ['b', 0], ['c', 0]]));
     expect(left).toHaveLength(3); // listed forever
   });
-  it('a boosted listing goes first on the page and on air', async () => {
+  it('a boosted listing goes first on air (banners), while the page stays in total-paid order', async () => {
     const d = deps();
-    await d.store.putKey('sponsors', JSON.stringify([ad('a', 5), ad('b', 5, { featuredUntil: clock + 1000 })]), 1000);
-    expect((await activeAds(d))[0].id).toBe('b');
+    await d.store.putKey('sponsors', JSON.stringify([ad('a', 5, { paid: 3_000_000 }), ad('b', 5, { paid: 2_500_000, featuredUntil: clock + 1000 })]), 1000);
+    expect((await activeAds(d))[0].id).toBe('a');
     expect((await assignSponsor(d)).id).toBe('b');
   });
 });
 
 describe('sponsor leaderboard', () => {
   beforeEach(() => MemoryStore.reset());
-  it('ranks by total paid; a boost jumps the list for an hour but does not change the rank', async () => {
+  it('ranks and lists by total paid, a running boost included in the total but not jumping the list', async () => {
     const d = deps();
     await d.store.putKey('sponsors', JSON.stringify([ad('a', 1, { paid: 2_000_000 }), ad('b', 1, { paid: 6_000_000 }), ad('c', 1, { paid: 4_500_000, featuredUntil: clock + 1000 })]), 1000);
     const list = await activeAds(d);
-    expect(list.map((x) => x.id)).toEqual(['c', 'b', 'a']); // c boosted on top for now
+    expect(list.map((x) => x.id)).toEqual(['b', 'c', 'a']); // the list follows the rank
     expect([rankOf(list, 'b'), rankOf(list, 'c'), rankOf(list, 'a')]).toEqual([1, 2, 3]);
     expect(rankOf(list, HOUSE_ADS[0].id)).toBe(4); // house sponsors rank after every paid one
   });
@@ -44,11 +44,11 @@ describe('sponsor leaderboard', () => {
 
 describe('boost amounts', () => {
   beforeEach(() => MemoryStore.reset());
-  it('boosted listings are ordered by the amount boosted while their boost runs', async () => {
+  it('#1 is whoever spent the most in total, however recent the boosts', async () => {
     const d = deps();
     const soon = clock + 1000;
     await d.store.putKey('sponsors', JSON.stringify([ad('a', 1, { paid: 9_000_000, featuredUntil: soon, boost: 500_000 }), ad('b', 1, { paid: 2_000_000, featuredUntil: soon, boost: 3_000_000 }), ad('c', 1, { paid: 20_000_000 })]), 1000);
-    expect((await activeAds(d)).map((x) => x.id)).toEqual(['b', 'a', 'c']);
+    expect((await activeAds(d)).map((x) => x.id)).toEqual(['c', 'a', 'b']);
   });
 });
 
