@@ -106,6 +106,9 @@ const PAGE = /* html */ `<!doctype html>
   .nav a { background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:7px 14px; font-weight:700; font-size:15px; text-decoration:none; }
   .nav a.again { background:var(--host); border-color:var(--hostD); color:#fff; }
   .nav a.hide, body.app .nav, body.embed .nav { display:none; }
+  /* Replay only: jump straight to the final result (app and website). Below the app's close button / the nav. */
+  .skip { pointer-events:auto; position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top)) + 58px); z-index:6; background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:6px 14px; font-weight:700; font-size:14px; text-decoration:none; }
+  .skip.hide, body.clean .skip { display:none; }
   body:not(.app):not(.embed) .top { padding-left:96px; }
   .winner { font-weight:700; font-size:clamp(22px,4vw,40px); }
   a { color:var(--hostD); pointer-events:auto; font-weight:600; }
@@ -130,7 +133,7 @@ const PAGE = /* html */ `<!doctype html>
 <div class="toast" id="toast"></div>
 <button class="sound" id="sound">🔊 Sound on</button>
 <a class="ad hide" id="ad" target="_blank" rel="noopener nofollow sponsored"></a>
-<nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
+<a href="#" class="skip hide" id="skip">Skip to result ⏭</a><nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -146,6 +149,8 @@ try { if (window.self !== window.top) document.body.classList.add('embed'); } ca
 $('back').onclick = (e) => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch {} };
 // Replay: a finished show played from the start, with each round's score revealed only after its speeches.
 const REPLAY = QS.get('replay') === '1';
+// Skip to result: the same page without ?replay=1 shows the finished show as it ended (no speeches replayed).
+if (REPLAY) { $('skip').classList.remove('hide'); $('skip').onclick = (e) => { e.preventDefault(); const u = new URL(location.href); u.searchParams.delete('replay'); location.replace(u.toString()); }; }
 let revealed = 0; // rounds whose speeches have finished playing (replay only)
 const PRO = 0x38BDF8, CONTRA = 0xFF5C8A, HOST = 0x8B5CF6, GOLD = 0xFFC93C, INK = 0x2D2150;
 // Same palette and hash as the app (src/features/mimbar/ui/theme.ts colorFor), so a player's blob matches.
@@ -664,6 +669,7 @@ function render(raw) {
   if (s.phase === 'over') {
     const w = s.winner === 1 ? MD.sides.pro + ' wins! 🏆' : s.winner === 2 ? MD.sides.contra + ' wins! 🏆' : "It's a draw 🤝";
     $('again').classList.remove('hide'); // a finished show (or a finished replay) can be watched again
+    $('skip').classList.add('hide');
     if (!seenOver && !firstLoad) crowdReact('end'); // the winner is announced
     if (!seenOver) { seenOver = true; burst(220); cheer = 2; if (s.winner === 1) pro.jump = 1.5; if (s.winner === 2) con.jump = 1.5; }
     pro.crownG.visible = s.winner === 1; con.crownG.visible = s.winner === 2; if (pro.hat) pro.hat.visible = !pro.crownG.visible || ['shades', 'headphones', 'halo'].includes(pro.hatKind); if (con.hat) con.hat.visible = !con.crownG.visible || ['shades', 'headphones', 'halo'].includes(con.hatKind); if (s.winner === 2) pro.sad = Math.max(pro.sad, 0.6); if (s.winner === 1) con.sad = Math.max(con.sad, 0.6);
