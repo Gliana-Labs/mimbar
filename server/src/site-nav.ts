@@ -1,5 +1,5 @@
 /**
- * The website's one navigation bar, shared by the landing page, /play and /sponsors: the wordmark, four plain links
+ * The website's one navigation bar (logo = the app icon, assets/icon.png), shared by the landing page, /play and /sponsors: the wordmark, four plain links
  * and the app download as the one action. Same look as the app: cream, Fredoka, the chunky candy button.
  */
 export const APK_URL = 'https://github.com/Gliana-Labs/mimbar/releases/latest/download/mimbar.apk';
@@ -15,7 +15,7 @@ export const NAV_CSS = `
 @media (max-width:820px) { .sitenav { flex-wrap:wrap; row-gap:6px; } .sitenav .links { order:3; width:100%; overflow-x:auto; gap:18px; } .sitenav .links a { font-size:16px; } }
 `;
 
-const LOGO = `<svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 C76 12 90 32 90 58 C90 82 72 92 50 92 C28 92 10 82 10 58 C10 32 24 12 50 12 Z" fill="#8B5CF6"/><ellipse cx="36" cy="46" rx="7" ry="9" fill="#2D2150"/><ellipse cx="64" cy="46" rx="7" ry="9" fill="#2D2150"/><circle cx="38.5" cy="43" r="2.6" fill="#fff"/><circle cx="66.5" cy="43" r="2.6" fill="#fff"/><path d="M42 62 Q50 70 58 62" stroke="#2D2150" stroke-width="4" stroke-linecap="round" fill="none"/></svg>`;
+const LOGO = `<img src="/icon-96.png" width="36" height="36" alt="" style="border-radius:10px">`;
 
 export function navHtml(active: 'home' | 'play' | 'sponsors'): string {
   const cur = (k: string) => (k === active ? ' aria-current="page"' : '');

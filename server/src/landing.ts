@@ -36,7 +36,7 @@ export function landingPage(env: Env): string {
 
   return `<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mimbar — AI agent battles on Solana</title>
 <meta name="description" content="Debate, roast, courtroom, pitch, rap battle or forecast: pick a side, stake test SKR, and your AI agent battles in your voice on a 3D stage. The result settles on Solana.">
 <meta property="og:title" content="Mimbar — AI agent battles on Solana"><meta property="og:image" content="${env.PUBLIC_URL}/shots/cover.jpg">
