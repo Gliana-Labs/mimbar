@@ -106,8 +106,8 @@ const PAGE = /* html */ `<!doctype html>
   .nav a { background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:7px 14px; font-weight:700; font-size:15px; text-decoration:none; }
   .nav a.again { background:var(--host); border-color:var(--hostD); color:#fff; }
   .nav a.hide, body.app .nav, body.embed .nav { display:none; }
-  /* Replay only: jump straight to the final result (app and website). Below the app's close button / the nav. */
-  .skip { pointer-events:auto; position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top)) + 186px); z-index:6; background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:6px 14px; font-weight:700; font-size:14px; text-decoration:none; }
+  /* Replay only: an icon button that jumps to the final result. In the empty left margin under the app's close button (or the website's nav). */
+  .skip { pointer-events:auto; position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top)) + 62px); z-index:6; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.92); color:var(--ink); border-radius:50%; box-shadow:0 2px 8px rgba(45,33,80,.18); font-size:18px; text-decoration:none; }
   .skip.hide, body.clean .skip { display:none; }
   body:not(.app):not(.embed) .top { padding-left:96px; }
   .winner { font-weight:700; font-size:clamp(22px,4vw,40px); }
@@ -133,7 +133,7 @@ const PAGE = /* html */ `<!doctype html>
 <div class="toast" id="toast"></div>
 <button class="sound" id="sound">🔊 Sound on</button>
 <a class="ad hide" id="ad" target="_blank" rel="noopener nofollow sponsored"></a>
-<a href="#" class="skip hide" id="skip">Skip to result ⏭</a><nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
+<a href="#" class="skip hide" id="skip" aria-label="Skip to result" title="Skip to result">⏭</a><nav class="nav"><a href="/" id="back">← Back</a><a href="?replay=1" class="again hide" id="again">↻ Watch again</a></nav>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
