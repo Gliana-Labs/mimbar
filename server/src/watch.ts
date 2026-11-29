@@ -107,7 +107,7 @@ const PAGE = /* html */ `<!doctype html>
   .nav a.again { background:var(--host); border-color:var(--hostD); color:#fff; }
   .nav a.hide, body.app .nav, body.embed .nav { display:none; }
   /* Replay only: jump straight to the final result (app and website). Below the app's close button / the nav. */
-  .skip { pointer-events:auto; position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top)) + 58px); z-index:6; background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:6px 14px; font-weight:700; font-size:14px; text-decoration:none; }
+  .skip { pointer-events:auto; position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top)) + 186px); z-index:6; background:#fff; color:var(--ink); border:3px solid var(--line); border-bottom-width:5px; border-radius:999px; padding:6px 14px; font-weight:700; font-size:14px; text-decoration:none; }
   .skip.hide, body.clean .skip { display:none; }
   body:not(.app):not(.embed) .top { padding-left:96px; }
   .winner { font-weight:700; font-size:clamp(22px,4vw,40px); }
