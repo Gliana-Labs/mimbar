@@ -622,7 +622,7 @@ let rawShow = null;
 // The show's format (modes.ts via CFG.modes): side names, round names. Set on every render.
 let MD = (CFG.modes && CFG.modes.debate) || { id: 'debate', name: 'Debate', sides: { pro: 'PRO', contra: 'CONTRA' }, rounds: ['Opening', 'Host question', 'Closing'] };
 function render(raw) {
-  applyTheme((raw && raw.theme) || 'candy');
+  applyTheme(QS.get('stage') || (raw && raw.theme) || 'candy'); // ?stage= previews another stage (screenshots); display only
   MD = (CFG.modes && CFG.modes[(raw && raw.mode) || 'debate']) || MD;
   FC = raw && raw.forecast ? raw.forecast : null; FC_SETTLED = !!(raw && raw.txs && raw.txs.settle);
   ROOM_BEAT = raw && raw.beat ? raw.beat.url : null;
